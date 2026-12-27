@@ -9,6 +9,7 @@ TOOLS = os.environ.get("SDILENI_TOOLS") or os.path.join(os.path.dirname(os.path.
 if os.environ.get("SKILL_TOOLS"):
     sys.path.insert(0, os.environ["SKILL_TOOLS"])
 projekt = tempfile.mkdtemp(prefix="sdileni_test_")
+os.environ["RODOKMEN_PAMET"] = "ne"
 os.chdir(projekt)
 os.makedirs("data")
 sys.path.insert(0, TOOLS)

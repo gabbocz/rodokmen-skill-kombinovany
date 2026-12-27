@@ -17,6 +17,10 @@ Slovensko ve verzi 1.11.0 (reference/slovensko.md): metoda pro stěhující se r
   pramenů vycházejí z forku rodokmen v2 (borisbosiak, MIT, viz výše).
 Hroby na Slovensku ve verzi 1.11.0: tools/cintoriny.py (jozefizso) a tools/pohrebiska.py (jperdochqu)
   jsou převzaté z https://github.com/sarsonj/rodokmen-skill/pull/117 a https://github.com/sarsonj/rodokmen-skill/pull/327.
+Společná paměť far a knih, židovské matriky, databáze obětí, Encyklopedie dějin města Brna a sčítání lidu (tools/pamet.py,
+  zayt.py, obeti.py, brno.py, portafontium.py, reference/scitani.md): nápad a znalost pramenů z původního skillu, verze 0.13.0
+  (ondrajanak #293, filiptoth94 #291, xkraust #255, srameko #121–#124), kód a návody jsou napsané znovu.
+Opakující se kmotři a dům jako vlákno (tools/stopy.py): nápad z https://github.com/micl79/rodokmen-skill (MIT), kód je vlastní.
 Výzkumné postupy forku rodokmen v2 zčásti přebírají z genealogy-research
   https://github.com/sliday/genealogy-research
   Copyright (c) 2026 Stas Kulesh – MIT License.

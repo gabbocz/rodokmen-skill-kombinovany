@@ -12,7 +12,8 @@ DENIK = ("| # | datum | zdroj | rozsah | hledáno | výsledek | citace |\n|---|-
 
 def projekt(tmp_path):
     (tmp_path / "tools").mkdir()
-    shutil.copy(os.path.join(TOOLS, "precteno.py"), tmp_path / "tools" / "precteno.py")
+    for f in ("precteno", "pamet", "sdileni", "slusne", "osoby_data", "cache"):
+        shutil.copy(os.path.join(TOOLS, f + ".py"), tmp_path / "tools" / (f + ".py"))
     d = tmp_path / "data"
     d.mkdir()
     (d / "svazky.json").write_text(json.dumps({"xov1": {
@@ -29,7 +30,7 @@ def projekt(tmp_path):
 
 def run(tmp_path, *args):
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(tmp_path / "tools" / "precteno.py"), *args],
-                       capture_output=True, text=True, encoding="utf-8", cwd=tmp_path)
+                       capture_output=True, text=True, encoding="utf-8", cwd=tmp_path, env={**os.environ, "RODOKMEN_PAMET": "ne"})
     return r.returncode, r.stdout + r.stderr
 
 

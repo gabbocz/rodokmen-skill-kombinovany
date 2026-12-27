@@ -1,7 +1,7 @@
 // `npm test`: where the timeline and the map's decades start (time-core.ts), on made-up years.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decadeOf, decadesFrom, firstDecade, phonePos, startYear, yearsEvery } from './time-core.ts';
+import { decadeOf, decadesFrom, firstDecade, makePlan, phonePos, startYear, yearsEvery } from './time-core.ts';
 
 test('a tree that starts in 1740 or later keeps the 1740 axis and 1750 decades', () => {
   for (const ys of [[1740, 1900], [1745], [1812, 1950], []]) {
@@ -39,4 +39,9 @@ test('phone positions run from the start to 2000', () => {
   assert.equal(phonePos(1660).pos(1660), '0.000%');
   assert.equal(phonePos(1660).pos(2000), '100.000%');
   assert.equal(phonePos(1740).pos(1870), '50.000%');
+});
+
+test('a living person without a single year gets an empty dotted row, not a crash', () => {
+  const pl = makePlan({ slug: 'a', name: 'A', sex: 'M', c: 0, att: [], liv: 1 });
+  assert.deepEqual([pl.kind, pl.segs], ['dots', []]);
 });

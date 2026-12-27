@@ -59,6 +59,7 @@ def main():
     pytest = [f for f in pytest if f not in SKRIPTY and mam(f)]
     nezname = [f for f in SKRIPTY if not os.path.exists(os.path.join(ROOT, f))]
     vysledky, preskoceno = [], []
+    os.environ["RODOKMEN_PAMET"] = "ne"   # testy nesmí psát do paměti uživatele (~/.rodokmen_pamet)
     docker = shutil.which("docker") is not None
     for f in sorted(SKRIPTY) + pytest:
         if not mam(f):

@@ -61,6 +61,9 @@ Staví na původní metodice a na výzkumných postupech z forku rodokmen v2. N�
 ## Archivy: co nejméně dotazů
 - **Nejdřív vlastní data.** `precteno.py` před otevřením snímku bez sítě zjistí, jestli už ho projekt nemá: v zápisech,
   výřezech, přepisech, deníku a pracovních souborech.
+- **Pak paměť celého počítače.** Ke které faře ves v které době patřila a co je na kterém snímku knihy, si nástroje pamatují
+  pro všechny rodokmeny (`pamet.py`). Podobnou paměť má i původní skill od verze 0.13.0; tady se plní sama z toho, co projekt
+  zapisuje, a ukazuje se v nástrojích, které se před otevřením knihy spouštějí tak jako tak.
 - **Pak práce ostatních.** `sdileni.py` se podívá do Mapy matrik a indexu matrik, kde v knize začíná který rok nebo ves
   a jestli zápis už někdo nepřečetl.
 - **Brzda zastaví všechno naráz.** Když archiv odmítne jeden proces, zastaví se i ty, které už čekají, a chyby spojení se
@@ -185,9 +188,12 @@ jen bez Doplnit a odkazu pro rodinu.
 | Nástroj (`skills/rodokmen/tools/`) | Co dělá |
 |---|---|
 | `precteno.py` | bez sítě zjistí, jestli projekt daný snímek nebo svazek už četl |
+| `pamet.py` | společná paměť far a knih pro všechny rodokmeny na počítači, bez jmen lidí |
+| `zayt.py`, `obeti.py`, `brno.py` | židovské matriky, oběti 2. světové války jedním dotazem, Encyklopedie dějin města Brna (prameny jako v původním skillu, nástroje vlastní) |
 | `ke_cteni.py` | seznam ke čtení pro člověka: odkazy, čísla snímků a co hledat v archivech, které nástroje nepouštějí |
 | `sdileni.py` | Mapa matrik a index matrik: co už přečetli jiní (autor ondrnovy) |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci a čtvrtině stromu, kde chybí rodič |
+| `stopy.py` | kmotři a svědci, kteří se opakují, a kdo se vystřídal v domě; jen z dat projektu |
 | `cintoriny.py`, `pohrebiska.py` | hroby na slovenských hřbitovech; Slovensko má i vlastní návod `reference/slovensko.md` |
 | `kniha.py` | sestaví tištěnou knihu (HTML, pak PDF přes Chrome nebo Edge) |
 | `kniha_podklady.py` | stáhne do knihy staré mapy obcí, reliéf a řeky |

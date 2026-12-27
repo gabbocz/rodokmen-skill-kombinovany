@@ -59,10 +59,33 @@ def web_json(p, **zmeny):
     (dict(y="", note="Žijící – údaje jen základní."), True),
     (dict(y=""), False),
     (dict(y=str(LETOS - 60), f=["× 1980 Praha, vdova po † Josefovi"]), True),
+    (dict(f=[f"* Brno čp. 1720, {LETOS - 60}"]), True),               # číslo domu není rok
+    (dict(f=[f"* Brno č. 1720/II, {LETOS - 60}"]), True),
+    (dict(y=f"* {LETOS - 102}–{LETOS - 98}"), True),                  # rozhoduje pozdější možný rok
+    (dict(f=[f"* {LETOS - 102} nebo 3. 4. {LETOS - 98} Lhota"]), True),
+    (dict(f=[f"* {LETOS - 130} Lhota, dům stál do roku {LETOS - 50}"]), False),
 ])
 def test_same_rule_in_book_check_and_site(osoba, zije):
     for m in ("kniha", "kontrola", "export_struktura"):
         assert modul(m).zije(dict(n="X Y", **osoba)) is zije, m
+
+
+def test_bez_roku_rozhodnou_potomci_a_generace():
+    o = modul("osoby_data")
+    P = {1: dict(n="A B", y=f"* {LETOS - 40}"), 2: dict(n="C D", y=f"* {LETOS - 82}"), 5: dict(n="E F"), 11: dict(n="G H"), 23: dict(n="I J")}
+    o.doplnit_odhady(P, {})
+    assert [o.zije(P[k]) for k in (5, 11, 23)] == [True, False, False]    # matce mohlo být u narození dítěte patnáct
+    P = {1: dict(n="A B"), 9: dict(n="C D"), 17: dict(n="E F"), 33: dict(n="G H")}
+    o.doplnit_odhady(P, {})
+    assert [o.zije(P[k]) for k in (1, 9, 17, 33)] == [True, True, True, False]
+
+
+@pytest.mark.parametrize("n, jmeno, prijmeni, pozn", [
+    ("Josef Novák ml.", "Josef", "Novák", "mladší"), ("Josef Novák, st.", "Josef", "Novák", "starší"),
+    ("Vrba (křestní jméno nečteno)", "", "Vrba", "křestní jméno nečteno"), ("Jan Maria Novák", "Jan Maria", "Novák", None)])
+def test_casti_jmena(n, jmeno, prijmeni, pozn):
+    x = modul("export_struktura").parse_name(n)
+    assert (x["given"], x["surname"], x.get("nameNote")) == (jmeno, prijmeni, pozn)
 
 
 def test_unmarked_living_ancestor_is_an_error_and_stays_basic_on_site(projekt):

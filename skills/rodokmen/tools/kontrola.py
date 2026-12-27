@@ -57,7 +57,7 @@ JMENA_MUZ = {"Ilja", "Kuba", "Honza", "Jura", "Míla", "Jirka", "Sáva", "Toma",
 JMENA_ZENA = {"Elisabeth", "Elisabet", "Agnes", "Ruth", "Gertrud", "Edith", "Judith", "Judit", "Miriam", "Ingrid", "Dagmar",
               "Carmen", "Margareth", "Margit", "Hedwig", "Theres", "Hildegard", "Karin", "Ester", "Esther", "Adelheid",
               "Brigitt", "Lisbeth", "Elsbeth", "Irmgard", "Mechthild", "Walburg", "Notburg", "Kriemhild", "Beatrix",
-              "Lilith", "Sibyl"}
+              "Lilith", "Sibyl", "Rachel", "Ráchel"}
 JMENA_OBOJI = {"Nikola", "Andrea", "Saša", "Sasa", "Luca", "Mika", "Kim", "Jona", "Elia", "Noa"}   # rozhodne příjmení
 
 
@@ -659,7 +659,7 @@ def main():
     # Citlivé věci, které jdou na web: ISSUES („Co hledáme“), poznámky a fakta osob, boční příbuzní, texty.
     citlive = re.compile(r"sebevra|vzal[a]? si život|oběsil|zastřelil[a]? se|utopil[a]? se|alkohol|uvěz|vězn|vězen|vězeň|kriminál|"
                          r"rozvod|rozved|nemoc(?!ni)|onemocn|psychiatr|léčebn|duševn|rakovin|nemanželsk|cizoložst|dluh|(?<!pro)dluž|exekuc|interrupc|potrat|"
-                         r"příčina:", re.I)   # „† 1990 Praha, příčina: …“ – zdravotní údaj
+                         r"p[řr]íčina:", re.I)   # „† 1990 Praha, příčina: …“ – zdravotní údaj
 
     hranice = datetime.date.today().year - 100   # posledních ~100 let; staré matriční údaje (nemanželské dítě v 18. stol.) nevadí
 

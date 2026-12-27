@@ -1,8 +1,9 @@
 """Komunitní sdílení přečteného: Mapa matrik (kde co v knize je) a index matrik (co v zápisu stojí). Viz reference/sdileni.md.
 
 Použití (z kořene projektu `python3 -I tools/sdileni.py …`):
-  sdileni.py najdi <obec> [rok] [N|O|Z]   -> knihy z Mapy matrik s odhadem snímku a kolik zápisů z knihy už je v indexu
-  sdileni.py kniha <klíč svazku | url>     -> orientační body knihy z mapy a zápisy z knihy, které už někdo přečetl
+  sdileni.py najdi <obec> [rok] [N|O|Z]   -> co o vsi víš z dřívějška (fary, knihy, snímky; tools/pamet.py), pak knihy
+                                            z Mapy matrik s odhadem snímku a kolik zápisů z knihy už je v indexu
+  sdileni.py kniha <klíč svazku | url>     -> co o knize víš z dřívějška, orientační body z mapy a zápisy, které už někdo přečetl
   sdileni.py hledej <příjmení> [slovo…] [--vse]
                                          -> zápisy z indexu s tímto příjmením (i ženský tvar a starý pravopis: Příhoda →
                                             Przihoda); z knih a obcí projektu celé, ostatní jen počty po knihách
@@ -178,6 +179,10 @@ def pokryva(ref, rok, druh):
 
 
 def najdi(obec, rok=None, druh=None):
+    import pamet   # až tady: pamet.py sám načítá sdileni
+    pamet.tise(pamet.nauc)
+    if radky := pamet.tise(pamet.obec, obec, rok, druh):
+        print("\n".join(radky) + "\n")
     refs = json_z(f"{MAPA}/obce/{slug(obec)}.json")
     if refs is None:
         print(f"Mapa matrik obec „{obec}“ nezná (zatím). Najdi knihu obvyklou cestou a po přečtení zapiš body "
@@ -215,7 +220,11 @@ def najdi(obec, rok=None, druh=None):
 
 
 def kniha(klic_nebo_url):
+    import pamet
     k, s = kniha_svazku(klic_nebo_url)
+    pamet.tise(pamet.nauc)
+    if radky := pamet.tise(pamet.karta, klic_nebo_url):
+        print("Z dřívějšího čtení: " + "\n".join(radky) + "\n")
     if not k:
         print("Tenhle archiv zatím sdílení nepodporuje (reference/sdileni.md).")
         return 0
@@ -504,6 +513,12 @@ def bod(klic, snimek, *pole):
         b[zn[k]] = int(v) if k in ("rok", "rok_do") else v
     if "letters" in b and "type" in b and not b["type"].startswith("i"):
         b["type"] = "i" + b["type"]
+    import pamet
+    pamet.tise(pamet.bod, klic, b)
+    s = svazky().get(klic)
+    if s and not (kniha_z_url(s.get("url")) or [None])[0]:
+        print("bod zapsán do paměti (Mapa matrik tenhle archiv nebere)")
+        return 0
     os.makedirs(os.path.dirname(FRONTA), exist_ok=True)
     with open(FRONTA, "a", encoding="utf-8") as f:
         f.write(json.dumps(b, ensure_ascii=False) + "\n")
@@ -558,6 +573,8 @@ def nove(n=None):
 
 
 def prehled():
+    import pamet
+    pamet.tise(pamet.nauc)
     n = nastaveni()
     body, zapisy, mimo, _ = nove(n)
     print(f"K nasdílení: {len(body)} orientačních bodů do Mapy matrik, {len(zapisy)} zápisů do indexu matrik.")

@@ -20,6 +20,17 @@ Zásady:
 - **Nic soukromého.** Žádné výřezy, fotky, údaje od rodiny, závěry „kdo je kdo“, nic o žijících lidech.
 - **Šetrně k archivům i ke sdíleným serverům.** Čtení mapy a indexu jde přes brzdu a na den se ukládá.
 
+## Paměť na tomto počítači (`tools/pamet.py`)
+
+Vedle sdílení s ostatními si nástroje pamatují, co jsi zjistil sám, pro všechny rodokmeny na počítači: ke které faře ves
+v které době patřila a co je na kterém snímku knihy. Nikam se neposílá, funguje bez sítě i bez souhlasu se sdílením.
+- **Plní se sama** ze `svazky.json`, `zaznamy.json` a `sdileni.py bod`; `najdi`, `kniha`, `precteno.py` a `folio.py` ji ukazují.
+- **Ručně** doplň, co z dat poznat nejde: `pamet.py zapis obec "Lhota" okres=Klatovy fara="Rovná" od=1784 do=1850 jak=katalog
+  zdroj="…"` (víc far naráz je v pořádku, hledá se pak v obou; vsi téhož jména rozliší okres) a `pamet.py zapis kniha <svazek> rejstrik="v knize, sn. 210–230"
+  chybi="úmrtí 1790–1792" tip="ves psaná Oberdorf"`. Pomocníkovi dej do zadání výpis `pamet.py kniha <svazek>`.
+- **Jména lidí do ní nepatří.** Osoby z projektu nástroj pozná a odmítne, jiná jména tam nepiš. Při prvním založení složky to řekni uživateli jednou větou.
+- Je to vodítko: snímek ověř. Chybu oprav v datech projektu, propíše se sama; ruční zápis a `bod` smaže `pamet.py smaz …`.
+
 ## Čtení (vždy, bez ptaní)
 
 Ve smyčce Fáze 2, krok 3 (Najdi svazek), **před otevřením knihy**:

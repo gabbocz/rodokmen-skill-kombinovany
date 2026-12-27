@@ -95,6 +95,8 @@ def soubor(cesta):
 ZIVY_LET = 100   # bez úmrtí a narozen v posledních 100 letech = může žít
 ROK = r"\b(1[5-9]\d\d|20\d\d)\b"
 SMRT = re.compile(r"(?i)\s*(†|pohř)")
+DUM = re.compile(r"(?<!\w)č(?:\s?p)?\.\s*(?:p\.\s*)?\d+(?:/(?:\d+|[IVXL]+))?")   # „čp. 1720“ není rok
+RODIC_LET = 15   # odhad narození z potomků: rodič mohl být takhle mladý, a tak může ještě žít
 
 
 def _fakta(p):
@@ -109,12 +111,23 @@ def rok_narozeni(p):
     """Rok narození z vlastních údajů: z „y“, jinak z faktu * nebo křtu. None = neuvedený."""
     hlava = (p.get("y") or "").partition("–")[0]
     texty = ([] if hlava.strip().startswith("†") else [hlava]) \
-        + [re.sub(r"\((?!křest)[^)]*\)", "", f) for f in _fakta(p) if re.match(r"(?i)\*|křest|pokřt", f)]
+        + [DUM.sub("", re.sub(r"\((?!křest)[^)]*\)", "", f)) for f in _fakta(p) if re.match(r"(?i)\*|křest|pokřt", f)]
     for t in texty:
         m = re.search(ROK, t)
         if m:
             return int(m.group(1))
     return None
+
+
+def nejpozdeji_narozen(p):
+    """Poslední rok, kdy se osoba mohla narodit („* 1924–1928“, „1924 nebo 1928“): u toho, kdo může žít, rozhoduje on."""
+    y = (p.get("y") or "").strip()
+    roky = re.findall(ROK, "" if y.startswith("†") else y if y.startswith("*") and "†" not in y else re.split("[–-]", y)[0])
+    for f in _fakta(p):
+        if re.match(r"(?i)\*|křest|pokřt", f):
+            f = DUM.sub("", re.sub(r"\((?!křest)[^)]*\)", "", f))
+            roky += re.findall(ROK, f.partition(",")[0]) or re.findall(ROK, f)
+    return max(map(int, roky), default=None)
 
 
 def _rok_umrti(p):
@@ -136,13 +149,13 @@ def zije(p):
     otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
     if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(SMRT.match(f) for f in _fakta(p))):
         return False
-    rok = rok_narozeni(p) or p.get("_odhad")
+    rok = nejpozdeji_narozen(p) or p.get("_odhad")
     return bool(rok) and rok > _letos() - ZIVY_LET
 
 
 def doplnit_odhady(P, SAME):
-    """Komu chybí rok narození, doplní v paměti opatrný odhad „_odhad“: ze sňatku, z nejbližšího potomka (20 let na
-    generaci) nebo z partnera; výchozí osoba, rodiče a prarodiče bez jakéhokoli údaje mohou žít."""
+    """Komu chybí rok narození, doplní v paměti opatrný odhad „_odhad“: ze sňatku, z nejbližšího potomka (RODIC_LET
+    na generaci) nebo z partnera; v linii bez jediného roku mohou žít všichni až po praprarodiče."""
     def rok(k):
         p = P.get(SAME.get(k, k)) or {}
         umrti = _rok_umrti(p)
@@ -157,10 +170,10 @@ def doplnit_odhady(P, SAME):
         for g in range(1, max(s.bit_length() for s in sloty)):
             if odhad:
                 break
-            roky = [r - 20 * g for s in sloty if s >> g and (r := rok(s >> g))]
+            roky = [r - RODIC_LET * g for s in sloty if s >> g and (r := rok(s >> g))]
             odhad = max(roky) if roky else None
         if not odhad:
-            odhad = next((r for s in sloty if s > 1 and (r := rok(s ^ 1))), None) or (_letos() if k < 8 else None)
+            odhad = next((r for s in sloty if s > 1 and (r := rok(s ^ 1))), None) or (_letos() - 20 * (k.bit_length() - 1) if k < 32 else None)
         if odhad:
             p["_odhad"] = odhad
 

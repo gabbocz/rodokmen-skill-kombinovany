@@ -715,6 +715,87 @@ def test_import_bez_argumentu():
     ok("ged_import jde importovat bez argumentů", r.stdout.strip() == "ok", r.stdout + r.stderr)
 
 
+UNIK_OSOBY = {
+    1: dict(n="Petr Malý", y="* 1990", f=["* 1990 Lhota"]),
+    4: dict(n="Ota Rozmezí", y="* 1924–1928", f=[]),
+    5: dict(n="Ota Nebo", y="", f=["* 1924 nebo 3. 4. 1928 Lhota"]),
+    10: dict(n="Karel Starý", y="1850–1900", r=["N_x_1850"], f=["* 1850 Lhota"]),
+    11: dict(n="Sára Živá", y="* 1970", r=["N_x_1850"], f=["* 1970 Lhota"]),
+    12: dict(n="Otec Známý", y="1910–1980", f=["× 1961 Lhota, Anna Veselá", "× 1985 Lhota, Eva Nová",
+                                             "× 1930 Lhota, Ida Dávná"]),
+    13: dict(n="Anna Veselá", y="* 1940", f=[]),
+    24: dict(n="Josef Pozdní", y="* 1945", f=[]),
+    49: dict(n="Marie Bezroku", y="", f=[]),
+    64: dict(n="Brno Jedna", y="", f=["* Brno 1966"]),
+    66: dict(n="Brno Dva", y="", f=["* Brno čp. 1720, 1966"]),
+    68: dict(n="Josefa Brněnská", y="", f=["* 1900 Lhota"], note="Dcera Josefa. Žijící v Brně."),
+    70: dict(n="Václav Dávný", y="1800–1870", f=["* 1800 Lhota"]),
+}
+UNIK_SIDE = [dict(k=70, n="Tajná Teta (* 1980)", t="sestra")]
+UNIK_ZAZNAMY = [
+    dict(klic="N_x_1850", druh="N", datum="1. 1. 1850", nazev="Křest Karla Starého a Sáry Živé", shrnuti="Text křtu.",
+         odkaz="https://example.org/sara-ziva"),
+    dict(klic="O_y_2005", druh="O", datum="2005", nazev="Sňatek: Tajná Teta", shrnuti="Nevěsta Tajná Teta."),
+]
+
+
+def zapis_projekt(P, SIDE=(), zaznamy=()):
+    d = projekt(False)
+    with open(os.path.join(d, "data", "osoby.py"), "w", encoding="utf-8") as f:
+        f.write(f"P = {P!r}\nSAME = {{}}\nSIDE = {list(SIDE)!r}\nLINES = {{}}\nISSUES = []\nHYPOTEZY = []\n")
+    with open(os.path.join(d, "data", "zaznamy.json"), "w", encoding="utf-8") as f:
+        json.dump(list(zaznamy), f, ensure_ascii=False)
+    return d
+
+
+def test_uniky_zijicich():
+    """Kdo může žít, nesmí jít ven jménem ani přes poznámku o sňatku či název zápisu (sarsonj #341, #347)."""
+    P = {k: dict(p, st="prob") for k, p in UNIK_OSOBY.items()}
+    P[70]["r"] = ["O_y_2005"]
+    d = zapis_projekt(P, UNIK_SIDE, UNIK_ZAZNAMY)
+
+    def ven(*volby):
+        export(d, "--bez-obrazku", "--prepsat", "--vystup", os.path.join(d, "pracovni", "u.ged"), *volby)
+        return open(os.path.join(d, "pracovni", "u.ged"), encoding="utf-8").read()
+
+    ged = ven()
+    for jmeno in ("Rozmezí", "Nebo", "Brno /Jedna/", "Brno /Dva/", "Brněnská", "Bezroku", "Eva Nová", "Sáry", "sara-ziva",
+                  "Teta"):
+        ok(f"může žít: „{jmeno}“ v exportu není", jmeno not in ged, [l for l in ged.splitlines() if jmeno in l])
+    ok("sňatek s neznámou partnerkou zůstane jako rok a místo", "Sňatek: 1985 Lhota\n" in ged)
+    ok("dávný sňatek s neznámou partnerkou i se jménem", "Ida Dávná" in ged)
+    vetev = ven("--koren", "12")
+    ok("--koren: žijící partnerka mimo větev není v poznámce", "Veselá" not in vetev and "Sňatek: 1961 Lhota" in vetev,
+       vetev)
+    vse = ven("--zijici")
+    ok("--zijici beze změny", all(x in vse for x in ("Eva Nová", "Sáry Živé", "sara-ziva", "Tajná Teta", "Brněnská")))
+
+    P = {1: dict(n="Petr Bezroku", y="", f=[]), 2: dict(n="Jan Bezroku", y="", f=[]),
+         4: dict(n="Josef Bezroku", y="", f=[]), 8: dict(n="Karel Bezroku", y="", f=[]),
+         16: dict(n="Matěj Bezroku", y="", f=[])}
+    d = zapis_projekt(P, [dict(k=16, n="Sourozenec Bezroku", t="bratr")])
+    ged = ven()
+    ok("celá linie bez roku: praprarodič ani jeho sourozenec jménem ne", "Bezroku" not in ged, ged)
+
+
+def test_sklonena_jmena_a_spojovnik():
+    for jmeno, veta in (("pavel", "krest pavla"), ("karel", "karla"), ("marek", "marka"), ("havel", "havla"), ("nemec", "nemce"),
+                        ("svec", "sevce"), ("zdenek", "zdenka"), ("novak", "novaka"), ("eva", "evy"), ("vrba", "vrby")):
+        ok(f"skloněné jméno: {jmeno} v „{veta}“", any(w.startswith(ge._zacatky(jmeno)) for w in veta.split()))
+    ok("rok úmrtí za spojovníkem není narození", ge.birth_year(dict(y="1890-1950"), []) == 1890)
+
+
+def test_rozdil_bez_jmena_ve_stromu():
+    P = {1: dict(n="Petr Malý", y="* 1990", f=[]), 2: dict(n="Jan Malý", y="* 1960", f=[], ged="@I5@")}
+    d = zapis_projekt(P)
+    strom = os.path.join(d, "dokumenty", "strom.ged")
+    os.makedirs(os.path.dirname(strom), exist_ok=True)
+    open(strom, "w", encoding="utf-8").write("0 HEAD\n0 @I5@ INDI\n1 SEX M\n0 TRLR\n")
+    export(d, "--bez-obrazku", "--rozdil", strom)
+    ged = open(os.path.join(d, "pracovni", "rozdil.ged"), encoding="utf-8").read()
+    ok("--rozdil: kotva bez jména ve stromu nedostane jméno chráněné osoby", "Jan Malý" not in ged and "KOTVA" in ged, ged)
+
+
 if __name__ == "__main__":
     test_data()
     test_povolani_a_umrti()
@@ -727,5 +808,8 @@ if __name__ == "__main__":
     test_same_bez_radku()
     test_same_predek_bez_radku()
     test_vystup()
+    test_uniky_zijicich()
+    test_sklonena_jmena_a_spojovnik()
+    test_rozdil_bez_jmena_ve_stromu()
     print(f"\n{sum(vysledky)}/{len(vysledky)} v pořádku")
     sys.exit(0 if all(vysledky) else 1)

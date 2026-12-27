@@ -33,6 +33,13 @@ const histMax = Math.max(...d.hist, 1);
 const json = JSON.stringify(d).replace(/</g, '\\u003c');
 ---
 <Base lang={lang} path="/mista/" nav="places" title={t('nav.places')}>
+  {d.places.length === 0 ? (
+    <section class="wrap m-root m-empty">
+      <PageHead lang={lang} title={t('nav.places')} class="m-top">
+        <p>{t('mista.empty')}</p>
+      </PageHead>
+    </section>
+  ) : (<>
   <div class="mista" id="mista">
     <section class="wrap m-root">
       <PageHead lang={lang} title={t('nav.places')} class="m-top">
@@ -95,6 +102,7 @@ const json = JSON.stringify(d).replace(/</g, '\\u003c');
   </div>
   <script is:inline>document.getElementById('mista').classList.add('is-live');</script>
   <script type="application/json" id="map-data" set:html={json} />
+  </>)}
 </Base>
 
 <script>

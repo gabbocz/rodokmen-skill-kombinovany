@@ -17,7 +17,7 @@ uživatel dodává znalost rodiny, rozhoduje sporná místa a schvaluje, co jde 
 **Složka tohoto skillu** (dále `SKILL_DIR`) je ta, kterou ti systém ukázal při načtení skillu („Base directory“).
 Najdeš v ní `tools/` (nástroje), `template/` (šablona projektu a webu) a `reference/` (podrobné návody – čti je, až je potřebuješ):
 `instalace.md` (příprava počítače, Windows), `matriky.md` (čtení matrik, pasti), `portaly.md` (archivy), `metodika.md`
-(spojování záznamů, ztotožnění, kdy je „nenalezeno“ opravdu nenalezeno, zaseknutá větev, mrtvé body, prameny mimo ČR), `slovensko.md` (Slovensko a Uhry: prameny, zákon, maďarské zápisy), `data.md` (formát dat, import a export stromu), `pribehy.md`,
+(spojování záznamů, ztotožnění, kdy je „nenalezeno“ opravdu nenalezeno, zaseknutá větev, mrtvé body, prameny mimo ČR), `slovensko.md` (Slovensko a Uhry: prameny, zákon, maďarské zápisy), `scitani.md` (sčítání lidu 1857–1921), `data.md` (formát dat, import a export stromu), `pribehy.md`,
 `web.md`, `kniha.md`, `soukromi.md`, `rodina.md` (rozhovory, vzpomínky, fotky, arch otázek), `pomocnici.md` (zadání a ověření
 pomocníků), `provoz.md` (velký projekt: víc sezení, kola, předávání, validace) a `sprava.md` (poznámky pro správce skillu).
 **Nejsi Claude Code** (Antigravity, Codex, ChatGPT)? Nejdřív přečti `reference/jine_nastroje.md`, hlavně zkoušku hlídače sítě.
@@ -56,7 +56,7 @@ oddílu, který potřebuješ (u `portaly.md` jen archiv, se kterým právě prac
      Po aktualizaci spusť `python3 -I tools/aron_img.py odkazy`: odkazy na ARON z dřívějších verzí otevírají knihu na
      jiném snímku – opraví je `… odkazy --opravit`.
    - Sezení bez sítě (plánování kola, práce z disku): kontrolu verze přeskoč; `sdileni.py najdi/hledej` taky potřebuje
-     síť, místo nich `precteno.py`, deník a uložené snímky.
+     síť, místo nich `pamet.py obec`, `precteno.py`, deník a uložené snímky.
    - Hlídač sítě kontrolu zamítne (starší projekt) → spusť ji přes brzdu: `python3 -I tools/slusne.py SKILL_DIR/tools/verze.py <složka projektu>`.
 2. Projekt ještě není → **Fáze 0**.
 
@@ -107,10 +107,12 @@ Základní smyčka pro každou osobu:
 2. **Ověř přístupnost**: matriky jsou v archivu až po uplynutí lhůty od *posledního* zápisu ve svazku (narození 100 let,
    sňatky a úmrtí 75). Mladší svazky jsou na matričním úřadě – zápis starší 100 / 75 / 30 let (narození / sňatek /
    úmrtí) tam dostane kdokoli, mladší jen rodina (`matriky.md` → Lhůty); zapiš do `data/archivni_dotazy.md`.
-3. **Najdi svazek**: nejdřív se zeptej sdílené mapy a indexu – `python3 -I tools/sdileni.py najdi "Obec" rok N`
-   (kde v knize začíná rok či ves, kolik zápisů už někdo přečetl; `reference/sdileni.md`) a podle jména
-   `sdileni.py hledej "Příjmení"` (osoby projektu naráz: `sdileni.py shody`). Hlavně u rodin z Moravy zkus i jmenný index
-   PM Genealogie (`portaly.md`): dá signaturu a stranu dřív, než utratíš snímky z denního limitu MZA. Jinak podle obce → farnost → archiv. ARON: `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
+3. **Zjisti, kam ves v tom roce patřila, a najdi svazek.** Do roku 1784 to často byla jiná fara než potom a po přefaření
+   se může roky zapisovat ve staré i nové. Začni `python3 -I tools/sdileni.py najdi "Obec" rok N`: ukáže paměť z dřívějšího
+   čtení, i z jiných rodokmenů (fary, knihy, snímky), a sdílenou mapu a index (kde začíná rok či ves, co už někdo přečetl;
+   `reference/sdileni.md`). Nezná-li ves, hledej v katalogu podle **vsi**, ne fary, a výsledek zapiš `pamet.py zapis obec`.
+   Podle jména: `sdileni.py hledej "Příjmení"` (osoby projektu naráz: `sdileni.py shody`). Hlavně u rodin z Moravy zkus i jmenný index
+   PM Genealogie (`portaly.md`): dá signaturu a stranu dřív, než utratíš snímky z denního limitu MZA. Katalogy: ARON `python3 -I tools/aron_search.py "Obec"`, SOA Plzeň:
    `python3 -I tools/portafontium.py obec "Obec"`; Praha (AHMP), SOA Praha, MZA Brno a SOA Třeboň
    jen v prohlížeči, ostatní v `reference/portaly.md`. Sňatek hledej nejdřív ve farnosti nevěsty. Je-li ke svazku
    rejstřík, začni jím.
@@ -144,7 +146,8 @@ Základní smyčka pro každou osobu:
 7. Spusť `python3 -I tools/kontrola.py` a oprav chyby.
 8. **Na konci kola** `python3 -I tools/sdileni.py prehled`: co jsi přečetl, může ušetřit práci dalším (#138). Na sdílení
    se zeptej **jednou za projekt**, pak při souhlasu odesílej sám a řekni to jednou větou (`reference/sdileni.md`).
-   Orientační body z listování (začátek roku, vsi, rejstříku) zapisuj průběžně `sdileni.py bod …`.
+   Orientační body z listování (začátek roku, vsi, rejstříku, číslo folia) zapisuj průběžně `sdileni.py bod …`, kde má kniha
+   rejstřík a co v ní chybí `pamet.py zapis kniha …`: příště, i v jiném rodokmenu, se otevře rovnou správný snímek.
 
 Pravidla, která chrání kvalitu:
 - **Než něco ohlásíš jako nové, prohledej** `data/osoby.py`, `data/zaznamy.json` a `data/research_log.md`
@@ -177,6 +180,8 @@ Pravidla, která chrání kvalitu:
   „bey Hohenelbe“ = u Vrchlabí).
 - U úředníků, vojáků, lékařů, učitelů, farářů zkus noviny a ročenky (`portaly.md` → Noviny); pro 17. století soupis
   poddaných 1651, berní rulu a gruntovní knihy (`portaly.md` → Starší prameny) – matriky před ~1650 skoro nejsou.
+- **Sčítání lidu 1857–1921** ukáže celou domácnost, rodiště i narození, na která je matrika v archivu ještě moc mladá
+  (`reference/scitani.md`).
 - **Když matrika nestačí** (původ přistěhovalce či vojáka, chybějící rodiče, mlynář, svobodník): `portaly.md` → Starší prameny.
 - **Sporná čtení nejdřív projdi sám, silnějším modelem** (`matriky.md` → Sporná čtení). Většinu tak rozhodneš bez uživatele.
 - **Spornou věc**, kterou ani tak nerozhodneš (dvě čtení, dva kandidáti), ukaž uživateli s výřezem a nech ho
@@ -330,7 +335,11 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | Nástroj | K čemu |
 |---|---|
 | `aron_search.py`, `aron_img.py` | ARON (SOA Zámrsk): hledání svazků; snímek, trvalý odkaz, zápis svazku; `aron_img.py odkazy [--opravit]` opraví staré odkazy, které otevřou jiný snímek |
-| `portafontium.py` | SOA Plzeň (Porta fontium) bez prohlížeče – matriky i gruntovní knihy |
+| `portafontium.py` | SOA Plzeň (Porta fontium) bez prohlížeče – matriky, gruntovní knihy i sčítání lidu |
+| `zayt.py` | židovské matriky a familiantské knihy bez prohlížeče (`portaly.md`) |
+| `obeti.py` | oběti a vězni 2. světové války; `kdo` = koho z rodokmenu hledat (`portaly.md`) |
+| `brno.py` | Encyklopedie dějin města Brna: bydliště, povolání, hrob známějších Brňanů |
+| `pamet.py` | společná paměť všech rodokmenů na počítači: kam ves v které době patřila, co je na kterém snímku knihy (`sdileni.md`) |
 | `sdileni.py` | Mapa matrik a index matrik: kde v knize hledat, co už je přečtené; sdílení bodů a zápisů (`reference/sdileni.md`) |
 | `ebadatelna.py` | SOA Praha: trvalý odkaz, náhled a výřez ze snímku uloženého z prohlížeče (stahovat nesmí) |
 | `ahmp_odkaz.py` | převod starých odkazů AHMP (`permalink?xid=…&scan=…`) na nový tvar `permalink/<kniha>/<uuid snímku>` podle mapy |
@@ -338,8 +347,9 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | `anno.py`, `anno_snap.py`, `kramerius.py` | noviny: ANNO (rakouské, `--ztraty` = seznamy ztrát 1914–1919), Kramerius (české) |
 | `ke_cteni.py` | seznam ke čtení pro uživatele z `cile.json` (HTML, i anglicky a slovensky); `--doslo` = které obrázky už uložil |
 | `mapa_knihy.py` | mapa knihy po vsích a montáž sloupce jmen (`matriky.md`) |
-| `folio.py` | folio nebo strana → číslo snímku z několika známých dvojic (`matriky.md`) |
+| `folio.py` | folio nebo strana → číslo snímku z několika známých dvojic, i z paměti (`matriky.md`) |
 | `precteno.py` | bez sítě: co už je ze svazku či snímku přečtené (zápisy, výřezy, přepisy, deník, `pracovni/`); kód 1 = nic |
+| `stopy.py` | bez sítě: kmotři a svědci, kteří se opakují, a kdo se vystřídal v domě (`metodika.md` → Když se větev zasekne) |
 | `cache.py` | sdílená mezipaměť snímků; uložení snímku z prohlížeče |
 | `ged_import.py`, `ftb_export.py` | rodinný strom (GEDCOM, záloha MyHeritage); `--ged-id` vazba osob na strom (`ged`, `uid`) – `data.md` |
 | `ged_export.py` | export rodokmenu do GEDCOM (ZIP s obrázky, `--slozka` rozbalený; do MyHeritage s obrázky jen přes Family Tree Builder) – `data.md` |

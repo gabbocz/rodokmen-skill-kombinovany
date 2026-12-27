@@ -14,7 +14,7 @@ Když obec v portálu není, ověř nejdřív okres, pak teprve piš „není on
 | AHMP | hl. m. Praha | Archivní katalog digi.ahmp.cz/pragapublica (starý katalog.ahmp.cz skončil 30. 11. 2026) | **jen v prohlížeči** (Claude in Chrome, postup jako ZA Opava) |
 | MZA Brno | jižní Morava, Vysočina z části (Zlínský kraj: okresy Zlín, Kroměříž, Uherské Hradiště; **okres Vsetín patří pod ZA Opava**) | Acta Publica – www.mza.cz/actapublica | **jen v prohlížeči** – snímek obrazovky přiblíženého zápisu (postup níže) |
 | ZA Opava | severní Morava a Slezsko, Olomoucko a Litovelsko | Digitální badatelna – digi.archives.cz/da/ | **jen v prohlížeči, Claude in Chrome** – snímek obrazovky přiblíženého zápisu, celý snímek z mezipaměti prohlížeče (postup níže; CAPTCHU řeší uživatel) |
-| Národní archiv | židovské matriky (HBMa), soupisy; pražské policejní přihlášky 1850–1914 | HBMa: VadeMeCum NA – vademecum.nacr.cz (Digitální badatelna → Matriky židovských náboženských obcí; stará adresa badatelna.eu už nepatří archivu); digi.nacr.cz/prihlasky2 | **jen v prohlížeči** – archiv nástroje zakazuje (postup níže) |
+| Národní archiv | židovské matriky (HBMa; bez prohlížeče kopie na zayt.org, níže), soupisy; pražské policejní přihlášky 1850–1914 | HBMa: VadeMeCum NA – vademecum.nacr.cz (Digitální badatelna → Matriky židovských náboženských obcí; stará adresa badatelna.eu už nepatří archivu); digi.nacr.cz/prihlasky2 | **jen v prohlížeči** – archiv nástroje zakazuje (postup níže) |
 
 **Čti jen oddíl archivu, se kterým pracuješ** (`grep -n '^## ' reference/portaly.md`, pak rozsah řádků), a oddíl
 „Claude in Chrome – snímky obrazovky a výřezy“, pracuješ-li v prohlížeči. Celý soubor má přes 70 KB.
@@ -117,7 +117,9 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
   let (kniha | obce | roky a druhy: `*` N, `oo` O, `+` Z, `i` index | popis). Je z něj vidět i přechod obce mezi farami
   (Bučí: Dolní Bělá do 1795, Krašovice od 1787) a civilní matriky okresních úřadů. Portál hledá i historické a podobné
   názvy – stejnojmenné obce jiných far (Bučí × Buč u Komárova) vyřaď podle sloupce obcí. Nic nenalezeno? Zkus jiný tvar
-  (Stajanovice × Stojanovice, německý název) nebo sousední obec.
+  (Stajanovice × Stojanovice, německý název) nebo sousední obec. **Neúplně popsané knihy** („Plný popis bude
+  zveřejněn…“) obec v katalogu nemají: že kniha není online, piš až po `fara`.
+- **Sčítání lidu:** `scitani "<obec>" [okres]` a `domy <id sady>` (`scitani.md`).
 - `portafontium.py fara <fara>` → všechny knihy fary ve stejném tvaru. `<fara>` je název („Dolní Bělá“, „Mýto“ –
   diakritiku nástroj odstraní) nebo část adresy fary (`dolni-bela`); stejnojmenné fary mají příponu okresu
   (`plana-ps`, `radnice-ro`) – správnou adresu ukáže `obec`.
@@ -378,6 +380,7 @@ skládej hned po projití stránky). Správnou farnost najdeš podle seznamů na
   obrazovky sám (celá dvoustrana na orientaci, pak přiblížený zápis – kolečko myši, macOS Cmd+Shift+4,
   Windows Win+Shift+S) a ulož je do `pracovni/`.
 - Kniha: `python3 -I tools/slusne.py curl -s "https://www.mza.cz/actapublica/matrika/hledani?typ=obec&search_by_obec=<obec>&page=<n>"`
+  (27. a 28. 12. 2026 i na tohle odpověděla 403; odmítne-li, hledej knihu v jejich prohlížeči, po skončení stopky brzdy)
   → HTML tabulka (číslo knihy, původce, roky N/O/Z, počet snímků, odkaz `matrika/detail/<id>`; číslo knihy ≠ id).
   Výsledky po 20 – projdi i další stránky, než řekneš, že tam obec není. U velkých far jsou samostatné svazky rejstříků (N/O/Z) – začni jimi. Fary založené
   kolem 1784 mají starší zápisy v mateřské faře. Ověření na detailu knihy proběhne samo za pár sekund.
@@ -417,13 +420,7 @@ skládej hned po projití stránky). Správnou farnost najdeš podle seznamů na
   snímek 16 → `…-00160.jp2`). Svazek do `svazky.json` přes `zapis.py` (Ostatní portály, krok 4).
 - Doména actapublica.eu MZA nepatří (MZA to potvrdila) – nepoužívej ji, jen www.mza.cz/actapublica. Když MZA nejde
   otevřít vůbec od začátku (ještě žádný snímek, typicky přes VPN), ať uživatel zkusí VPN vypnout – po blokaci ne (výše).
-- **Sčítací operáty (1857–1921) nejsou v Acta Publica**, ale v samostatném portálu
-  `https://www.mza.cz/scitacioperaty/digisada/search` – jen v prohlížeči (brzda jiné adresy MZA nepustí), stejná pravidla
-  jako u matrik: žádné stahování ani skládání dlaždic. Hledej obec (pole „Město/obec nebo část obce/osada“); sada =
-  jedna obec a jeden rok (u obce bývá jen některý rok, např. jen 1921), s rozsahem čísel popisných. Detail
-  `…/digisada/detail/<id>` má stejný prohlížeč `viewer` jako matriky (postup výše). Snímek 1 je soupis s metadaty
-  (rozpis čísel, poznámky typu „čp. 134 má 2 archy“), pak archy po domech. 1857 uvádí jen rok narození, 1869 a 1880
-  místo i datum; sloupec dat narození bývá psaný svisle – při čtení přiblížený výřez otoč o 90°.
+- **Sčítací operáty** nejsou v Acta Publica, ale ve zvláštním portálu: `scitani.md` → MZA Brno.
 - Hledání obce v prohlížeči: `matrika/hledani_obec?search_by_obec=<text>`.
 - Úvodní snímek knihy nemusí být deska ani titul: u navazujících svazků bývá rovnou fol. 1 se zápisy (přenesené
   součty na fol. 2 to prozradí). Když hledaný měsíc „chybí“ mezi dvěma knihami, podívej se na sn. 1 druhé knihy.
@@ -442,6 +439,18 @@ skládej hned po projití stránky). Správnou farnost najdeš podle seznamů na
   `dragon.viewport.fitBounds(new OpenSeadragon.Rect(x, y, w, h), true)` skočí na místo za jedno zobrazení; čitelné při
   šířce záběru ~0,06–0,085 šířky skici. Na obec stačí 4–5 zobrazení. Červené číslo v budově = čp., černé = stavební
   parcela; „N° <čp> hg“ u zahrad čtení čp. potvrzuje. Měřítko moravských skic ~2,7 px/m, natočení 0–3°.
+
+## Židovské matriky a familiantské knihy (zayt.org) – `tools/zayt.py`, bez prohlížeče
+- Kopie knih z Národního archivu na webu, který vede dobrovolník. `zayt.py hledej "Lhota" 1820` prohledá tři sbírky:
+  - **židovské matriky** 1784–1949, s mezerami;
+  - **opisy vedené katolickými faráři**, hlavně do 1849, někdy jediné zápisy, které zbyly;
+  - **familiantské knihy** 1811–1848, jen Čechy: držitel povolení k sňatku, rodiče, manželka, synové a předchozí držitel,
+    často o generaci dvě dál než matriky.
+- Kniha je vedená pod sídlem náboženské obce, fary nebo kraje: malou ves hledej pod větší sousední.
+- Familiantská kniha má zpravidla jednu rodinu na snímek. Jména vlevo nahoře přehlédneš naráz:
+  `mapa_knihy.py zayt <kniha> 18 32 1 --vedle --vyrez 0.13,0.13,0.28,0.45`.
+- Stejné jméno nosí ve vsi víc rodin: rozhoduje dům, otec a manželka.
+- `zayt.py svazek <kniha>` zapíše knihu; cituj fond a inventární číslo Národního archivu (`info`), ne číslo snímku.
 
 ## Pražské policejní přihlášky 1850–1914 (Národní archiv) – jen v prohlížeči
 - Karty pražských rodin: hlava rodiny, manželka s rokem a místem narození, děti s roky, adresy, někdy místo sňatku.
@@ -543,9 +552,7 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   `q.fatherGivenName`) bez příjmení dítěte, nebo se zástupným znakem (`q.surname=Nov*`), s rozsahem let a bez místa.
 - **Katalog přeceňuje roky a plete stejnojmenné obce:** nejdřív projdi film po desítkách snímků (karty „ITEM“) a na úvodním
   listu zkontroluj okres. Knihy po ~1910 online nejsou („Snímek s omezeným přístupem“).
-- **Sčítání lidu z území ZA Opava** (zbytek Moravy: sčítací operáty MZA, výše; katalog „<Obec>, census, 1857–1946“) po obcích 1857–1921, neindexované,
-  volně ke čtení: domácnosti s čísly domů, povoláním a dětmi. Číslo domu je na obálce domu nebo vpravo nahoře na
-  seznamu osob; udělej si mapu „snímek → čp.“ a čti jen potřebné domy.
+- **Sčítání lidu** z území ZA Opava: `scitani.md` → FamilySearch.
 
 ## Hroby a hřbitovy
 - Kde jsou předci pohřbeni, víš z rozhovoru s rodinou (Fáze 1). Fotky náhrobků (jména, data, rodná příjmení) jsou
@@ -642,6 +649,8 @@ Nástroje pro ně hotové nejsou. Postupuj takto a výsledek zapiš do `STAV.md`
   až po přečtení na skenu (`zaznamy.json` → `cteno`). Autora uveď podle stránky „O mně“, ne podle patičky šablony webu.
   Než napíšeš „svazek končí rokem X / zápisy nejsou online“, projdi strukturu celého svazku: farní knihy s více obcemi
   mají oddíly po obcích a doplňky (jeden snímek z doplňku vedl k chybnému závěru, který přežil čtyři kola).
+- **Josefský katastr (1785–89)** – držitel domu a jeho pozemky. Morava: ARON MZA. SOA Třeboň: `digi.ceskearchivy.cz`, jen
+  v prohlížeči, svazek bývá pro několik vsí a u matrik obce vidět není; hledej název vsi a rok 1787.
 - **Další písemnosti vrchnosti** (týž fond, do 1850; původ přistěhovalce nebo vojáka, chybějící rodiče): soupisy
   poddaných, svatební smlouvy, sirotčí a pozůstalostní spisy, výhostní listy, protokoly vojáků. Panství zjisti
   z matriky („poddaný panství X“), pak karta fondu v katalogu → inventář. Fond bývá i v jiném archivu než matriky; bez
@@ -700,17 +709,24 @@ Nástroje pro ně hotové nejsou. Postupuj takto a výsledek zapiš do `STAV.md`
   CAPTCHou a je to údaj o žijícím člověku – nezjišťuj ho.
 
 ## Oběti 2. světové války
-- **Arolsen Archives** (collections.arolsen-archives.org): dokumenty o vězních, nuceně nasazených a vysídlených. Vyhledávání
-  v prohlížeči, vstupní prohlášení musí odsouhlasit uživatel.
-- **Mauthausen – Raum der Namen** (raumdernamen.mauthausen-memorial.org): vězni zemřelí v Mauthausenu, s datem a místem
-  narození i úmrtí. Takové údaje jsou citlivé – na web jen se souhlasem rodiny (`soukromi.md`).
-- Arolsen bez účtu jde i adresou `/en/search?s=<Příjmení>%20<rok>`; hledání je rozmazané (vrací podobná jména), 25 řádků
-  na stranu.
+Než začneš, zeptej se rodiny: téma může být bolavé. Koho má smysl hledat, vypíše bez sítě `tools/obeti.py kdo`; žijící
+nehledej. Údaje jsou vodítko k osudu a původu, ne náhrada matriky, a na web jdou jen se souhlasem rodiny (`soukromi.md`).
+- `obeti.py hledej Neumannová Anna 1906` projde naráz **holocaust.cz** (Židé z českých zemí, vězni Terezína, Romové
+  a Sintové z Letů; jen oběti) a **Mauthausen** (jen zemřelí) a dá odkaz do **Arolsen Archives** (vězni, nuceně nasazení,
+  vysídlení).
+- **Podmínky vstupu odsouhlasí uživatel.** U holocaust.cz skončí nástroj bez jeho souhlasu kódem 4: ukaž mu celé znění
+  (`obeti.py podminky`) a jen po jeho výslovném „ano“ spusť `obeti.py podminky ano`.
+- **Arolsen čte uživatel v prohlížeči.** Hledání je rozmazané a vrací podobná jména; web mívá výpadky. Kopii karty archiv
+  nedovoluje předávat dál: na web patří přepis, citace a odkaz, ne obrázek.
 - **Seznam žadatelů o osvědčení podle zákona 255/1946 Sb.** (VÚA, PDF ~50 MB: příjmení, jméno, datum narození, č. j.)
   rychle ukáže, zda má politický vězeň nebo odbojář spis ve VHA (`pdftotext -layout`, kódování cp1250).
 - pamatnik-terezin.cz vrací vestavěnému prohlížeči 403 – jen přes uživatele.
 - Weby s kontrolou proti robotům (výzva „Validating your request“, výpočet „proof of work“, DataDome 403) jdou jen
   v prohlížeči, který otevře uživatel; brzda je zastaví a obcházet se nemají.
+
+## Brno – `tools/brno.py`
+Encyklopedie dějin města Brna: známější Brňané, i řemeslníci a úředníci, s bydlišti po letech, povoláním a **hrobem**, k tomu
+ulice, domy a spolky. `brno.py hledej "Smyšlený kovář"`, pak `brno.py heslo <odkaz>`. Je to literatura, doklad hledej v matrice.
 
 ## Příjmení dnes a DNA
 - **Rozšíření příjmení dnes**: kdejsme.cz (počty nositelů po okresech). Rychle ukáže, jestli je příjmení vzácné a kde

@@ -6,6 +6,51 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se
+
+### Nové
+**Společná paměť far a knih**
+- Nástroje si pamatují, ke které faře ves v které době patřila a co je na kterém snímku knihy, pro všechny rodokmeny na
+  počítači. Další rodokmen z téhož kraje tak otevře rovnou správnou knihu na správném snímku.
+- Plní se sama z toho, co projekt stejně zapisuje, a ukáže se sama před otevřením knihy. Oprava v projektu se propíše i sem
+  a vsi téhož jména rozliší okres. Osoby z rodokmenu do ní nástroj nepustí a nikam se neposílá. Leží v `~/.rodokmen_pamet`, vypnout ji jde proměnnou `RODOKMEN_PAMET=ne`.
+
+**Nové prameny**
+- **Židovské matriky a familiantské knihy** ze zayt.org bez prohlížeče (`zayt.py`): hledání podle obce a roku ve třech sbírkách,
+  snímky, výřezy a přehled jmen z více snímků na jednom obrázku.
+- **Oběti 2. světové války** jedním dotazem (`obeti.py`): holocaust.cz, Mauthausen a odkaz do Arolsen Archives. Podmínky
+  holocaust.cz odsouhlasíte vy, bez toho se nástroj databáze nezeptá. `obeti.py kdo` ukáže, koho z rodokmenu má smysl hledat.
+- **Encyklopedie dějin města Brna** (`brno.py`): bydliště, povolání a hroby známějších Brňanů.
+- **Sčítání lidu 1857–1921** má vlastní návod (`reference/scitani.md`): kdy pomůže, co v kterém roce je, kde je najít a jak je
+  zapsat. V západních Čechách je čte `portafontium.py` bez prohlížeče, dům po domu.
+
+Nápad a znalost pramenů pocházejí z původního skillu 0.13.0: ondrajanak (#293), filiptoth94 (#291), xkraust (#255) a srameko
+(#121–#124). Děkujeme.
+
+**Stopy v tom, co už máte**
+- `stopy.py kmotri` najde kmotry a svědky, kteří se opakují u víc zápisů, a upozorní, když mají příjmení někoho z rodokmenu.
+  `stopy.py domy` ukáže, kdo se v kterém domě vystřídal. Bez sítě, hodí se dřív, než se otevře další kniha. Nápad: micl79.
+- Josefský katastr (1785–89) je pro Moravu a část jižních Čech online, návod to dřív popíral.
+
+**Vyzkoušeno na 14 vymyšlených rodinách**
+- Pražané, Slováci, židovská rodina, šlechta, neznámý otec, dvě manželství, rodokmen skoro bez roků, tři lidé bez obce, import
+  z GEDCOM a další. Každá projde kontrolou, exportem, webem i knihou při každém testu. Co na nich spadlo, je opravené níže.
+
+### Opravy
+**Kdo může ještě žít** (aktualizuj projekt a web znovu nasaď)
+- Veřejný GEDCOM i web teď skryjí i lidi, u kterých to dřív uteklo: číslo domu čtené jako rok („čp. 1720“), dvě možná data
+  narození (rozhoduje pozdější), matka, které mohlo být u narození dítěte patnáct, a linie bez jediného roku. V GEDCOM se
+  nevypíše ani jméno manžela či manželky a název zápisu, když v nich je někdo, kdo může žít.
+- Skrytých lidí proto může být víc než dřív. Kdo zemřel a rok neznáte, označte ho `(†)` nebo faktem `†`.
+
+**Ostatní**
+- Web nespadne na žijícím bez jediného roku a stránka Místa má text i pro rodokmen bez obcí.
+- „Josef Novák ml.“ má příjmení Novák, „Vrba (křestní jméno nečteno)“ je příjmení a „čp. 123/II“ se čte celé.
+- Kontrola pozná Ráchel jako ženu a příčinu úmrtí najde i s krátkým „i“ („príčina“).
+- Porta fontium: `svazek` zapíše i faru, druhy a roky knihy.
+- Porta fontium: snímky, které mají v názvu souboru rok („…!1919“), šly odmítnout; `obec` upozorní na neúplně popsané knihy.
+- `zapis.py prepisy` už neuloží pole `klic`, které kontrola potom hlásila.
+
 ## 1.14.0 – 27. 12. 2026
 
 ### Nové

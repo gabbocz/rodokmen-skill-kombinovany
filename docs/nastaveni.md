@@ -3,7 +3,7 @@ Nic nastavovat nemusíte, výchozí hodnoty stačí. Pokud ale chcete něco změ
 Nejjednodušší je říct to Claudovi („nastav mezipaměť snímků na 10 GB“, „změň název webu“), ruční úprava funguje taky.
 
 ## Pro celý počítač (všechny projekty)
-Mezipaměť snímků a brzda jsou společné všem projektům na počítači. Proto se nastavují v uživatelském nastavení
+Mezipaměť snímků, paměť far a knih a brzda jsou společné všem projektům na počítači. Proto se nastavují v uživatelském nastavení
 Claude Code `~/.claude/settings.json` (na Windows `C:\Users\<jméno>\.claude\settings.json`) v sekci `"env"`,
 ne v projektu.
 
@@ -11,6 +11,7 @@ ne v projektu.
 |---|---|---|
 | `RODOKMEN_SNIMKY_GB` | největší velikost mezipaměti stažených snímků v GB (smí být i desetinná, např. `"2.5"`); nad limitem se mažou nejdéle nepoužité snímky | `5` |
 | `RODOKMEN_SNIMKY` | složka mezipaměti snímků, třeba na jiném disku | `~/.cache/rodokmen_snimky` (Windows `%LOCALAPPDATA%\rodokmen_snimky`) |
+| `RODOKMEN_PAMET` | složka společné paměti far a knih; hodnota `ne` paměť vypne | `~/.rodokmen_pamet` |
 | `SLUSNE_STAV` | složka se stavem brzdy (kdy se naposledy ptala kterého archivu, pauzy po zablokování) | `~/.cache/rodokmen_slusne` (Windows `%LOCALAPPDATA%\rodokmen_slusne`) |
 | `SLUSNE_CURL` | cesta k programu `curl`, když ho brzda nenajde nebo najde nefunkční | `curl` z PATH, na Windows záložně `C:\Windows\System32\curl.exe` |
 

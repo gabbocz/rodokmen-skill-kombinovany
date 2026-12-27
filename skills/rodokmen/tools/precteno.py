@@ -5,7 +5,8 @@ Použití (z kořene projektu):
   precteno.py <svazek nebo část názvu/signatury> [snímek]
       svazek = přesné id z data/svazky.json, jinak část id, názvu (svazek) nebo popisu bez ohledu na velikost písmen
       Vypíše: hlavičku svazku, jeho zápisy z data/zaznamy.json (klíč, snímek, datum, název; výřez/zdroj/přepis),
-      řádky deníku data/research_log.md (svazek nebo jeho signatura, u snímku i číslo snímku) a soubory v pracovni/.
+      řádky deníku data/research_log.md (svazek nebo jeho signatura, u snímku i číslo snímku) soubory v pracovni/
+      a co o knize víš i z jiných rodokmenů (tools/pamet.py; do kódu se nepočítá, není to přečtený zápis).
       Kód 0 = něco nalezeno (vypsané řádky deníku projdi: řádek může snímek jen zmínit), 1 = nic, 2 = špatné použití.
       Řádky, kde snímek stojí u jiného svazku, jsou zvlášť na konci a do kódu se nepočítají.
       Snímek v názvu souboru = číslo za sn/sk, jinak první číslo za svazkem (0058_vyrez_57.jpg je snímek 58).
@@ -148,6 +149,8 @@ def radky_deniku():
 
 
 def main():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import pamet
     args = sys.argv[1:]
     if not 1 <= len(args) <= 2 or args[0].startswith("-"):
         print(__doc__.strip(), file=sys.stderr)
@@ -183,6 +186,8 @@ def main():
         nalezeno = nalezeno or bool(obrazky)
         vypis_souboru(obrazky)
         vypis_jinde(jinde)
+        for r in (pamet.tise(pamet.karta, s.get("url") or "", False) or [])[1:]:
+            print("  paměť:", r.strip())
     if not ids:   # svazek ještě není v svazky.json (rejstřík, kniha jen listovaná): aspoň deník a soubory
         rows, jinde = rozdel_radky([hledane], snimek, svazky)
         print(f"svazek „{hledane}“ není v data/svazky.json" + ("; deník:" if rows else ", ani v deníku nic"))

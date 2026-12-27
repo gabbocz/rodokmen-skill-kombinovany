@@ -2,7 +2,8 @@
 """Folio nebo strana → číslo snímku: odhad z několika dvojic, které jsi už viděl v knize.
 
 Použití:
-  folio.py <snímek>=<folio> [<snímek>=<folio> …] <hledané folio> [<hledané folio> …] [--pagina]
+  folio.py [<svazek>] <snímek>=<folio> [<snímek>=<folio> …] <hledané folio> [<hledané folio> …] [--pagina]
+      svazek = klíč z data/svazky.json nebo adresa knihy: přidá dvojice, které už znáš z dřívějška (tools/pamet.py)
       folio: 12 nebo 12r = líc listu 12, 12v = rub; s --pagina jsou čísla stránky (paginace), ne folia.
       Příklad: folio.py 14=5r 31=13v 52=24r 9v 20r  → odhad snímku pro folio 9v a 20r
 
@@ -11,7 +12,7 @@ snímek=folio a nástroj dopočítá snímek lineárně mezi nejbližšími zná
 (vlepené listy, chybějící snímky, oddíly vsí), tak nevadí, dokud máš dvojici před i za hledaným místem.
 Mimo známé body prodlužuje nejbližší úsek a upozorní. Výsledek je odhad: na snímku vždy ověř číslo listu.
 Dvojice z různých oddílů s vlastním číslováním nemíchej – pro každý oddíl spusť nástroj zvlášť.
-Bez sítě, nic nezapisuje.
+Novou dvojici ulož pro příště: sdileni.py bod <svazek> <snímek> "strana=fol. 12r". Bez sítě, nic nezapisuje.
 """
 import re, sys
 
@@ -49,6 +50,13 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         sys.exit(__doc__.strip())
     zname, hledane = [], []
+    if len(argv) > 1 and "=" not in argv[0] and not FOLIO.fullmatch(argv[0]):
+        import os
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import pamet
+        z_pameti = pamet.tise(pamet.dvojice, argv[0], pagina) or []
+        print(f"z paměti ke knize {argv[0]}: " + (", ".join(f"{s}={f}" for s, f in z_pameti) or "žádná dvojice"))
+        argv = [f"{s}={f}" for s, f in z_pameti] + argv[1:]
     try:
         for a in argv:
             if "=" in a:

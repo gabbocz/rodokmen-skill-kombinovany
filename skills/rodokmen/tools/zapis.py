@@ -260,6 +260,8 @@ def main():
     seznam = nazev in SEZNAMY
     if seznam and obj.setdefault(SEZNAMY[nazev], klic) != klic:
         sys.exit(f"Klíč „{klic}“ nesedí s „{SEZNAMY[nazev]}“ ve vstupu („{obj[SEZNAMY[nazev]]}“).")
+    if not seznam and obj.get("klic") == klic:   # zbylo ze vstupu pro zaznamy.json, sem nepatří
+        del obj["klic"]
     text = open(path, encoding="utf-8-sig").read() if os.path.exists(path) else ""
     try:
         data = json.loads(text) if text.strip() else ([] if seznam else {})

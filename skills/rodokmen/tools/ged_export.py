@@ -30,7 +30,7 @@ Použití (z kořene projektu, na Windows `python -I -X utf8 tools/ged_export.py
 Rodiny odvozuje z Kekulého čísel, fakta (`* 14. 2. 1890 Holice čp. 112`) převádí na události GEDCOM.
 Zápis z matriky cituje u události jen tehdy, když sedí druh i rok (křest syna v `r` otce není otcovo narození);
 ostatní zápisy cituje u osoby. Žijící zůstanou ve stromu jen jako „Žijící osoba“, zemřelí do 30 let jako „Chráněná
-osoba“ (bez údajů). Kotva v --rozdil má i u chráněné osoby jméno a data ze stromu (vrací jen to, co strom už má).
+osoba“ (bez údajů); jejich jméno nejde ven ani v poznámce o sňatku a v názvu společného zápisu. Kotva v --rozdil má i u chráněné osoby jméno a data ze stromu (vrací jen to, co strom už má).
 Kdo nemá úmrtí ve faktech, ale zemřel podle `y` nebo se narodil před víc než 110 lety, dostane DEAT (jinak by ho
 MyHeritage ukázal jako žijícího). Povolání (OCCU) je jen řemeslo v 1. pádě, celý fakt je u něj jako poznámka.
 Na konci vypíše souhrn: co v exportu je, co vynechal a co se nepodařilo převést.
@@ -72,6 +72,7 @@ NOT_TRADE = re.compile(r"(?i)^[„\"]|\b(?:dcera|syn|vnu[kč]|vdova po|vdovec po
 PROTECT_DEATH_YEARS = 30    # nedávno zemřelí (stejná lhůta jako u archivu pro úmrtí)
 LIVING_BIRTH_YEARS = 100    # bez úmrtí a narozen v posledních 100 letech = žijící
 DEAD_BIRTH_YEARS = 110      # bez úmrtí a narozen před víc než 110 lety = zemřelý (DEAT Y); mezi tím se netvrdí nic
+MIN_PARENT_AGE = 15         # odhad narození z potomků: rodič mohl být mladý, pak může ještě žít
 RECENT_YEARS = 100          # poznámky a příčiny úmrtí jen u lidí starších než ~100 let
 CLOUD = ("Google Drive", "Můj disk", "My Drive", "GoogleDrive", "OneDrive", "Dropbox", "iCloud", "Mobile Documents")
 
@@ -242,6 +243,18 @@ def _stems(text):
     return {w[:4] for w in re.findall(r"[a-z]{3,}", s)}
 
 
+def _plain(text):
+    s = "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+    return " ".join(re.findall(r"[a-z]+", s))
+
+
+def _zacatky(slovo):
+    """Začátky, kterými jméno poznáš i skloněné: Pavel → pav (Pavla), Němec → nem (Němce), Švec → sv, sevc (Ševce)."""
+    if slovo == "svec":
+        return ("sv", "sevc")
+    return (slovo[:-2][:4],) if re.search(r".{2}e[lkc]$", slovo) else (slovo[:max(2, min(4, len(slovo) - 1))],)
+
+
 def _partner_words(name):
     """Jméno partnera i s podobou v závorce („Markéta (Margareta) Malá“), bez poznámek („(mladší)“, „(ze Lhoty)“)."""
     return re.sub(r"\(([^)]*)\)", lambda m: m[1] if all(w[:1].isupper() for w in m[1].split()) else "", name or "")
@@ -314,7 +327,7 @@ def parse_fact(fact, places, partner_names=()):
             hier.append(segs.pop(0))
     extra = ", ".join(segs)
     addr = None
-    m = re.search(r"(?<!\w)(?:čp\.|č\.\s?p\.|č\.)\s*(\d+(?:/\d+)?\w*)", head)   # „č. 23“ ve starších zápisech = číslo domu
+    m = re.search(r"(?<!\w)(?:čp\.|č\.\s?p\.|č\.)\s*(\d+(?:/(?:\d+|[IVXL]+\b))?\w*)", head)   # „č. 23“ ve starších zápisech = číslo domu
     if m:
         addr = "čp. " + m[1]
         head = head[:m.start()] + " " + head[m.end():]
@@ -346,7 +359,7 @@ def parse_fact(fact, places, partner_names=()):
         head, tail = split_tail(head)
     cause = ""   # příčina úmrtí jen výslovně „příčina: …“ (za čárkou nebo v závorce) – jinak poznámka, nehádá se
     if tag == "DEAT":
-        rx = re.compile(r"(?i)příčina:\s*([^,;()]+)")
+        rx = re.compile(r"(?i)p(?:ř|r)íčina:\s*([^,;()]+)")
         for src in ("extra", "tail", "notes"):
             vals = notes if src == "notes" else [extra if src == "extra" else tail]
             for j, v in enumerate(vals):
@@ -411,6 +424,25 @@ def coord(v, pos, neg):
 
 # ---------- soukromí ----------
 
+def birth_year(p, events):
+    """Nejpozdější rok, kdy se osoba mohla narodit podle vlastních údajů: z rozmezí a „nebo“ ten pozdější. Fakt, ze
+    kterého datum převést nešlo („* Brno 1966“), se prohledá celý kromě čísel domů."""
+    years = []
+    for e in events:
+        if e["tag"] != "BIRT":
+            continue
+        if e["year"]:
+            text = " ".join([e["date_text"]] + re.findall(r"\bnebo\s+[\d.\s]*\d{4}", e["raw"]))
+        else:
+            text = re.sub(r"(?<!\w)č(?:p)?\.\s*(?:p\.\s*)?\d+(?:/\d+)?|\([^)]*\)", " ", e["raw"])
+        years += re.findall(r"(?<!\d)(?:1[5-9]|20)\d\d(?!\d)", text)
+    y = (p.get("y") or "").strip()
+    head = y if y.startswith("*") and "†" not in y else re.split("[–-]", y)[0]
+    if not y.startswith(("†", "?")):
+        years += re.findall(r"\b\d{4}\b", head)
+    return max(map(int, years), default=None)
+
+
 def life_years(p, events):
     by = next((e["year"] for e in events if e["tag"] == "BIRT" and e["year"]), None)
     # „† po 1990“ = kdy zemřel, se neví: rok není rok úmrtí, rozhodne narození
@@ -418,12 +450,12 @@ def life_years(p, events):
     died = any(e["tag"] == "DEAT" for e in events)
     y = (p.get("y") or "").strip()
     head, dash, tail = y.partition("–")
+    if by is None and not y.startswith(("†", "?")) and year(head):
+        by = year(head)
     if y.startswith("†"):
         died, dy = True, dy or (None if re.search(r"\bpo\b", y) else year(y))
     elif dash and year(tail) and not re.search(r"\bpo\b", tail) and not (y.startswith("*") and "†" not in y):   # „* 1950–1955“ = rozmezí narození
         died, dy = True, dy or year(tail)
-    if by is None and not y.startswith(("†", "?")) and year(head):
-        by = year(head)
     return by, dy, died
 
 
@@ -435,10 +467,11 @@ def died_after(p, events):
 
 def is_protected(p, events, now, est_birth=None):
     """est_birth: odhad roku narození z potomků, když osoba sama žádný rok nemá (None = nejde odhadnout)."""
-    if (p.get("note") or "").strip().lower().startswith("žijící"):
+    note = (p.get("note") or "").strip()
+    if note.lower().startswith("žijící") or re.search(r"(?<!\w)Žij[íú]c", note):
         return True
     by, dy, died = life_years(p, events)
-    by = by or est_birth
+    by = birth_year(p, events) or by or est_birth
     if now - died_after(p, events) < PROTECT_DEATH_YEARS:   # „† po 2010“: určitě nedávno
         return True
     if died:
@@ -573,7 +606,7 @@ class Export:
             return None
         evs = [e for e in (parse_fact(f, self.places) for f in p.get("f", []) if isinstance(f, str)) if e]
         by, dy, _ = life_years(p, evs)
-        return by or (dy - 60 if dy else None)
+        return birth_year(p, evs) or by or (dy - 60 if dy else None)
 
     # --- příprava osob ---
     def prepare(self):
@@ -598,12 +631,14 @@ class Export:
             est = None
             if by is None and dy is None:   # bez roků: odhad z nejbližšího potomka (číslo k // 2, generace 20 let)
                 c, gen = k >> 1, 1
+                wed = [e["year"] for e in marr if e["year"]]
+                est = min(wed) - MIN_PARENT_AGE if wed else None
                 while c and est is None:
                     cb = self.own_birth(c)
-                    est = cb - 20 * gen if cb else None
+                    est = cb - MIN_PARENT_AGE * gen if cb else None
                     c, gen = c >> 1, gen + 1
-                if est is None and k < 8:     # výchozí osoba, rodiče, prarodiče bez jakéhokoli roku = mohou žít
-                    est = self.now
+                if est is None and k < 32:    # v linii není jediný rok: až po praprarodiče můžou žít
+                    est = self.now - 20 * (k.bit_length() - 1)
             prot = not self.living and is_protected(p, events, self.now, est)
             recent = not self.living and (dy or died_after(p, events) or by or est or 0) > self.now - RECENT_YEARS
             self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died,
@@ -611,6 +646,42 @@ class Export:
             if prot:
                 self.stats["protected"] += k in self.pset
                 self.stats["rec_protected"].update(self.records_of(k))
+        if not self.living:
+            self.stats["rec_protected"].update(
+                r for r, z in self.recs.items()
+                if self.names_protected(f"{z.get('nazev', '')} {z.get('shrnuti', '')}", self.rec_year(r)))
+
+    def names_protected(self, text, when):
+        """Jmenuje text někoho, kdo může žít nebo zemřel nedávno? `when` = rok textu: kdo se narodil později, to není."""
+        words = _plain(text).split()
+
+        def hit(name, born):
+            parts = [w for w in _plain(re.sub(r"\([^)]*\)", " ", name)).split() if len(w) > 2 and w != "roz"]
+            if len(parts) < 2 or when and (when < born if born else when <= self.now - LIVING_BIRTH_YEARS):
+                return False
+            return all(any(w.startswith(_zacatky(x)) for w in words) for x in (parts[0], parts[-1]))
+
+        return any(self.info[k]["protected"] and hit(self.P[k]["n"], self.info[k]["birth"]) for k in self.everyone) \
+            or any(side_protected(s.get("n", ""), self.now, s.get("t", ""),
+                                  self.info.get(self.SAME.get(s.get("k"), s.get("k")), {}).get("birth"))
+                   and hit(s.get("n", ""), osoby_data.rok_side(s)) for s in self.SIDE)
+
+    def marriage_note(self, k, e):
+        """Sňatek, který nepatří žádné rodině v exportu. Jméno partnera jen tehdy, když je jisté, že nežije."""
+        full = "Sňatek: " + e["raw"].lstrip("× ").strip()
+        if self.living:
+            return full
+        stems = _stems(e["raw"])
+        for c in {self.SAME.get(x ^ 1, x ^ 1) for x in [k, *self.aliases.get(k, [])] if x > 1}:
+            if c in self.info and _stems(self.P[c]["n"].split()[-1]) & stems:
+                if not self.info[c]["protected"]:
+                    return full
+                break
+        else:
+            when = e["year"] or (self.info[k]["birth"] or self.now) + 20
+            if when <= self.now - LIVING_BIRTH_YEARS + MIN_PARENT_AGE and not self.names_protected(full, when):
+                return full
+        return " ".join(x for x in ("Sňatek:", e["date_text"], e["plac"]) if x)
 
     # --- rodiny ---
     def families(self):
@@ -717,9 +788,10 @@ class Export:
     def citation(self, level, key, st, note=""):
         z = self.recs[key]
         out = [f"{level} SOUR {self.sour_id(key)}"]
-        page = f"snímek {z['snimek']} – {z.get('nazev', key)}" if z.get("snimek") not in (None, "") else z.get("nazev", key)
-        out += gtext(level + 1, "PAGE", page)
         hidden = key in self.stats["rec_protected"] and not self.living
+        name = self.record_title(key)
+        page = f"snímek {z['snimek']} – {name}" if z.get("snimek") not in (None, "") else name
+        out += gtext(level + 1, "PAGE", page)
         date, ok = ged_date(z.get("datum", ""))
         text = "" if hidden else z.get("shrnuti", "")
         tr = {} if hidden else self.prepisy.get(key, {})
@@ -740,13 +812,18 @@ class Export:
             out += img
             if self.full_res and not self.prefer_full and os.path.isfile(os.path.join(ZDROJE, key + ".jpg")):
                 out += self.obje(level + 1, key, z.get("nazev", key) + " (plné rozlišení)", ZDROJE, "plne/")
-        if z.get("odkaz"):
+        if z.get("odkaz") and not hidden:
             out += gtext(level + 1, "NOTE", "Odkaz na snímek: " + z["odkaz"])
         if note:
             out += gtext(level + 1, "NOTE", note)
         if st in QUAY:
             out.append(f"{level + 1} QUAY {QUAY[st]}")
         return out
+
+    def record_title(self, key):
+        if key in self.stats["rec_protected"] and not self.living:
+            return "Zápis s chráněnou osobou"
+        return self.recs[key].get("nazev", key)
 
     def sour_id(self, key):
         z = self.recs[key]
@@ -853,7 +930,7 @@ class Export:
                 L += gtext(1, "NOTE", f)
         for e in inf["marr"]:
             if not e.get("used"):
-                L += gtext(1, "NOTE", "Sňatek: " + e["raw"].lstrip("× ").strip())
+                L += gtext(1, "NOTE", self.marriage_note(k, e))
         if st != "doc":
             L += gtext(1, "NOTE", "Původ údajů: " + STATUS.get(st, st))
         if p.get("note"):
@@ -953,7 +1030,7 @@ class Export:
                 key = sk[len("zapis:"):]
                 z = self.recs[key]
                 sv = self.svazky.get(z.get("svazek") or "")
-                title = z.get("nazev", key)
+                title = self.record_title(key)
                 if sv:
                     title += ", " + (sv.get("svazek") or z["svazek"])
                     if z.get("snimek") not in (None, ""):
@@ -1090,7 +1167,8 @@ class Export:
         if self.personal_photo:
             L.append(f"1 RIN MH:I{k}")
         # I u chráněné osoby: kotva jen vrací do stromu, co v něm už je (jméno, data ze stromu) – nic z projektu.
-        L += self.tree_name_lines(ind) or [f"1 NAME {self.P[k]['n']}"]
+        hidden = "Chráněná osoba" if self.info[k]["died"] else "Žijící osoba"
+        L += self.tree_name_lines(ind) or [f"1 NAME {hidden if self.info[k]['protected'] else self.P[k]['n']}"]
         sx = [n["val"].strip() for n in self.tree_sub(ind, "SEX")]
         L.append(f"1 SEX {sx[0] if sx else self.sex(k)}")
         for tag in ("BIRT", "DEAT"):

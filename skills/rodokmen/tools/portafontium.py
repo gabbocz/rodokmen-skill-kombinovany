@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Matriky a úřední knihy (gruntovní/pozemkové knihy, urbáře) SOA Plzeň na portálu Porta fontium bez prohlížeče.
+"""Matriky, úřední knihy (gruntovní/pozemkové knihy, urbáře) a sčítání lidu SOA Plzeň na portálu Porta fontium bez prohlížeče.
 
 Použití (z kořene projektu `python3 -I tools/portafontium.py …`, na Windows `python -I -X utf8 tools/portafontium.py …`):
   portafontium.py fara <fara>                -> knihy fary: kniha | obce | roky a druhy (* N, oo O, + Z, i index) | popis
@@ -16,6 +16,11 @@ Použití (z kořene projektu `python3 -I tools/portafontium.py …`, na Windows
                                                 x0,y0,x1,y1 = jen výřez (zlomky 0..1)
   portafontium.py link <kniha> <snímek>      -> trvalý odkaz na snímek (pole „odkaz“ v zaznamy.json)
   portafontium.py svazek <kniha>             -> zapíše svazek do data/svazky.json (klíč pf_<kniha>)
+Sčítání lidu (reference/scitani.md):
+  portafontium.py scitani "<obec>" [okres]   -> rok | obec (i osada) | počet domů | id sady | soudní okres;
+                                                bez okresu projde všechny (několik minut)
+  portafontium.py domy <id sady>             -> čísla popisná a id domu; tentýž dům v jiných letech
+  info / snimek / link / svazek <id domu>    -> dům se čte jako kniha
 Úřední knihy (gruntovní knihy, urbáře) najdeš v prohlížeči: portafontium.eu → Vyhledávání → Úřední knihy
 (Místo = obec, Typ knihy = pozemková kniha); adresu knihy pak předej příkazům výše.
 Snímek = pořadové číslo náhledu v prohlížeči portálu (1, 2, 3…). Stránky knih se ukládají do pracovni/.cache_pf/.
@@ -113,6 +118,8 @@ def adresa(kniha):
     """(kniha, cesta na portálu): matrika „dolni-bela-17“ → /register/soap-pn/…, úřední kniha
     „soap-kt/am-kolinec/k05“ (i celá adresa …/amtsbuch/…) → /amtsbuch/soap-kt/am-kolinec/k05."""
     k = kniha.split("?")[0].split("#")[0].strip("/")
+    if k.isdigit():
+        return k, f"/iipimage/{k}"
     if "amtsbuch/" in k:
         k = k.split("amtsbuch/", 1)[1].strip("/")
         if k.count("/") != 2:
@@ -137,6 +144,12 @@ def kniha_page(kniha):
     return kniha, page
 
 
+def _cislo_domu(page):
+    """Číslo popisné domu ze sčítání: v seznamu domů je zvýrazněné."""
+    m = re.search(r"<big>\s*Nr\.\s*([^<]+?)\s*</big>", page) or re.search(r"Nr\.\s*([^<|]+?)\s*(?:\||</title>)", page)
+    return m.group(1).strip() if m else ""
+
+
 def info(kniha):
     kniha, page = kniha_page(kniha)
     fields = {}
@@ -144,6 +157,16 @@ def info(kniha):
         lab, val = text(m.group(1)).rstrip(":"), text(m.group(2))
         if val and lab not in fields:
             fields[lab] = val
+    if kniha.isdigit():
+        m = re.search(r"<title>(.*?)(?:\s*\|[^|<]*)?</title>", page, re.S)
+        if m:
+            fields["Název"] = text(m.group(1))
+            cp = _cislo_domu(page)
+            if cp and "Nr." not in fields["Název"]:   # titulek prvního domu sady číslo neuvádí
+                fields["Název"] += f", Nr. {cp}"
+        m = re.search(r"Politický okres:.*?</div>", page, re.S)
+        if m:
+            fields["Okres"] = text(m.group(0)).replace(" ,", ",")
     scans = re.findall(r'data-iip-path="([^"]+)"', page)
     # odkaz patří ke snímku, jehož náhled obaluje (<a href="/iipimage/…"><img data-iip-path="…">) – ne podle pořadí,
     # jinak by jiný odkaz na stránce posunul párování a citace by vedla na vedlejší snímek
@@ -161,7 +184,7 @@ def scan(kniha, n):
     if not 1 <= n <= len(scans):
         sys.exit(f"{kniha}: snímek {n} neexistuje (kniha má {len(scans)} snímků)")
     path, link = scans[n - 1], links[n - 1]
-    stem = os.path.splitext(os.path.basename(path))[0]
+    stem = os.path.splitext(os.path.basename(path))[0].split("!")[0]   # soubor „…-n!1919.jp2“ má odkaz bez „!1919“
     if not link or link.rsplit("/", 1)[-1] != stem:   # odkaz musí nést stejné jméno souboru jako snímek
         sys.exit(f"{kniha}: k snímku {n} ({stem}) se nepodařilo najít jeho odkaz – portál asi změnil stránku. "
                  "Odkaz neuváděj, nahlas to (poznamky_pro_skill.md).")
@@ -245,17 +268,138 @@ def vypis_obec(knihy):
         print()
     print("Pozor: portál hledá i historické a podobné názvy – podle sloupce obcí vyřaď stejnojmenné obce jiných far.\n"
           "Obec mohla v různých letech patřit k různým farám (viz roky); knihy okresních úřadů jsou civilní matriky.")
+    fary = sorted({slug for _, slug in skupiny})
+    print("Neúplně popsané knihy („Plný popis bude zveřejněn…“) nemají v katalogu obec, takže tu chybí. "
+          "Ověř seznam fary: " + ", ".join(f"portafontium.py fara {f}" for f in fary))
 
 
 def zkrat(s, n=300):
     return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + " …"
 
 
+# kód archivu v adrese sady sčítání → archiv, který operáty uchovává
+ARCHIVY_SCITANI = {"amp": "Archiv města Plzně", "soap-ch": "SOkA Cheb", "soap-do": "SOkA Domažlice",
+                   "soap-kt": "SOkA Klatovy", "soap-pj": "SOkA Plzeň-jih", "soap-pn": "SOA Plzeň",
+                   "soap-ps": "SOkA Plzeň-sever", "soap-ro": "SOkA Rokycany", "soap-tc": "SOkA Tachov"}
+
+
+def _bez_diakritiky(s):
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower().strip()
+
+
+def _stranka(url, nazev):
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, nazev + ".html")
+    if os.path.exists(path):
+        return open(path, encoding="utf-8").read()
+    page = get(url)
+    if re.search(r'href="/(census/[\w-]+/\d{4}|iipimage/\d+)', page):
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(page)
+    return page
+
+
+def scitani_prehled():
+    """[(archiv, okres, [roky])] – soudní okresy s digitalizovanými sadami."""
+    page = _stranka("/contents/census", "census_prehled")
+    okresy = {}
+    for arch, rok, okres in re.findall(r'href="/census/([^/"]+)/(\d{4})/([^"?/]+)', page):
+        okresy.setdefault((arch, okres), set()).add(int(rok))
+    if not okresy:
+        sys.exit("Porta fontium: přehled sčítání (/contents/census) nemá očekávaný tvar – portál se asi změnil. "
+                 "Hledej v prohlížeči a nahlas to (poznamky_pro_skill.md).")
+    return [(a, o, sorted(r)) for (a, o), r in sorted(okresy.items())]
+
+
+def scitani_okres(arch, rok, okres):
+    """Obce a osady soudního okresu v jednom roce: [(název, domů, id sady)]; 0 domů = jen souhrn, bez archů domů."""
+    page = _stranka(f"/census/{arch}/{rok}/{okres}", f"census_{arch}_{rok}_{okres}")
+    out, videno = [], set()
+    # německá část stránky opakuje totéž s „Häuser“, proto se hledá jen „domů“
+    for m in re.finditer(r'<a href="/iipimage/(\d+)[^"]*" title="([^"]*)">[^<]*</a>\s*\((\d+) (?:domů|domy|dům)', page):
+        if m.group(1) not in videno:
+            videno.add(m.group(1))
+            out.append((text(m.group(2)), int(m.group(3)), m.group(1)))
+    for nazev, souhrn in re.findall(r'(?:<br\s*/?>|<td[^>]*>)\s*([^<>()]+?)\s*\(<a href="/iipimage/(\d+)[^"]*">souhrn<', page):
+        if souhrn not in videno:
+            videno.add(souhrn)
+            out.append((text(nazev), 0, souhrn))
+    return out
+
+
+def _sedi(nazev, hledana):
+    """„Neprochovy“ sedí na „Neprochovy (Neprachow)“ i na osadu „Těchonice - Neprochovy (…)“."""
+    casti = re.split(r"\s+-\s+|\s*[(),]\s*", nazev)
+    return _bez_diakritiky(hledana) in [_bez_diakritiky(c) for c in casti if c.strip()]
+
+
+def scitani(obec, okres=None):
+    prehled = scitani_prehled()
+    if okres:
+        ok = _bez_diakritiky(okres).replace(" ", "-")
+        okresy = [x for x in prehled if x[1] == "okres-" + ok]
+        if not okresy:
+            sys.exit(f"Soudní okres „{okres}“ v přehledu sčítání není. Okresy: "
+                     + ", ".join(sorted({o.replace("okres-", "") for _, o, _ in prehled})))
+    else:
+        print(f"Prohledávám poslední rok všech {len(prehled)} soudních okresů (asi {len(prehled) // 6 + 1} min, "
+              "stránky se ukládají) – příště zadej soudní okres.", file=sys.stderr, flush=True)
+        ma = lambda a, o, roky: any(_sedi(n, obec) for rok in roky for n, *_ in scitani_okres(a, rok, o))
+        okresy = [x for x in prehled if ma(x[0], x[1], x[2][-1:])]
+        if not okresy:
+            print("V posledních letech není, procházím i starší (zase několik minut).", file=sys.stderr, flush=True)
+            okresy = [x for x in prehled if ma(x[0], x[1], x[2][:-1])]
+    nalez = [(rok, nazev, domu, id_, o.replace("okres-", "")) for a, o, roky in okresy for rok in roky
+             for nazev, domu, id_ in scitani_okres(a, rok, o) if _sedi(nazev, obec)]
+    if not nalez:
+        sys.exit(f"Obec „{obec}“ ve sčítání na Porta fontium nenalezena. Zkus jiný tvar, německý název nebo obec, "
+                 "pod kterou osada patřila.")
+    for rok, nazev, domu, id_, o in sorted(nalez):
+        print(rok, "|", nazev, "|", f"{domu} domů" if domu else "jen souhrn", "|", id_, "|", o)
+    chybi = sorted({r for *_, roky in okresy for r in roky} - {x[0] for x in nalez})
+    if chybi:
+        print("Okres má sady i z let", ", ".join(map(str, chybi)), "– obec v nich není (nedochováno, nebo jiný název).")
+    print("Domy sady: portafontium.py domy <id>")
+
+
+def domy(id_):
+    _, page = kniha_page(id_)
+    cp = _cislo_domu(page)
+    seznam = {cp: id_} if cp else {}
+    seznam.update((c.strip(), i) for i, c in re.findall(r'<a href="/iipimage/(\d+)[^"]*">\s*Nr\.\s*([^<]+)</a>', page))
+    if not seznam:
+        sys.exit(f"Stránka {id_} nemá seznam domů – je to opravdu id sady nebo domu ze „scitani“?")
+    for c, i in sorted(seznam.items(), key=lambda x: [int(d) if d.isdigit() else d for d in re.split(r"(\d+)", x[0])]):
+        print(f"čp. {c} | {i}")
+    roky = re.findall(r'<a href="/iipimage/(\d+)[^"]*">\s*(\d{4})\s*</a>', page)
+    if roky:
+        print(f"Tentýž dům (čp. {cp}) v jiných letech:", ", ".join(f"{r} -> {i}" for i, r in roky))
+
+
+def roky_z_katalogu(kniha):
+    """{"N": "1784–1812"} ze seznamu knih fary („1784-1812 *, *i, oo“); prázdné, když je seznam nemá."""
+    try:
+        radek = next((c for k, c in fara(re.sub(r"-\d+\w*$", "", kniha)) if k == kniha), [])
+    except SystemExit:
+        return {}
+    m = next((m for c in radek if (m := re.fullmatch(r"(\d{4})\s*-\s*(\d{4})\s+([*o+i, ]+)", c))), None)
+    druhy = re.split(r"[,\s]+", m[3]) if m else []
+    return {d: f"{m[1]}–{m[2]}" for znak, d in (("*", "N"), ("oo", "O"), ("+", "Z")) if znak in druhy}
+
+
 def svazek(kniha):
     kniha, fields, scans, _ = info(kniha)
+    navic = {}
     path = os.path.join(ROOT, "data", "svazky.json")
     d = json.load(open(path, encoding="utf-8-sig")) if os.path.exists(path) else {}
-    if "/" in kniha:   # úřední kniha: archiv a fond z popisu knihy
+    if kniha.isdigit():
+        kod = re.match(r"census/([^/]+)/", scans[0] if scans else "")
+        klic = f"pf_{kniha}"
+        archiv = (ARCHIVY_SCITANI.get(kod.group(1), kod.group(1)) if kod else "Porta fontium") + " – sčítací operáty"
+        sig = re.sub(r"^Census (\d{4}) ", r"Sčítání lidu \1 ", fields.get("Název", kniha)).replace(", Nr. ", ", čp. ")
+        typ, popis = "", fields.get("Okres", "")
+        url = f"{BASE}/iipimage/{kniha}"
+    elif "/" in kniha:   # úřední kniha: archiv a fond z popisu knihy
         klic = "pf_" + kniha.replace("/", "_")
         archiv = " – ".join(x for x in (fields.get("Archiv", ""), fields.get("Název fondu", "")) if x)
         sig = fields.get("Signatura – ev./ukl. j. č.", kniha)
@@ -268,8 +412,9 @@ def svazek(kniha):
         sig, typ = fields.get("Signatura", kniha), fields.get("Typ", "")
         popis = "; ".join(x for x in (fields.get("Místo", ""), fields.get("Text desky", "")) if x)
         url = f"{BASE}/register/{ARCHIV}/{kniha}"
+        navic = {"fara": re.sub(r"\s*\([^)]*\)", "", fields.get("Původce", "")), "roky": roky_z_katalogu(kniha)}
     d[klic] = {"archiv": archiv, "portal": "Porta fontium", "svazek": f"{sig}, {typ}".strip(", "),
-               "popis": popis[:300], "snimku": len(scans), "url": url}
+               "popis": popis[:300], "snimku": len(scans), "url": url, **{p: h for p, h in navic.items() if h}}
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(d, f, ensure_ascii=False, indent=1)
     print(klic, "->", d[klic]["svazek"])
@@ -291,13 +436,18 @@ if __name__ == "__main__":
         knihy = obec(" ".join(a[1:]))
         if not knihy:
             sys.exit(f"Obec „{' '.join(a[1:])}“ v popisu knih nenalezena – zkus jiný tvar názvu (Stajanovice × "
-                     "Stojanovice, německý název) nebo sousední obec.")
+                     "Stojanovice, německý název) nebo sousední obec. Neúplně popsané knihy v katalogu obec nemají – "
+                     "projdi i portafontium.py fara <fara>.")
         vypis_obec(knihy)
     elif a[0] == "info" and len(a) > 1:
         k, f, s, _ = info(a[1])
         for lab, val in f.items():
             print(f"{lab}: {val}")
         print("snímků:", len(s))
+    elif a[0] == "scitani" and len(a) in (2, 3):
+        scitani(*a[1:])
+    elif a[0] == "domy" and len(a) == 2 and a[1].isdigit():
+        domy(a[1])
     elif a[0] == "snimek" and len(a) > 3:
         rest = a[4:]
         crop = None

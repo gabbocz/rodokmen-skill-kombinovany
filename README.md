@@ -40,7 +40,7 @@ Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarso
 *In English: a Claude Code skill that builds a family tree from Czech and Slovak parish registers and turns it into a private
 family website and a printed family book. It speaks Czech (and Slovak in conversation) and knows the archives of both countries,
 including Hungarian-language records from before 1918. Setup for Google Antigravity
-and OpenAI Codex is included but not yet tested in either app. A fork of
+and OpenAI Codex is included but not yet tested in either app. Builds on
 [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT).*
 
 ## Jak z jedné věty vznikne rodokmen
@@ -316,7 +316,8 @@ Skill je text (návod pro Clauda) a skripty v Pythonu a JavaScriptu. Všechno si
 - **Brzda proti zablokování archivem.** Nástroje mají společný limit pro každý web (`tools/slusne.py`) a po varování
   archivu se zastaví. Projekt má zakázané přímé `curl` a `wget`, stahuje se jen přes brzdu.
 - **Kam skripty sahají:** do složky projektu. Mimo ni jen dočasné soubory systému (i mezipaměť dlaždic reliéfu),
-  stav brzdy a mezipaměť stažených snímků v `~/.cache` (na Windows v `%LOCALAPPDATA%`), npm při instalaci webu
+  stav brzdy, zapsané souhlasy s podmínkami databází a mezipaměť stažených snímků v `~/.cache` (na Windows v `%LOCALAPPDATA%`),
+  společná paměť far a knih v `~/.rodokmen_pamet` (bez jmen lidí, jen ve vašem počítači), npm při instalaci webu
   a přihlášení nástroje pro nasazení. Mimo projekt nic nemažou ani nepřepisují, kromě nejstarších snímků ve vlastní
   mezipaměti nad limitem.
 - **Doporučení:** nechte v Claude Code zapnuté schvalování příkazů, aspoň dokud si nezvyknete, co Claude dělá.
@@ -325,8 +326,9 @@ Skill je text (návod pro Clauda) a skripty v Pythonu a JavaScriptu. Všechno si
 <details>
 <summary><b>Na které servery skripty chodí</b></summary>
 
-- archivní portály, které to nezakazují (ARON, Porta fontium, v MZA jen hledání knih), indexy (Geneteka, PM Genealogie),
-  noviny (ANNO, Kramerius), slovenské hřbitovy (cintoriny.sk, pohrebiska.sk, pohrebiskasr.sk) a OpenStreetMap (Nominatim, souřadnice obcí);
+- archivní portály, které to nezakazují (ARON, Porta fontium, v MZA jen hledání knih), židovské matriky (`zayt.org`), indexy (Geneteka, PM Genealogie),
+  noviny (ANNO, Kramerius), slovenské hřbitovy (cintoriny.sk, pohrebiska.sk, pohrebiskasr.sk), Encyklopedie dějin města Brna a OpenStreetMap (Nominatim, souřadnice obcí);
+- databáze obětí 2. světové války: `holocaust.cz` (až když odsouhlasíte její podmínky) a `raumdernamen.mauthausen-memorial.org`;
 - mapové služby: CENIA `gis.cenia.cz` (staré mapy), ČÚZK `ags.cuzk.gov.cz` (letecké snímky), AWS
   `s3.amazonaws.com` (reliéf), Overpass `overpass-api.de` a `overpass.kumi.systems` (řeky a města do knihy);
 - komunitní Mapa matrik a index matrik (`ondrnovy.github.io`, `pe-pan.github.io`), odtud se jen čte. Přečtené zápisy odejdou
@@ -360,12 +362,12 @@ fotky, údaje od rodiny ani závěry rodokmenu se nesdílí. Účet nepotřebuje
 matrik, máte-li GitHub, tak i pod vaším účtem); když řeknete ne, už se neptá. Podrobnosti: [skills/rodokmen/reference/sdileni.md](skills/rodokmen/reference/sdileni.md).
 
 ## Původ
-Po předcích je fork skillu [**Rodokmen** od Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill) (licence MIT). On
+Po předcích vychází ze skillu [**Rodokmen** od Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill) (licence MIT). On
 vymyslel postup, nástroje pro archivy a první verzi webu; bez jeho práce by tahle verze nevznikla. Výzkumné postupy
 a základ tištěné knihy pocházejí z forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill) (borisbosiak, MIT).
 Kdo co napsal, je v [NOTICE](NOTICE).
 
-Fork vyrostl na jednom velkém rodokmenu (230 předků, 92 sezení). Přidal web postavený kolem lidí, příběhů a míst,
+Tahle verze vyrostla na jednom velkém rodokmenu (230 předků, 92 sezení). Přidala web postavený kolem lidí, příběhů a míst,
 knihu, přísnější pravidla pro doložení předka, větší šetrnost k archivům a další prameny. Srovnání obou skillů, přehled
 pramenů, dat a nástrojů a to, co jde převzít samostatně, je v [docs/co-je-jinak.md](docs/co-je-jinak.md).
 

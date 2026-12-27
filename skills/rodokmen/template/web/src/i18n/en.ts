@@ -316,6 +316,7 @@ export default {
   'stories.doby': 'Times: who lived when, and what went on around them',
 
   'mista.lede': '{places}',
+  'mista.empty': 'No village yet. The map appears once the ancestors’ records name one.',
   'mista.all': 'Whole region',
   'mista.B': 'Home region',
   'mista.D': 'Second region',

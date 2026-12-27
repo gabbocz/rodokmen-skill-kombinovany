@@ -314,6 +314,7 @@ export default {
   'stories.doby': 'Doby: kedy kto z nás žil a čo sa okolo dialo',
 
   'mista.lede': '{places}',
+  'mista.empty': 'Zatiaľ tu nie je žiadna obec. Mapa sa objaví, keď bude v údajoch o predkoch.',
   'mista.all': 'Celý kraj',
   'mista.B': 'Hlavný kraj',
   'mista.D': 'Druhý kraj',

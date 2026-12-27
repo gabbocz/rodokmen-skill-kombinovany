@@ -15,7 +15,8 @@ VERZE = cti("skills/rodokmen/VERZE").strip()
 def test_version_matches_everywhere():
     assert json.loads(cti(".claude-plugin/plugin.json"))["version"] == VERZE
     assert re.search(r"Aktuální verze: (\S+)", cti("README.md")).group(1) == VERZE
-    assert re.search(r"^## (\S+)", cti("CHANGELOG.md"), re.M).group(1) == VERZE
+    nadpisy = re.findall(r"^## (\S+)", cti("CHANGELOG.md"), re.M)
+    assert nadpisy[nadpisy[0] == "Připravuje"] == VERZE   # nahoře smí být rozepsaná verze „Připravuje se“
 
 
 def test_version_badge_is_current():

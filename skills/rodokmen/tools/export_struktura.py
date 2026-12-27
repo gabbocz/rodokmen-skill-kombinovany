@@ -289,7 +289,7 @@ def parse_fact(raw, places):
             if mn:
                 ev["placeName"] = mn.group(1)
                 text = text[mn.end():]
-        text = re.sub(r"\s*čp\.\s*\d+", "", text).strip(" ,;")
+        text = re.sub(r"\s*čp\.\s*\d+(?:/(?:\d+|[IVXL]+)\b)?", "", text).strip(" ,;")
         if text.startswith("(?)"):
             ev["placeUncertain"] = True
             text = text[3:].strip(" ,;")
@@ -318,7 +318,7 @@ def parse_name(n):
     out = dict(nameUncertain="(?)" in n)
     core = n.replace("(?)", " ")
     for inner in re.findall(r"\(([^)]*)\)", core):
-        if "příjmení" in inner:
+        if re.search(r"příjmení|priezvisko|jméno|meno", inner):
             out["nameNote"] = inner.strip()
         else:
             out["knownAs"] = inner.strip()
@@ -326,8 +326,17 @@ def parse_name(n):
     core, _, born = core.partition(", roz.")
     if born.strip():
         out["birthSurname"] = born.strip()
-    parts = core.split()
-    if len(parts) >= 2:
+    parts = []
+    for x in core.split():
+        if (znak := {"ml.": "mladší", "st.": "starší"}.get(x.strip(","), x.strip(","))) in ("mladší", "starší"):
+            out.setdefault("nameNote", znak)
+        else:
+            parts.append(x)
+    if parts:
+        parts[-1] = parts[-1].rstrip(",")
+    if len(parts) == 1 and re.search(r"křestní jméno|krstné meno", out.get("nameNote", "")):   # „Vrba (křestní jméno nečteno)“
+        out["given"], out["surname"] = "", parts[0]
+    elif len(parts) >= 2:
         out["given"], out["surname"] = " ".join(parts[:-1]), parts[-1]
     elif parts:
         out["given"], out["surname"] = parts[0], None
@@ -468,7 +477,7 @@ def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
                 pn = parse_name(sp["name"])
                 pname = fold(ev["partner"]["name"])
                 if pn.get("surname") and _stem_surname(pn["surname"]) in pname and (
-                        len(pname.split()) == 1 or fold(pn["given"].split()[0]) in fold(ev["raw"])):
+                        len(pname.split()) == 1 or pn["given"] and fold(pn["given"].split()[0]) in fold(ev["raw"])):
                     ev["partner"]["slug"] = sp["slug"]
         p["events"] = evs
         yb, yd = parse_years_field(p.get("y"))

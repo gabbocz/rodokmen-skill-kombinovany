@@ -10,6 +10,10 @@ const PAGE = join(import.meta.dirname, '..', '..', 'dist', 'mista', 'index.html'
 
 test('the places hub heading, timeline and list count the same villages', { skip: !existsSync(PAGE) && 'no dist' }, () => {
   const html = readFileSync(PAGE, 'utf8');
+  if (/class="[^"]*\bm-empty\b/.test(html)) {
+    assert.doesNotMatch(html, /class="m-(map|vlist|cap)\b/, 'the empty state must not render a map');
+    return;
+  }
   const heading = Number(html.match(/class="m-lede"[^>]*>(\d+)/)?.[1]);
   const timeline = Number(html.match(/class="m-cap"[^>]*>[^<]*?(\d+)\s+obc/)?.[1]);
   const list = html.slice(html.indexOf('class="m-vlist"'));

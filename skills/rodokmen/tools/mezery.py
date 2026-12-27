@@ -6,7 +6,7 @@ Použití (z kořene projektu): python3 -I tools/mezery.py [--do <generace>]
 Řádek „g8 11/32“ znamená: v 8. generaci (pradědečkové prababiček…) známe 11 z 32 předků té čtvrtiny.
 Osoby se stavem „unk“ (otec neuveden apod.) se nepočítají.
 """
-import os, sys
+import os, re, sys
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 if sys.argv[1:2] in (["-h"], ["--help"]):
     sys.exit(__doc__.strip())
@@ -46,8 +46,8 @@ def znamy(k):
 
 
 def nazev(q):
-    jmeno = (P.get(q) or {}).get("n", "")
-    return f"{jmeno.split()[-1] if jmeno else '?'} ({ROLE[q]})"
+    slova = [s for s in re.sub(r"\([^)]*\)", " ", (P.get(q) or {}).get("n", "")).split() if s not in ("ml.", "st.", "(?)")]
+    return f"{slova[-1] if slova else '?'} ({ROLE[q]})"
 
 
 print("gen   " + "  ".join(f"{nazev(q)[:22]:>22}" for q in ROLE))

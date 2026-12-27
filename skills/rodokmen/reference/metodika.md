@@ -88,7 +88,7 @@ z nich brát snímky: `portaly.md`, formát dat: `data.md`.
 - **Maďarský název obce nenapárovaný** – ves „na Slovensku neexistuje“; najdi ji v Helységnévtáru.
 - **Kmotr považovaný za příbuzného, výměnkář za otce** – viz výše.
 - **Místo narození vojáka zaměněné za domovskou obec.**
-- **Židovská příjmení:** povinná od 1787, dřív jen otcovská jména (patronymika). Familiantské knihy.
+- **Židovská příjmení:** povinná od 1787, dřív jen otcovská jména (patronymika). Familiantské knihy: `zayt.py`.
 - **Konvertita:** dřívější totožnost zmizí; křest dospělého mívá poznámku o konverzi → hledej v židovské matrice.
 - **Evangelík hledaný jen v evangelické matrice:** i po toleranci zapisoval narození, sňatky a úmrtí nekatolíků
   zhruba do roku 1849 i katolický farář – zkus obě.
@@ -136,7 +136,7 @@ Záporný výsledek s dokladem chce poslední stupeň.
 
 ## Když se větev zasekne – obecné pořadí
 Konkrétní situace (před 1784, Vídeň, USA, voják…) jsou níže v Mrtvých bodech.
-1. **Znovu přečti, co máš:** svědky, kmotry, okraje, čísla domů, „syn zesnulého“, vdovský stav; sporná čtení znovu
+1. **Znovu přečti, co máš:** `stopy.py kmotri` (kdo se opakuje) a `stopy.py domy` (kdo bydlel v domě dřív), svědky, kmotry, okraje, čísla domů, „syn zesnulého“, vdovský stav; sporná čtení znovu
    na snímku.
 2. **Časová osa domácnosti:** každá událost s datem. Slití dvou jmenovců i mezery se v ní ukážou.
 3. **Okruh rodiny a sousedů:** opakující se svědci a kmotři.
@@ -146,7 +146,7 @@ Konkrétní situace (před 1784, Vídeň, USA, voják…) jsou níže v Mrtvých
    (Slezsko × Morava) i fara na druhém břehu: jiná diecéze, jiné signatury, v hledání „v okolí“ snadno chybí.
    Úmrtí kolem roku 1900, které doma není: knihy zemřelých nemocnic a ústavů v kraji.
 6. **Rozšiř čas:** posun věku (`matriky.md` → Odhad roků), pozdě zapsané křty.
-7. **Jiný druh pramene:** sčítání, soupis duší, biřmování, ohlášky, gruntovní a sirotčí knihy, vojenské
+7. **Jiný druh pramene:** sčítání (`scitani.md`), soupis duší, biřmování, ohlášky, gruntovní a sirotčí knihy, vojenské
    a vystěhovalecké záznamy, hroby, noviny.
 8. **Jiný tvar jména:** latinský, německý, maďarský, jméno po chalupě, příjmení ženy.
 9. **Teprve pak** rodina, DNA, nebo „jen offline“ do `archivni_dotazy.md`.
@@ -215,8 +215,8 @@ Od nejlevnějšího, snímky z archivu s denním limitem až nakonec:
   (Kriegsarchiv uvádí totéž), starší ročníky ve Vídni (Kriegsarchiv, asi 1820–1864 i na mikrofilmech FamilySearch),
   **ročníky 1887–1898 z velké části skartované** – tam hledej v seznamech ztrát a matrikách.
 - **Nalezenec:** záznamy nalezince → fara kojné. Spojuje číslo nalezince.
-- **Sourozenci a dům po konci veřejných matrik (po ~1900–1910):** sčítání lidu – severní Morava a Slezsko na
-  FamilySearch, zbytek Moravy v MZA (`portaly.md`), Slovensko 1930/1940 na Slovakianě.
+- **Sourozenci a dům po konci veřejných matrik (po ~1900–1910):** sčítání lidu (`scitani.md`),
+  Slovensko 1930/1940 na Slovakianě.
 - **Zápis 20. století ještě neveřejný:** matriční úřad (ČR: zápisy starší lhůty kdokoli, mladší rodina; SK: jen
   rodina), Standesamt (DE, AT),
   kartotéka HOK (sudetští Němci), policejní přihlášky. Do `archivni_dotazy.md`.
@@ -285,7 +285,7 @@ nemanželský původ, příčina smrti) u nedávno zemřelých nezveřejňuj –
 | 1770/71 | konskripce a číslování domů (Čechy, Morava) | čp. se stává klíčem k propojení; pozor na pozdější přečíslování |
 | 1781 | toleranční patent | vznikají evangelické sbory, nekatolíky ale dál zapisuje i katolický farář |
 | 1784 | josefínský patent: oddělené knihy N/O/Z s předepsanými sloupci | jednotné sloupce; dál viz `matriky.md` (Druhy knih) |
-| 1785–89 | josefský katastr | majitelé pozemků po obcích (ne po domech) – Národní archiv (Čechy), MZA (Morava), jen badatelna |
+| 1785–89 | josefský katastr | kdo držel který dům a pozemky – online Morava (ARON MZA) a část jižních Čech (SOA Třeboň), jinak Národní archiv, badatelna |
 | 1820 | kmenové listy vojáků (Grundbuchblätter) | osobní list s civilním povoláním, sňatkem a dětmi |
 | 1850 | konec panství, vznik okresních hejtmanství a soudních okresů | pozemkové a sirotčí záznamy přecházejí z fondů velkostatků do soudních fondů |
 | 1871 | nové pozemkové knihy u soudů | do 1950/64 u katastrálních úřadů, jen badatelna |

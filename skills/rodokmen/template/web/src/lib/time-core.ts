@@ -35,7 +35,7 @@ export function makePlan(p: TPerson): Plan {
   const b = p.b, d = p.d, att = p.att;
   const pl: Plan = { p, segs: [], start: b ? b.y : null, solidEnd: 0, extent: 0, arrow: false, kind: 'bar' };
   const first = att[0];
-  if (!b && !d && !p.liv) {
+  if (!b && !d && (!p.liv || first == null)) {
     if (att.length) pl.segs.push({ t: 'dots', a: att[0], b: att[att.length - 1] });
     pl.kind = 'dots';
     pl.solidEnd = att[att.length - 1] ?? 0; pl.extent = pl.solidEnd;
