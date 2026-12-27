@@ -56,6 +56,7 @@ function show(from: HTMLElement) {
   if (viewer) (window as unknown as { ftApplyViewer(id: string): void }).ftApplyViewer(viewer);
   box.style.left = box.style.top = '';
   box.showPopover();
+  x.focus({ preventScroll: true });   // the card is at the end of the page; closing it returns the focus by itself
   if (innerWidth >= 768) {
     const r = from.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
     let left = r.right + 14, top = r.top - 20;

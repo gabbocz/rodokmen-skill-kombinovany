@@ -155,23 +155,31 @@ export function nameAlone(orig, aspect, height) {
   return words > 2 || (words === 2 && (text.includes(',') || aspect > 5)) || aspect < 1.9 * words || height < 34 ? 0 : words;
 }
 
+/** Whose name each marked field holds. Only ancestors who have died: a living person's name is never cut out. */
+export function ownersOf(people, id) {
+  const dead = Object.values(people).filter((p) => !p.living && p.gen >= 1), bySlug = (slug) => dead.find((p) => p.slug === slug);
+  const at = (type, sex) => dead.find((p) => (!sex || p.sex === sex) && p.events.some((e) => e.type === type && e.record === id));
+  const child = dead.find((p) => p.birth?.record === id);
+  return { dite: child, otec: bySlug(child?.father), matka: bySlug(child?.mother), zenich: at('marriage', 'M'), nevesta: at('marriage', 'F'), jmeno: at('death') };
+}
+
 export function makeHandwriting(web = new URL('../', import.meta.url)) {
   const project = new URL('../', web), dir = new URL('public/img/p/', web), listFile = new URL('src/generated/pismo.json', web);
   const file = (name) => fileURLToPath(new URL(name, dir));
-  const { records } = JSON.parse(readFileSync(new URL('src/data/site.json', web), 'utf8'));
+  const { records, people } = JSON.parse(readFileSync(new URL('src/data/site.json', web), 'utf8'));
   const shown = new Set(records.filter((x) => x.img).map(({ key }) => key));
   const old = existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : {}, list = {}, keep = new Set(), bin = magick();
   const filesOf = (id, entry) => Object.entries(entry.names).flatMap(([f, n]) => [`${id}-${f}.webp`, ...(n.ink ? [`${id}-${f}.png`] : [])]);
-  let made = 0;
+  let made = 0, skipped = 0;
   mkdirSync(dir, { recursive: true });
   mkdirSync(new URL('src/generated/', web), { recursive: true });
   for (const [id, mark] of Object.entries(readMarks(project))) {
-    const fields = mark.fields.filter((f) => NAMES.has(f.id)), from = shown.has(id) && fields.length ? scanOf(project, `${id}.jpg`) : null;
+    const owner = ownersOf(people, id), fields = mark.fields.filter((f) => NAMES.has(f.id) && owner[f.id]), from = shown.has(id) && fields.length ? scanOf(project, `${id}.jpg`) : null;
     if (!from?.size) continue;
-    const at = JSON.stringify([VERSION, from.size, statSync(from.file).mtimeMs, fields.map((f) => [f.id, f.boxes[0], f.orig])]);
+    const at = JSON.stringify([VERSION, from.size, statSync(from.file).mtimeMs, fields.map((f) => [f.id, f.boxes[0], f.orig, owner[f.id].slug])]);
     if (old[id]?.at === at && filesOf(id, old[id]).every((f) => existsSync(new URL(f, dir)))) list[id] = old[id];
     else {
-      if (!bin) { console.warn('pismo: ImageMagick 7 (magick) not found, no handwriting on the page'); break; }
+      if (!bin) { skipped++; continue; }
       const [W, full] = from.size, names = {}, args = [fileURLToPath(from.file), '-auto-orient'];
       const px = ([x0, y0, x1, y1], pad = 0) => {
         const dy = (y1 - y0) * pad, x = Math.floor(x0 * W), y = Math.floor(Math.max(0, y0 - dy) * full);
@@ -180,7 +188,7 @@ export function makeHandwriting(web = new URL('../', import.meta.url)) {
       for (const f of fields) {
         const [x, y, w, h] = px(f.boxes[0]), s = Math.min(w, h);
         if (s < 12) continue;
-        names[f.id] = {};
+        names[f.id] = { who: owner[f.id].slug };
         args.push('(', '+clone', '-crop', `${Math.min(w, Math.round(s * 1.15))}x${s}+${x}+${y}`, '+repage', '-colorspace', 'Gray', '-resize', '150x188^',
           '-gravity', 'center', '-extent', '150x188', '+gravity', '-strip', '-quality', '70', '-write', file(`${id}-${f.id}.webp`), '+delete', ')');
       }
@@ -201,6 +209,7 @@ export function makeHandwriting(web = new URL('../', import.meta.url)) {
   }
   for (const f of readdirSync(dir)) if (!keep.has(f)) rmSync(new URL(f, dir));
   writeFileSync(listFile, JSON.stringify(list));
+  if (skipped) console.warn(`pismo: ImageMagick 7 (magick) not found, ${skipped} records without handwriting`);
   const inked = Object.values(list).flatMap((e) => Object.values(e.names)).filter((n) => n.ink).length;
   console.log(`pismo: ${inked} names in ink from ${Object.keys(list).length} records (${made} new or changed)`);
 }

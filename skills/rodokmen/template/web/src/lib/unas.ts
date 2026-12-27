@@ -38,20 +38,15 @@ const nameOf = (p: Person) => spelling.get(sameName(p)) ?? first(p);
 export const shortName = (p: Person) => first(p) || who(p.slug)!.called;
 
 /* ------------------------------------------------------------------ handwriting (scripts/pismo.mjs) */
-type Ink = Record<string, { names: Record<string, { ink?: [number, number, number] }> }>;
+type Ink = Record<string, { names: Record<string, { who: string; ink?: [number, number, number] }> }>;
 const INK = Object.values(import.meta.glob('../generated/pismo.json', { import: 'default', eager: true }) as Record<string, Ink>)[0] ?? {};
 const RECORD = new Map(site.records.map((rec) => [rec.key, rec]));
 export interface Hand { person: Person; img: string; ratio: number; y?: number; quality: number }
 const hands: Hand[] = [];
 const ovals = new Map<string, string>();
 for (const [id, { names }] of Object.entries(INK)) {
-  const child = PEOPLE.find((p) => p.birth?.record === id);
-  const at = (type: string, sex?: string) => PEOPLE.find((p) => (!sex || p.sex === sex) && p.events.some((e) => e.type === type && e.record === id));
-  const owner: Record<string, Person | null | undefined> = {
-    dite: child, otec: dead(child?.father), matka: dead(child?.mother), zenich: at('marriage', 'M'), nevesta: at('marriage', 'F'), jmeno: at('death'),
-  };
-  for (const [field, { ink }] of Object.entries(names)) {
-    const person = owner[field];
+  for (const [field, { ink, who: slug }] of Object.entries(names)) {
+    const person = dead(slug);
     if (!person) continue;
     if (!ovals.has(person.slug)) ovals.set(person.slug, `/img/p/${id}-${field}.webp`);
     if (ink) hands.push({ person, img: `/img/p/${id}-${field}.png`, ratio: ink[0] / ink[1], y: RECORD.get(id)?.y, quality: ink[2] });
@@ -64,11 +59,14 @@ export function ovalOf(slug: string): Oval {
   const photo = portraitOf(slug)?.src, ink = ovals.get(slug);
   return { kind: photo ? 'photo' : ink ? 'ink' : 'mono', src: photo ?? ink ?? '', text: initials(who(slug)!.name) };
 }
-/** A strip of an entry about this very person: one that only mentions them would pass for theirs. */
+const alive = (slug?: string | null) => !!slug && isLivingSlug(slug);
+/** A strip of an entry about this very person: one that only mentions them would pass for theirs. None where it could name someone living. */
 function cropOf(p: Person): { src: string; id: string } | null {
+  const spouse = FAMILIES.some((f) => (f.father === p.slug && alive(f.mother)) || (f.mother === p.slug && alive(f.father)));
+  if (spouse || alive(p.spouse) || alive(p.father) || alive(p.mother) || p.events.some((e) => alive(e.partner?.slug))) return null;
   const { key: own } = ownRecord(p) ?? {};
   for (const id of [own, ...p.events.map((e) => e.record)]) {
-    const src = id && recordCrop(id);
+    const src = id && !RECORD.get(id)?.people?.some(isLivingSlug) && recordCrop(id);
     if (src) return { src, id };
   }
   return null;
@@ -83,7 +81,8 @@ export const NAMES = (() => {
     return { name, people, hands: own.sort((a, b) => b.quality - a.quality).slice(0, 8).sort((a, b) => (a.y ?? 0) - (b.y ?? 0)) };
   });
   const m = of('M'), f = of('F');
-  return all.length >= MIN.names && m.length && f.length ? { m, f } : null;
+  const top = [m, f].map((x) => core.leaders(x.map(({ name, people }) => [name, people.length])));
+  return all.length >= MIN.names && top[0] && top[1] ? { m, f, top: { m: top[0], f: top[1] } } : null;
 })();
 
 /* ------------------------------------------------------------------ work */
@@ -98,6 +97,8 @@ export const WORK = (() => {
     trade: trade as core.Trade, count: people.length, words: core.countBy(people, (p) => jobs.get(p.slug)!.word).map(([word, own]) => ({ word, people: own })),
   }));
 })();
+/** The trade the sentence may name: a sole leader with at least three in ten. */
+const LIVING = WORK && WORK[0].count > (WORK[1]?.count ?? 0) && WORK[0].count >= 0.3 * WORK.reduce((n, w) => n + w.count, 0) ? WORK[0].trade : null;
 /** An occupation in the page's language, or as written, to be marked lang="cs". */
 export function jobWord(word: string, lang: Lang) {
   const own = lang === 'cs' ? word : lang === 'sk' ? tradeSk(word) : null;
@@ -107,7 +108,7 @@ export function jobWord(word: string, lang: Lang) {
 /* ------------------------------------------------------------------ house */
 export interface House { place: string; cp: number; map?: string; people: Person[]; crops: string[] }
 export const HOUSES: House[] = (() => {
-  const lived = new Map(PEOPLE.map((p) => [p.k, new Set(p.events.flatMap((e) => (e.house && e.place ? [`${e.place}/${e.house}`] : [])))]));
+  const lived = new Map(PEOPLE.map((p) => [p.k, new Set(p.events.flatMap((e) => (e.house && e.place && !e.placeUncertain ? [`${e.place}/${e.house}`] : [])))]));
   type Card = Site['houses']['domy'][number] & { mapa?: { obrazek?: string } | null };
   const maps = new Map((site.houses.domy as Card[]).map((h) => [`${h.place}/${h.cp}`, h.mapa?.obrazek]));
   return core.houseChains(lived).sort((a, b) => b.chain.length - a.chain.length || Number(!!maps.get(b.house)) - Number(!!maps.get(a.house))).slice(0, 5)
@@ -134,8 +135,7 @@ export const BRIDES = (() => {
     return groom && bride && a && b ? [{ groom, bride, from: b.name, km: core.km(a, b), bearing: core.bearing(a, b) }] : [];
   });
   if (couples.length < MIN.couples) return null;
-  const near = couples.filter((c) => c.km <= 10).length / couples.length >= 0.5;
-  return { couples, near, same: couples.filter(core.sameVillage).length, far: couples.reduce((a, b) => (b.km > a.km ? b : a)) };
+  return { couples, distance: core.distance(couples), same: couples.filter(core.sameVillage).length, far: couples.reduce((a, b) => (b.km > a.km ? b : a)) };
 })();
 
 /* ------------------------------------------------------------------ weddings */
@@ -146,9 +146,9 @@ export const WEDDINGS = (() => {
   }).sort((a, b) => a.y - b.y);
   if (all.length < MIN.weddings) return null;
   const months = Array.from({ length: 12 }, (_, i) => all.filter((w) => w.m === i + 1));
-  const leader = core.leadingMonth(all.map((w) => w.m));
+  const leaders = core.leadingMonths(all.map((w) => w.m));
   return {
-    count: all.length, months, leader, open: leader ?? months.reduce((best, m, i) => (m.length > months[best].length ? i : best), 0) + 1,
+    count: all.length, months, leaders, open: leaders[0] ?? months.reduce((best, m, i) => (m.length > months[best].length ? i : best), 0) + 1,
     noneInLent: all.length >= MIN.lent && !all.some(core.closedSeason),
   };
 })();
@@ -195,11 +195,11 @@ export interface Chapter { id: string; label: string; says: string }
 export function chapters(lang: Lang): Chapter[] {
   const t = useT(lang), out: Chapter[] = [];
   const add = (id: string, label: Key, says: string) => out.push({ id, label: t(label), says: sentence(says) });
-  if (NAMES) add('jmeno', 'unas.nav_names', t('unas.names', { m: NAMES.m[0].name, f: NAMES.f[0].name }));
-  if (WORK) add('prace', 'unas.nav_work', TRADE[lang][WORK[0].trade][0]);
+  if (NAMES) add('jmeno', 'unas.nav_names', t('unas.names', { m: NAMES.top.m.join(t('unas.or')), f: NAMES.top.f.join(t('unas.or')) }));
+  if (WORK) add('prace', 'unas.nav_work', LIVING ? TRADE[lang][LIVING][0] : t('unas.work_any'));
   if (HOUSES.length) add('dum', 'unas.nav_house', t.n('unas.house', HOUSES[0].people.length, { w: numberWord(HOUSES[0].people.length, lang) }));
-  if (BRIDES) add('nevesta', 'unas.nav_brides', t(BRIDES.near ? 'unas.brides_near' : 'unas.brides_far'));
-  if (WEDDINGS) add('svatba', 'unas.nav_weddings', WEDDINGS.leader ? t('unas.weddings', { month: inMonth(WEDDINGS.leader, lang) }) : t('unas.weddings_any'));
+  if (BRIDES) add('nevesta', 'unas.nav_brides', t(`unas.brides_${BRIDES.distance}`));
+  if (WEDDINGS) add('svatba', 'unas.nav_weddings', WEDDINGS.leaders.length ? t('unas.weddings', { month: WEDDINGS.leaders.map((m) => inMonth(m, lang)).join(t('unas.and')) }) : t('unas.weddings_any'));
   if (AGES) add('stari', 'unas.nav_age', t(`unas.age_${AGES.share}`, { decade: decadeWord(AGES.decade, lang) }));
   if (MEMORY) add('pamet', 'unas.nav_memory', t.n('unas.memory', MEMORY.lives.length, { w: numberWord(MEMORY.lives.length, lang), y: MEMORY.start }));
   if (FACTS.length) add('jednou', 'unas.nav_once', t('unas.once'));

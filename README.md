@@ -106,6 +106,20 @@ U domů posunete čáru mezi mapou z 19. století a dnešním leteckým snímkem
 |---|---|
 | ![Příběhy rodů s výřezy starých map](docs/matrika/pribehy.webp) | ![Doby, kterými rodina prošla](docs/matrika/doby.webp) |
 
+### U nás v rodině
+
+<p align="center">
+  <img src="docs/matrika/unas-nevesta.webp" width="880" alt="Stránka U nás v rodině: podobenky nevěst na vrstvách papíru podle toho, z jaké dálky přišly, nad nimi věta „…se pro nevěstu nechodilo daleko“">
+</p>
+
+Jak se u vás dětem říkalo, čím se rodina živila, jak daleko se chodilo pro nevěstu a kolik životů stačí, abyste byli v 17. století.
+Web to spočítá z vašich vlastních zápisů a s každým novým předkem se stránka přepočítá sama. Kliknete na kohokoli na obrázku
+a uvidíte, kdo to byl. Kde máte v matrikách označená jména, ukáže je rukopisem tehdejšího faráře.
+
+| Čím se živili | Kdo v domě žil |
+|---|---|
+| ![Vývěsní štíty řemesel, pod nimi povolání a lidé](docs/matrika/unas-prace.webp) | ![Stará mapa s domem a sedm generací, které v něm žily](docs/matrika/unas-dum.webp) |
+
 <p align="center">
   <img src="docs/matrika/mobil.webp" width="250" alt="Stránka pradědečka Jana Nováka na telefonu, nahoře kousek jeho křestního zápisu">
   &nbsp;&nbsp;&nbsp;
@@ -230,7 +244,7 @@ Co čekat:
 
 </details>
 
-**Aktuální verze: 1.13.1 (27. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 1.14.0 (27. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Jak to probíhá

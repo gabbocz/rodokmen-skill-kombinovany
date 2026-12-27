@@ -13,6 +13,12 @@ export function countBy<T>(items: T[], key: (x: T) => string): [string, T[]][] {
   return [...by].sort((a, b) => b[1].length - a[1].length);
 }
 
+/** What a sentence may call the most common: the leader, or two that tie. Null when nothing stands out. */
+export function leaders(all: [string, number][]): string[] | null {
+  const top = Math.max(...all.map(([, n]) => n)), first = all.filter(([, n]) => n === top).map(([name]) => name);
+  return top >= 3 && first.length <= 2 ? first : null;
+}
+
 /* ------------------------------------------------------------------ work */
 export const TRADES = ['office', 'craft', 'shop', 'mine', 'factory', 'forest', 'army', 'farm', 'cottage', 'service'] as const;
 export type Trade = (typeof TRADES)[number];
@@ -32,9 +38,12 @@ const STEMS: Record<Trade, RegExp> = {
 
 /** "kovář v Holicích, později sedlák" → { trade: 'craft', word: 'kovář' }; null when no word is known. */
 export function tradeOf(texts: string[]): { trade: Trade; word: string } | null {
-  const parts = texts.flatMap((x) => x.split(/[;,(]|\sa\s|\spozději\s/u)).map((x) => x.replace(/[„“"]/g, '').trim()).filter(Boolean);
+  const parts = texts.flatMap((x) => x.split(/[;,(]|\sa\s|\spozději\s/u).map((part, i) => {
+    const text = part.replace(/[„“"]/g, '').trim();
+    return { text, trade: text.replace(i ? /(?:^|\s)\p{Lu}\S*/gu : /\s\p{Lu}\S*/gu, '') };   // place names off: "domkář v Kamenici" is no stonemason
+  }));
   for (const trade of TRADES) {
-    const hit = parts.find((x) => STEMS[trade].test(x));
+    const hit = parts.find((x) => STEMS[trade].test(x.trade))?.text;
     if (hit) return { trade, word: hit.split(/\s(?:v|ve|na|u|z|ze|za|asi|od|do|čp)\.?\s|\s\d|\)/u)[0].trim().toLowerCase().replace(/^později /, '') };
   }
   return null;
@@ -60,11 +69,12 @@ export function closedSeason(day: Day): boolean {
   return (x >= e - 46 && x <= e) || (x >= xmas - sunday - 21 && x <= xmas);
 }
 
-/** The month that clearly leads (8 weddings and half as many again as the next one), else null. */
-export function leadingMonth(months: number[]): number | null {
-  const count = Array.from({ length: 12 }, (_, i) => months.filter((m) => m === i + 1).length);
-  const [first, second] = [...count].sort((a, b) => b - a);
-  return first >= 8 && first >= 1.5 * second ? count.indexOf(first) + 1 : null;
+/** The month, or the two months, that clearly lead (8 weddings and half as many again as the next one), else none. */
+export function leadingMonths(months: number[]): number[] {
+  const count = Array.from({ length: 12 }, (_, i) => ({ m: i + 1, n: months.filter((m) => m === i + 1).length })).sort((a, b) => b.n - a.n);
+  const [a, b, c] = count;
+  if (a.n >= 8 && a.n >= 1.5 * b.n) return [a.m];
+  return a.n + b.n >= 8 && a.n < 1.5 * b.n && b.n >= 1.5 * c.n ? [a.m, b.m].sort((x, y) => x - y) : [];
 }
 
 /* ------------------------------------------------------------------ old age */
@@ -95,7 +105,10 @@ export function houseChains(lived: Map<number, Set<string>>): { house: string; c
     .sort((a, b) => b.chain.length - a.chain.length);
 }
 
-/** The chain of lives, each overlapping the next by over four years, that reaches furthest back; youngest first. */
+/**
+ * The chain of lives, each overlapping the next by over four years, that reaches furthest back; youngest first. It
+ * starts with someone who died within a generation of the last of them, or the lives nearest to today would go uncounted.
+ */
 export function relay(lives: Map<number, { from: number; to: number }>, start: number[], depth = 12): number[] {
   const memo = new Map<number, { y: number; chain: number[] }>();
   const best = (a: { y: number; chain: number[] }, b: typeof a) => (b.y < a.y || (b.y === a.y && b.chain.length < a.chain.length) ? b : a);
@@ -114,7 +127,8 @@ export function relay(lives: Map<number, { from: number; to: number }>, start: n
     memo.set(k, out);
     return out;
   };
-  const all = start.filter((k) => lives.has(k)).map(from);
+  const here = start.filter((k) => lives.has(k)), last = Math.max(...here.map((k) => lives.get(k)!.to));
+  const all = here.filter((k) => lives.get(k)!.to >= last - 30).map(from);
   return all.length ? all.reduce(best).chain : [];
 }
 
@@ -128,6 +142,11 @@ export function km(a: At, b: At): number {
 export const bearing = (a: At, b: At) => Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat);
 
 export interface Bride { km: number; bearing: number }
+/** Near: two in three within two hours on foot. Far: every other one over a day away. Otherwise both. */
+export function distance(brides: Bride[]): 'near' | 'far' | 'both' {
+  const share = (hit: (x: Bride) => boolean) => brides.filter(hit).length / brides.length;
+  return share((x) => x.km <= 10) >= 2 / 3 ? 'near' : share((x) => x.km > 25) >= 0.5 ? 'far' : 'both';
+}
 export interface Frame {
   width: number; cellW: number; cellH: number;
   round: number;               // how flat the middle group is (1 = round)

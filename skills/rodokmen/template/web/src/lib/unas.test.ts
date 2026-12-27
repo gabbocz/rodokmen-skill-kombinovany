@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { MIN, PHONE, WIDE, brideScene, closedSeason, easter, houseChains, leadingMonth, nameKey, reached, relay, tradeOf, type Bride } from './unas-core.ts';
-import { inkOf, inkPng, nameAlone, resize } from '../../scripts/pismo.mjs';
+import { MIN, PHONE, WIDE, brideScene, closedSeason, distance, easter, houseChains, leaders, leadingMonths, nameKey, reached, relay, tradeOf, type Bride } from './unas-core.ts';
+import { inkOf, inkPng, nameAlone, ownersOf, resize } from '../../scripts/pismo.mjs';
 
 test('spellings of one name count together, different names do not', () => {
   assert.equal(nameKey('Marianna'), nameKey('Mariana'));
@@ -20,6 +20,8 @@ test('a trade is read from what the register says', () => {
   assert.deepEqual(tradeOf(['podruh v Lhotě', 'později domkář']), { trade: 'cottage', word: 'domkář' });
   assert.deepEqual(tradeOf(['horník']), { trade: 'mine', word: 'horník' });
   assert.deepEqual(tradeOf(['zahradnice']), { trade: 'farm', word: 'zahradnice' });
+  for (const [text, trade] of [['domkář v Kamenici', 'cottage'], ['sedlák v Lesné', 'farm'], ['chalupník v Železnici', 'cottage'], ['rolník ve Starostíně', 'farm'], ['sedlák v Kamenné Lhotě', 'farm'], ['sedlák (Lesná čp. 5)', 'farm'], ['domkář, Kamenice čp. 5', 'cottage'], ['pracovala v továrně', 'factory']])
+    assert.equal(tradeOf([text])?.trade, trade, text);
   assert.equal(tradeOf(['plánoval cestu do Ameriky']), null);
   assert.equal(tradeOf([]), null);
 });
@@ -30,11 +32,22 @@ test('Easter, Lent and Advent', () => {
     [2023, 12, 2, false], [2023, 12, 3, true], [2022, 11, 26, false], [2022, 11, 27, true]] as const) assert.equal(closedSeason({ y, m, d }), closed, `${y}-${m}-${d}`);
 });
 
+test('nothing is called the most common unless it is', () => {
+  assert.deepEqual(leaders([['Jan', 5], ['Josef', 3]]), ['Jan']);
+  assert.deepEqual(leaders([['Jan', 5], ['Josef', 5], ['Petr', 1]]), ['Jan', 'Josef']);
+  assert.equal(leaders([['Jan', 2], ['Josef', 1]]), null);
+  assert.equal(leaders([['Jan', 3], ['Josef', 3], ['Petr', 3]]), null);
+  const far = (...kms: number[]) => distance(kms.map((x) => ({ km: x, bearing: 0 })));
+  assert.deepEqual([far(1, 2, 40), far(1, 2, 30, 40), far(1, 30, 40)], ['near', 'far', 'far']);
+  assert.equal(far(1, 2, 12, 15), 'both');
+});
+
 test('a month leads only when it clearly does', () => {
   const months = (n: number[]) => n.flatMap((c, i) => Array(c).fill(i + 1));
-  assert.equal(leadingMonth(months([3, 9, 6])), 2);
-  assert.equal(leadingMonth(months([3, 9, 7])), null);
-  assert.equal(leadingMonth(months([1, 7, 1])), null);
+  assert.deepEqual(leadingMonths(months([3, 9, 6])), [2]);
+  assert.deepEqual(leadingMonths(months([3, 9, 7])), [2, 3]);
+  assert.deepEqual(leadingMonths(months([5, 6, 5])), []);
+  assert.deepEqual(leadingMonths(months([1, 7, 2, 1, 1])), [], 'two weddings in March lead nothing');
 });
 
 test('the age sentence says no more than the ages do', () => {
@@ -54,6 +67,8 @@ test('the relay reaches back through overlapping lives only', () => {
   const lives = new Map([[2, { from: 1930, to: 2000 }], [4, { from: 1900, to: 1970 }], [8, { from: 1860, to: 1935 }], [16, { from: 1820, to: 1862 }], [17, { from: 1825, to: 1890 }], [35, { from: 1790, to: 1840 }]]);
   assert.deepEqual(relay(lives, [2, 3]), [2, 8, 17, 35], '16 died two years into the life of 8, too soon to be known');
   assert.deepEqual(relay(new Map(), [2]), []);
+  const recent = new Map([[2, { from: 1930, to: 2010 }], [4, { from: 1900, to: 1970 }], [8, { from: 1850, to: 1925 }], [16, { from: 1800, to: 1860 }]]);
+  assert.deepEqual(relay(recent, [2, 4, 8]), [2, 4, 8, 16], 'the lives nearest to today count too');
 });
 
 test('no bride covers another or a label, in families of any size', () => {
@@ -86,6 +101,13 @@ test('ink: a word is lifted off grey paper without the ruling, a faint or cut on
   assert.deepEqual([up.w, up.h, up.data.length], [4, 4, 16]);
 });
 
+test('a living name is never cut out of a register', () => {
+  const p = (slug: string, more: object) => ({ slug, living: false, gen: 1, events: [], ...more });
+  const family = (living: boolean) => ({ a: p('a', { living, birth: { record: 'n1' }, father: 'b', mother: 'c' }), b: p('b', { sex: 'M', events: [{ type: 'marriage', record: 's1' }] }), c: p('c', { sex: 'F', living: true, events: [{ type: 'marriage', record: 's1' }] }) });
+  const names = (living: boolean, id: string) => Object.entries(ownersOf(family(living), id)).filter(([, x]) => x).map(([field]) => field);
+  assert.deepEqual([names(false, 'n1'), names(true, 'n1'), names(false, 's1')], [['dite', 'otec'], [], ['zenich']]);
+});
+
 /* ------------------------------------------------------------------ the built page */
 const web = join(import.meta.dirname, '..', '..'), dist = join(web, 'dist');
 const pages = ['', 'sk', 'en'].map((l) => join(dist, l, 'pribehy', 'zajimavosti', 'index.html')).filter((f) => existsSync(f));
@@ -100,11 +122,13 @@ test('the built page is about people who have died and gives the figures of the 
   for (const file of pages) {
     const html = readFileSync(file, 'utf8');
     if (!html.includes('class="un-page"')) continue;   // too little is known: the plain Zajímavosti
-    for (const [, slug] of html.matchAll(/data-who="([^"]+)"/g)) assert.ok(site.people[slug] && !site.people[slug].living, `${slug} is alive or unknown`);
+    const markup = html.replace(/<script\b[^>]*>.*?<\/script>/gs, '');
+    assert.deepEqual(markup.replace(/<style\b.*?<\/style>/gs, '').replace(/<[^>]*>/g, ' ').match(/\{\w+\}/g), null, 'a sentence is missing its value');
+    for (const [, slug] of markup.matchAll(/data-who="([^"]+)"/g)) assert.ok(site.people[slug] && !site.people[slug].living, `${slug} is alive or unknown`);
     const cards = JSON.parse(html.match(/id="un-people"[^>]*>(.*?)<\/script>/s)![1]) as Record<string, unknown>;
     for (const slug of Object.keys(cards)) assert.ok(!site.people[slug].living, `${slug} is alive`);
     const sum = (part: string, css: RegExp) => [...(html.match(new RegExp(`id="${part}".*?</section>`, 's'))?.[0] ?? '').matchAll(css)].reduce((n, m) => n + Number(m[1]), 0);
-    if (named.length >= MIN.names) assert.equal(sum('u-jmeno', /class="un-word"[^>]*>[^<]*<small[^>]*>(\d+)</g), named.length, 'names: run npm run data and build again');
+    if (html.includes('id="u-jmeno"')) assert.equal(sum('u-jmeno', /class="un-word"[^>]*>[^<]*<small[^>]*>(\d+)</g), named.length, 'names: run npm run data and build again');
     if (working >= MIN.jobs) assert.equal(sum('u-prace', /<\/span><b class="num">(\d+)</g), working, 'work: run npm run data and build again');
     for (const [src] of html.matchAll(/\/img\/p\/[^"\\]+\.(?:png|webp)/g)) assert.ok(existsSync(join(dist, src)), `${src} is missing: run npm run data`);
   }

@@ -6,6 +6,37 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 1.14.0 – 27. 12. 2026
+
+### Nové
+**U nás v rodině** (aktualizuj projekt a web znovu nasaď)
+- Ze Zajímavostí je nová stránka webu. Kapitola po kapitole ukáže nejčastější jména, čím se rodina živila, dům, ve kterém
+  se vystřídalo nejvíc generací, odkud přišly nevěsty, kdy se slavily svatby, jakého věku se lidé dožívali a kolik životů
+  stačí až k nejstaršímu známému datu. Zajímavosti jsou její poslední kapitola, staré odkazy na ně fungují dál.
+- Na jména, řemesla, domy i měsíce se dá kliknout. Každý člověk otevře kartičku s podobenkou, kouskem zápisu a odkazem na svou
+  stránku.
+- Všechno se počítá z dat rodiny při každém sestavení webu, nic se neudržuje ručně. Kapitola, na kterou je dat málo, se neukáže
+  a malý rodokmen si nechá samotné Zajímavosti. Žijící na stránce nejsou.
+- Kde jsou v zápisech označená jména (klikací slova), vyřízne je web jako rukopis. Potřebuje ImageMagick, bez něj ukáže jména
+  tiskem.
+
+**Kontrola nemožných dat**
+- `kontrola.py` hlásí, co se stát nemohlo: úmrtí před narozením, sňatek před narozením nebo po úmrtí, rodič mladší než dítě,
+  mrtvá matka či otec. Na nepravděpodobné jen upozorní. Ověřené zvláštnosti umlčí `web.json` → `nezvykle_schvaleno`.
+
+### Opravy
+- Příbuzní ze `SIDE`, kteří mohou žít, jdou na web jen jménem a rokem (nezletilí jen křestním jménem), bez roku vůbec.
+  Zemřelého bez roku označ `(†)`.
+- Žijící se poznají i z faktů (`* 1950 Praha`) a u předků bez dat odhadem z potomků. Kontrola proto může hlásit chyby i v datech,
+  která dřív prošla.
+- Import GEDCOM: dítě zapsané jen u rodiny, `_FREL`/`_MREL`, křest `BAPM`, juliánská data a `FROM … TO …`.
+- `mezery.py` počítá předky přes `SAME`; kontrola najde kruh z několika aliasů.
+- `napady.py` nenabízí chyby v datech jako zajímavosti.
+
+### Návody
+- Jak se ptát příbuzných, ať odpověď neovlivní nápověda.
+- Které `id` mají mít jména v označených zápisech, aby je web ukázal rukopisem.
+
 ## 1.13.1 – 27. 12. 2026
 
 Opravy podle dvou pečlivých hlášení. **Díky: Clamier (Psi-Hotel-Chyne)** za rozbor i za většinu kódu a testů (#10, #11).
