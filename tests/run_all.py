@@ -2,9 +2,11 @@
 
 Z kořene repozitáře:  python -I -X utf8 tests/run_all.py [část cesty …]
 Bez argumentů jde o všechny; argumenty vyberou soubory, jejichž cesta je obsahuje. Kód 1, když některý test selže.
+Soubory běží souběžně, nejdelší první; RODOKMEN_TESTY=1 je pustí po jednom.
 Přeskočí se jen to, co nejde spustit (bez Dockeru testy webové brány, vypsáno v souhrnu).
 """
 import glob, os, shutil, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = [sys.executable, "-I", "-X", "utf8"]
@@ -48,7 +50,20 @@ SKRIPTY = {
     "tests/web/test_ramecky.py": [],
 }
 POTREBUJE_DOCKER = {"tests/web/test_apache.py", "tests/web/test_nginx.py"}
+DLOUHE = ["tests/brzda/test_brzda.py", "tests/brzda/test_jine_nastroje.py", "tests/gedcom/test_ged_export.py", "tests/nastroje/test_obnova.py",
+          "tests/kniha/test_kniha.py", "tests/brzda/test_hlidac.py", "tests/brzda/test_curl.py"]   # pustit první
 # Vše mimo tabulku jsou pytest soubory.
+
+
+def spust(f):
+    if f in SKRIPTY:
+        args = SKRIPTY[f]
+        cmd = PY + ([f] + args if len(args) < 2 or args[0] != SLUSNE else args)
+    else:
+        cmd = PY + ["-m", "pytest", "-q", "-p", "no:cacheprovider", f]
+    t = time.time()
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return f, r, time.time() - t
 
 
 def main():
@@ -61,24 +76,24 @@ def main():
     vysledky, preskoceno = [], []
     os.environ["RODOKMEN_PAMET"] = "ne"   # testy nesmí psát do paměti uživatele (~/.rodokmen_pamet)
     docker = shutil.which("docker") is not None
+    fronta = []
     for f in sorted(SKRIPTY) + pytest:
         if not mam(f):
             continue
         if f in POTREBUJE_DOCKER and not docker:
             preskoceno.append(f"{f} (chybí Docker)")
-            continue
-        if f in SKRIPTY:
-            args = SKRIPTY[f]
-            cmd = PY + ([f] + args if len(args) < 2 or args[0] != SLUSNE else args)
-        else:
-            cmd = PY + ["-m", "pytest", "-q", f]
-        t = time.time()
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        ok = r.returncode == 0
-        vysledky.append((f, ok))
-        print(f"{'OK  ' if ok else 'FAIL'} {f} ({time.time() - t:.0f} s)", flush=True)
-        if not ok:
-            print("\n".join("     " + l for l in (r.stdout + r.stderr).strip().splitlines()[-15:]), flush=True)
+        elif f not in nezname:
+            fronta.append(f)
+    fronta.sort(key=lambda f: DLOUHE.index(f) if f in DLOUHE else len(DLOUHE))
+    soubezne = int(os.environ.get("RODOKMEN_TESTY") or min(8, max(1, (os.cpu_count() or 2) // 2)))
+    with ThreadPoolExecutor(soubezne) as ex:
+        for h in as_completed([ex.submit(spust, f) for f in fronta]):
+            f, r, trvalo = h.result()
+            ok = r.returncode == 0
+            vysledky.append((f, ok))
+            print(f"{'OK  ' if ok else 'FAIL'} {f} ({trvalo:.0f} s)", flush=True)
+            if not ok:
+                print("\n".join("     " + l for l in (r.stdout + r.stderr).strip().splitlines()[-15:]), flush=True)
     for f in nezname:
         vysledky.append((f, False))
         print(f"FAIL {f} (soubor neexistuje)")
