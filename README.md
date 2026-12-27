@@ -4,10 +4,10 @@
 Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro Antigravity a Codex.</p>
 
 <p align="center">
-  <a href="https://github.com/lunashirley/rodokmen-matrika/releases/latest"><img src="https://img.shields.io/github/v/release/lunashirley/rodokmen-matrika?label=verze" alt="Nejnovější verze"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-green" alt="Licence MIT"></a>
-  <img src="https://img.shields.io/badge/Claude_Code-skill-4A0404" alt="Skill pro Claude Code">
-  <a href="#jak-začít"><img src="https://img.shields.io/badge/Antigravity_%C2%B7_Codex-zat%C3%ADm_nevyzkou%C5%A1eno-6b6b6b" alt="Antigravity a Codex: zatím nevyzkoušeno"></a>
+  <a href="https://github.com/lunashirley/rodokmen-matrika/releases/latest"><img src="docs/odznaky/verze.svg" alt="Nejnovější verze"></a>
+  <a href="LICENSE"><img src="docs/odznaky/licence.svg" alt="Licence MIT"></a>
+  <img src="docs/odznaky/skill.svg" alt="Skill pro Claude Code">
+  <a href="#jak-začít"><img src="docs/odznaky/agenti.svg" alt="Antigravity a Codex: zatím nevyzkoušeno"></a>
 </p>
 
 <p align="center">
