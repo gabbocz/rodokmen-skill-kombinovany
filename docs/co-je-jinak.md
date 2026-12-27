@@ -174,6 +174,7 @@ Původní skill má pravidla pro žijící v návodu a chrání je při exportu 
   „Žijící“. `kontrola.py` ho hlásí jako chybu.
 - Import z GEDCOM vezme u žijících jen jméno a rok narození. Dítě do 18 let bez `minor=True` zastaví stavbu webu.
 - Žijící příbuzní mimo přímou linii mají vlastní seznam (`ZIJICI`) s povolenými poli. V knize jsou jen jménem.
+- Boční příbuzný (`SIDE`), který může žít, jde na web jen jménem a rokem narození; bez roku vůbec, dokud u něj není `(†)`.
 
 ## Nasazení
 Výchozí je **Cloudflare**: `npm run nasadit-cloudflare` nasadí web s bránou jako Worker, sám založí úložiště pro
@@ -196,6 +197,6 @@ jen bez Doplnit a odkazu pro rodinu.
 | `export_struktura.py` | strukturovaný export dat pro nový web (data, události, místa jako pole, ne text) |
 | `export_pridano.py` | kdy co přibylo a co se opravilo, z historie gitu (stránka Co přibylo) |
 
-Upravené jsou `export_web.py`, `kontrola.py` (hlídá vzpomínky, id domů, citlivá slova v dalších příbězích,
-opisy jako doklad), `novy_projekt.py` a `verze.py` (hlídá nové verze tohoto forku). Ve webu přibyly skripty
+Upravené jsou `export_web.py`, `kontrola.py` (hlídá nemožná data, vzpomínky, id domů, citlivá slova
+v dalších příbězích, opisy jako doklad), `novy_projekt.py` a `verze.py` (hlídá nové verze tohoto forku). Ve webu přibyly skripty
 `npm run doplneni`, `brana-odkaz` (odkaz pro rodinu bez otázky) a `preklady` (stav slovenských a anglických textů).
