@@ -128,7 +128,7 @@ slovensky (`/sk/`) a anglicky (`/en/`). Výzkumný deník na web nejde, protože
 |---|---|
 | **Domů** | kdo jsme a odkud, dveře do stromu, příběhů, míst a doby, výročí dne, vzpomínka dne |
 | **Strom** | vějíř předků (na telefonu žebřík), karta osoby; stránka osoby se shrnutím, vzpomínkami, „co prožil“, životní cestou se zdroji a „Jak to víme“ |
-| **Příběhy** | rodové příběhy, Vzpomínky, Doby a události, Jak se žilo, Zajímavosti, Jména |
+| **Příběhy** | rodové příběhy, Vzpomínky, Doby a události, Jak se žilo, U nás v rodině se zajímavostmi, Jména |
 | **Místa** | mapa obcí s rody a sňatky mezi nimi; stránka obce s domy na starých mapách a posuvníkem tehdy/dnes |
 | **Archiv** | Co přibylo (z historie gitu), Co hledáme s přehledem pokrytí, Zápisy, Fotky |
 

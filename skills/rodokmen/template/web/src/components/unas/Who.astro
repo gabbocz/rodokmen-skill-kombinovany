@@ -1,0 +1,10 @@
+---
+// A person anywhere on "U nás v rodině": a link to their page that scripts/unas.ts turns into the small card.
+import type { Person } from '../../lib/site';
+import { link } from '../../lib/links';
+import type { Lang } from '../../i18n';
+
+interface Props { p: Person; lang: Lang; class?: string; style?: string; title?: string }
+const { p, lang, class: cls, style, title } = Astro.props;
+---
+<a class:list={['un-who', cls]} href={link.person(lang, p.slug)} data-who={p.slug} style={style} title={title}><slot /></a>

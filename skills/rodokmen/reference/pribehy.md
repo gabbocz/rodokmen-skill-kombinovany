@@ -33,6 +33,10 @@ Nejlepší 2–4 dej i na úvod webu (`web.json` → `zajimavosti_na_uvodu`).
 Citlivé věci z 20. století (sebevraždy, nemoci, rozvody, nemanželské děti u nedávno žijících) piš jen se souhlasem
 uživatele (`reference/soukromi.md`). `kontrola.py` je hlídá.
 
+Na webu tvoří poslední kapitolu stránky **U nás v rodině** (nejčastější jména, práce, dům, nevěsty, svatby, stáří, paměť).
+Tu web počítá sám z dat při každém sestavení, nic do ní nepiš. Plní ji fakta osob: povolání, `čp.` s obcí, místo původu,
+přesná data. Kapitola bez dost dat se neukáže; které prahy platí, je v `web/src/lib/unas-core.ts`.
+
 ## Příběh hlavního rodu
 **Hlavní rod** je rod výchozí osoby (rodné příjmení, většinou rod č. 8 v `LINES`). Když uživatel chce jiný, nastav
 `web.json` → `pribeh.rod`. Příběh se jmenuje **„Příběh <rodu ve 2. pádě>“** (Příběh Novákových, Příběh Dvořáků).

@@ -1,0 +1,19 @@
+---
+// The picture on a trade's hanging sign ("U nás v rodině", Práce): own drawings, one 64 x 64 shape per trade.
+import type { Trade } from '../../lib/unas-core';
+
+interface Props { trade: Trade }
+const SHAPES: Record<Trade, string> = {
+  office: `<path d="M4 20c10-3 19-2 27 3v34c-8-5-17-6-27-3z"/><path d="M60 20c-10-3-19-2-27 3v34c8-5 17-6 27-3z"/><path d="M54 2C42 4 35 9 33 19l3 1c3-5 6-6 10-7l-3-1c5-1 9-4 11-10z"/>`,
+  craft: `<path d="M4 22h13v-4h43c-1 9-8 13-18 14v8l8 8v6H18v-6l8-8v-7C14 33 5 30 4 22z"/><path d="M28 4h18v7H28zM10 6h18v3H10z"/>`,
+  shop: `<path d="M30 6h4v44h10v6H20v-6h10z"/><path d="M8 12h48v4H8z"/><path fill-rule="evenodd" d="M12 16l9 20c0 6-18 6-18 0zm0 7l-5 12h10zM52 16l9 20c0 6-18 6-18 0zm0 7l-5 12h10z"/>`,
+  mine: `<g transform="rotate(45 32 32)"><path d="M29.500 14h5v44h-5z"/><path d="M20 6h24v11H20z"/></g><g transform="rotate(-45 32 32)"><path d="M29.500 14h5v44h-5z"/><path d="M20 6h19l7 5.500-7 5.500H20z"/></g>`,
+  factory: `<path fill-rule="evenodd" d="M4 60V34l14-9v9l14-9v9l14-9V8h9v52zm8-15v7h7v-7zm13 0v7h7v-7zm13 0v7h7v-7z"/><path d="M42 5c-4-4-12 0-16-3 1 6 10 7 16 3z"/>`,
+  forest: `<path d="M22 3l11 16h-5l9 13h-6l10 15H26v13h-8V47H3l10-15H7l9-13h-5z"/><path d="M47 18l7 11h-3l6 9h-4l8 12H50v10h-6V50h-1l-5-8h-2l-4-6h3l-3-5h5z"/>`,
+  army: `<path d="M6 4c18 6 32 20 42 38l4-3 3 4-5 4 7 8-5 5-7-8-5 4-3-4 4-3C28 34 16 20 6 4z"/><path d="M58 4C40 10 26 24 16 42l-4-3-3 4 5 4-7 8 5 5 7-8 5 4 3-4-4-3C36 34 48 20 58 4z"/>`,
+  farm: `<path d="M30 60h4V30h-4z"/><path d="M22 60l4-1-3-25-4 1zM42 60l-4-1 3-25 4 1z"/><path d="M20 47h24v5H20z"/><path d="M32 36c-6-2-7-7-6-11 5 1 7 5 6 11zM32 36c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M32 27c-6-2-7-7-6-11 5 1 7 5 6 11zM32 27c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M32 18c-6-2-7-7-6-11 5 1 7 5 6 11zM32 18c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M20 38c-6-2-7-7-6-11 5 1 7 5 6 11zM20 38c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M18 29c-6-2-7-7-6-11 5 1 7 5 6 11zM18 29c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M16 20c-6-2-7-7-6-11 5 1 7 5 6 11zM16 20c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M44 38c-6-2-7-7-6-11 5 1 7 5 6 11zM44 38c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M46 29c-6-2-7-7-6-11 5 1 7 5 6 11zM46 29c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M48 20c-6-2-7-7-6-11 5 1 7 5 6 11zM48 20c6-2 7-7 6-11-5 1-7 5-6 11z"/><path d="M32 9c-3-3-3-6 0-8 3 2 3 5 0 8zM15 11c-3-2-4-5-2-8 3 1 4 5 2 8zM49 11c3-2 4-5 2-8-3 1-4 5-2 8z"/>`,
+  cottage: `<path d="M4 32L32 9l9 7.400V10h7v12.200L60 32l-4 4.500L32 17 8 36.500z"/><path fill-rule="evenodd" d="M12 37L32 21l20 16v21H12zm8 3v9h9v-9zm15 0v18h9V40z"/>`,
+  service: `<path d="M12 6l4-3 32 42-4 3z"/><path d="M42 44l9-7c6 5 9 12 9 21-8 1-14-4-18-14z"/><path d="M52 6l-4-3-32 42 4 3z"/><path d="M8 36l15 11-2.500 3.500-3-2-6.500 9-3.500-2.500 6.500-9-3-2.200-6.500 9-3-2.300 6.500-9z"/>`,
+};
+---
+<svg viewBox="0 0 64 64" aria-hidden="true" set:html={SHAPES[Astro.props.trade]} />

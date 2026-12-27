@@ -3,7 +3,7 @@
 Web je statický (Astro, vyhledávání Pagefind), česky a volitelně slovensky (`/sk/`) a anglicky (`/en/`). Data bere z `data/` přes
 `tools/export_web.py` (`npm run data`). Pět částí: **Domů** (kdo jsme, odkud, dveře do stromu, příběhů, míst a doby,
 výročí dne, vzpomínka dne), **Strom** (vějíř předků, na telefonu žebřík; karta osoby pod vějířem), **Příběhy** (rodové
-příběhy, Vzpomínky, Doby a události, Jak se žilo, Zajímavosti, Jména), **Místa** (mapa obcí s rody a sňatky, stránka obce s domy
+příběhy, Vzpomínky, Doby a události, Jak se žilo, U nás v rodině se zajímavostmi, Jména), **Místa** (mapa obcí s rody a sňatky, stránka obce s domy
 na starých mapách a posuvníkem tehdy/dnes) a **Archiv** (Co přibylo, Co hledáme s přehledem pokrytí, Zápisy, Fotky).
 Zápis: snímek s lupou, vedle překlad a přepis; u označených zápisů klik na slova ukáže jejich místo na snímku.
 Stránka osoby: shrnutí, vzpomínky, co prožila, životní cesta se zdroji, fotky, rodina, „Jak to víme“ se zápisy.
@@ -20,7 +20,7 @@ Vzhled, pravidla a co kde je: `web/RUNBOOK.md`.
 | `npm run build` | sestaví web do `dist/` |
 | `npm run nahled` | data + build + náhled na http://localhost:4340 (Ctrl+C ukončí; hledání funguje jen tady) |
 | `npm run dev` | vývojový režim při úpravách vzhledu (http://127.0.0.1:4340) |
-| `npm test` | testy webu (vztahy, karty, brána, Doplnit); po `npm run data && npm run build` |
+| `npm test` | testy webu (vztahy, U nás v rodině, brána, Doplnit); po `npm run data && npm run build` |
 | `npm run doplneni` | stáhne nové příspěvky ze schránky Doplnit do `dokumenty/<datum>_doplneni/` (`-- --zpracovano <id>` po zapracování) |
 | `npm run brana-odkaz` | vytvoří odkaz pro rodinu, který přihlásí bez otázky (jen Cloudflare; postup v `web/RUNBOOK.md`) |
 | `npm run preklady` | přehled slovenských a anglických textů (koncept / schváleno / zastaralé) |
@@ -105,6 +105,8 @@ stojí. Začni předky, které rodina zná nejlíp (čísla 4–31), dál pokra�
 3. `python3 -I tools/pole_zapisu.py zapis pracovni/pole.json` vše zkontroluje a uloží; při jediné chybě neuloží nic. Kontrolní
    obrázky s rámečky **si vždy prohlédni**, nástroj nepozná rámeček kolem cizího slova.
 - Stačí 5–8 polí: datum, dům, jméno, rodiče, kmotři nebo svědci. Pole, u kterého si místem nejsi jistý, vynech.
+- Jména označ `id` `dite`, `otec`, `matka`, `zenich`, `nevesta`, `jmeno` (zemřelý), rámeček těsně kolem křestního jména:
+  web je vyřízne jako rukopis do U nás v rodině a do oválů lidí bez fotky.
 - Čteš přitom zápis znovu zblízka: najdeš-li chybu v přepisu, oprav nejdřív ji (`matriky.md` → Sporná čtení).
 - Po opravě přepisu změněná slova přestanou být klikací; `kontrola.py` řekne, který zápis označit znovu.
 

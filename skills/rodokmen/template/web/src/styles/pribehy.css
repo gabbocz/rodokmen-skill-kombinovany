@@ -121,13 +121,13 @@
 .fx-jump .num { font-weight: 400; color: var(--ink-3); }
 .fx-sec { margin-top: var(--sp-6); }
 .fx-sec[hidden] { display: none; }
-.fx-sec h2 { scroll-margin-top: var(--sp-6); }
+.fx-sec :is(h2, h3) { scroll-margin-top: var(--sp-6); }
 .fx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-7) var(--sp-7); align-items: start; }
 .fx-grid > .fx:only-child { grid-column: 1 / -1; }
-.fx h2, .fx h3 { scroll-margin-top: var(--sp-6); }
+.fx :is(h2, h3, h4) { scroll-margin-top: var(--sp-6); }
 .fx[hidden] { display: none; }
 .fx .eyebrow { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
-.fx h2, .fx h3 { font-size: var(--fs-h3); margin-bottom: var(--sp-3); }
+.fx :is(h2, h3, h4) { font-size: var(--fs-h3); margin-bottom: var(--sp-3); }
 .fx-text { font: 400 1.0625rem/1.6 var(--font-serif); color: var(--ink); }
 .fx-text p:last-child { margin-bottom: 0; }
 .fx .chips { margin-top: var(--sp-4); }

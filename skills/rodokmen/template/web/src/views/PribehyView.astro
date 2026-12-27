@@ -1,6 +1,6 @@
 ---
-// Příběhy hub: sub-nav Rodové příběhy · Vzpomínky · Doby · (Jak se žilo) · Zajímavosti · Jména;
-// the lineage stories as cards, then a taste of each other section with a way in: three zajímavosti, the surname
+// Příběhy hub: sub-nav Rodové příběhy · Vzpomínky · Doby · (Jak se žilo) · U nás v rodině · Jména;
+// the lineage stories as cards, then a taste of each other section with a way in: four sentences of U nás v rodině with three zajímavosti, the surname
 // regions, three family memories with a link to all of them, and the ten eras of
 // the Doby timeline.
 import Base from '../layouts/Base.astro';
@@ -10,6 +10,7 @@ import FactCard from '../components/pribehy/FactCard.astro';
 import '../styles/mista.css';   // .m-svg marks on the story cards
 import '../styles/person.css';
 import '../styles/pribehy.css';
+import '../styles/unas.css';
 import { site } from '../lib/site';
 import { STORIES, story } from '../lib/stories';
 import { eraPicture } from '../lib/thumbs';
@@ -20,6 +21,7 @@ import { factIn } from '../lib/facts';
 import { localized, pageNote, lineIn } from '../lib/translations';
 import TrNote from '../components/TrNote.astro';
 import { FACTS } from '../lib/facts';
+import { UNAS, chapters } from '../lib/unas';
 import { featuredFact, storyPicture } from '../lib/home-data';
 import { lineOf, lineVars, who } from '../lib/people';
 import { link } from '../lib/links';
@@ -103,8 +105,13 @@ const notes = pageNote([...memPick.map((x) => x.loc), ...stories.map((x) => x.s)
       </div>
     </section>}
 
+    {UNAS && <section class="sec">
+      <div class="sec-h"><h2>{t('unas.title')}</h2><a class="more" href={link.facts(lang)}>{t('unas.open')} <span class="arrow" aria-hidden="true"></span></a></div>
+      <ul class="un-taste">{chapters(lang).filter((c) => c.id !== 'jednou').slice(0, 4).map((c) => <li><a href={`${link.facts(lang)}#u-${c.id}`}>…<Fragment set:html={c.says} /></a></li>)}</ul>
+    </section>}
+
     {picks.length > 0 && <section class="sec">
-      <div class="sec-h"><h2>{t('sub.stories_facts')}</h2><a class="more" href={link.facts(lang)}>{t.n('stories.all_facts', FACTS.length)} <span class="arrow" aria-hidden="true"></span></a></div>
+      <div class="sec-h"><h2>{t('sub.stories_facts')}</h2><a class="more" href={UNAS ? `${link.facts(lang)}#u-jednou` : link.facts(lang)}>{t.n('stories.all_facts', FACTS.length)} <span class="arrow" aria-hidden="true"></span></a></div>
       <div class="fx-grid compact">{picks.map((f) => <FactCard f={f} lang={lang} compact heading="h3" />)}</div>
     </section>}
 

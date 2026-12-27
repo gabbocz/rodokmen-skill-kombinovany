@@ -7,7 +7,7 @@ import { link } from '../../lib/links';
 import { mdBlocks } from '../../lib/stories';
 import { useT, type Lang } from '../../i18n';
 
-interface Props { f: Fact; lang: Lang; compact?: boolean; heading?: 'h2' | 'h3' }
+interface Props { f: Fact; lang: Lang; compact?: boolean; heading?: 'h2' | 'h3' | 'h4' }
 const { f, lang, compact = false, heading = 'h2' } = Astro.props;
 const t = useT(lang);
 const tr = factIn(f, lang);

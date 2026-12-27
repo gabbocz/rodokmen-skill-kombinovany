@@ -1,0 +1,14 @@
+---
+// A row of people as chips, oldest first: name and years.
+import type { Person } from '../../lib/site';
+import { lineVars, who, yearsOf } from '../../lib/people';
+import { shortName } from '../../lib/unas';
+import type { Lang } from '../../i18n';
+import Who from './Who.astro';
+
+interface Props { people: Person[]; lang: Lang }
+const { people, lang } = Astro.props;
+---
+<div class="chips un-chips">
+  {people.map((p) => <Who p={p} lang={lang} class="chip-p" style={lineVars(p.line)}><span class="line-dot" aria-hidden="true"></span>{shortName(p)}<span class="un-yrs num">{yearsOf(who(p.slug)!, lang)}</span></Who>)}
+</div>

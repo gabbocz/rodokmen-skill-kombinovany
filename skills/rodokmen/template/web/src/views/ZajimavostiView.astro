@@ -1,13 +1,19 @@
 ---
-// Zajímavosti: every card with year, people and text, in one section
-// per century, oldest first; filters by line and place. Cards keep their export id as anchor (#svatba-se-svolenim-otce-1866), so
-// person-page mentions and the home page link straight to one. English pages read preklady/zajimavosti.en.json.
+// U nás v rodině: the chapters computed from the family's data (components/unas/Chapters.astro), the Zajímavosti last. A
+// family that has too little for them (UNAS false in lib/unas.ts) gets the Zajímavosti alone, as a plain page.
+// Zajímavosti: every card with year, people and text, in one section per century, oldest first; filters by line and
+// place. Cards keep their export id as anchor (#svatba-se-svolenim-otce-1866), so person-page mentions and the home page
+// link straight to one. English pages read preklady/zajimavosti.en.json.
 import Base from '../layouts/Base.astro';
+import Crumb from '../components/Crumb.astro';
 import PageHead from '../components/PageHead.astro';
 import SubNav from '../components/SubNav.astro';
 import FactCard from '../components/pribehy/FactCard.astro';
+import Chapters from '../components/unas/Chapters.astro';
 import '../styles/pribehy.css';
+import '../styles/unas.css';
 import { FACTS, factIn } from '../lib/facts';
+import { UNAS } from '../lib/unas';
 import { pageNote, lineIn } from '../lib/translations';
 import TrNote from '../components/TrNote.astro';
 import { site } from '../lib/site';
@@ -26,31 +32,39 @@ const groups = [...centuries, null].map((c) => ({
   label: c ? t('filter.century_n', { n: String(c) }) : t('facts.no_year_h'),
   items: FACTS.filter((f) => (f.century ?? null) === c),
 })).filter((g) => g.items.length > 0);
+const title = t(UNAS ? 'unas.title' : 'sub.stories_facts');
+const crumb = [{ label: t('nav.stories'), href: link.stories(lang) }];
+const notes = pageNote(FACTS.map((f) => factIn(f, lang)));
+const Frame = UNAS ? Chapters : Fragment;
+const H = UNAS ? 'h3' : 'h2', CardH = UNAS ? 'h4' : 'h3';
 ---
-<Base lang={lang} path="/pribehy/zajimavosti/" nav="stories" title={t('sub.stories_facts')}>
+<Base lang={lang} path="/pribehy/zajimavosti/" nav="stories" title={title}>
   <div class="wrap">
-    <PageHead lang={lang} crumb={[{ label: t('nav.stories'), href: link.stories(lang) }]} title={t('facts.title')}>
+    {UNAS ? <div class="un-top"><Crumb lang={lang} items={crumb} /></div> : <PageHead lang={lang} crumb={crumb} title={t('facts.title')}>
       <p class="muted num">{t.n('n.facts', FACTS.length)}</p>
-      <TrNote lang={lang} notes={pageNote(FACTS.map((f) => factIn(f, lang)))} />
-    </PageHead>
+      <TrNote lang={lang} notes={notes} />
+    </PageHead>}
     <SubNav lang={lang} section="stories" current="facts" />
-    <form class="filters" data-filter-for="fx-list" hidden>
-      <label>{t('filter.line')}<select data-f="lines"><option value="">{t('filter.all')}</option>{lines.map((l) => <option value={l.k} lang={l.cz ? 'cs' : undefined}>{l.name}</option>)}</select></label>
-      <label>{t('filter.place')}<select data-f="places"><option value="">{t('filter.all')}</option>{places.map((p) => <option value={p.slug}>{p.name}</option>)}</select></label>
-      <button type="reset" class="btn quiet">{t('filter.reset')}</button>
-      <output class="f-count" data-tpl={t('filter.count')}></output>
-    </form>
-    <nav class="fx-jump" aria-label={t('filter.century')} data-pagefind-ignore>
-      {groups.map((g) => <a href={`#${g.id}`}>{g.label} <span class="num">{g.items.length}</span></a>)}
-    </nav>
-    <div id="fx-list" data-pagefind-body data-pagefind-meta="typ:story">
-      {groups.map((g) => (
-        <section class="sec fx-sec" data-filter-group aria-labelledby={g.id}>
-          <div class="sec-h"><h2 id={g.id}>{g.label}</h2><span class="muted num">{t.n('n.facts', g.items.length)}</span></div>
-          <div class="fx-grid">{g.items.map((f) => <FactCard f={f} lang={lang} heading="h3" />)}</div>
-        </section>
-      ))}
-    </div>
+    <Frame {...(UNAS ? { lang } : {})}>
+      {UNAS && <TrNote lang={lang} notes={notes} />}
+      <form class="filters" data-filter-for="fx-list" hidden>
+        <label>{t('filter.line')}<select data-f="lines"><option value="">{t('filter.all')}</option>{lines.map((l) => <option value={l.k} lang={l.cz ? 'cs' : undefined}>{l.name}</option>)}</select></label>
+        <label>{t('filter.place')}<select data-f="places"><option value="">{t('filter.all')}</option>{places.map((p) => <option value={p.slug}>{p.name}</option>)}</select></label>
+        <button type="reset" class="btn quiet">{t('filter.reset')}</button>
+        <output class="f-count" data-tpl={t('filter.count')}></output>
+      </form>
+      <nav class="fx-jump" aria-label={t('filter.century')} data-pagefind-ignore>
+        {groups.map((g) => <a href={`#${g.id}`}>{g.label} <span class="num">{g.items.length}</span></a>)}
+      </nav>
+      <div id="fx-list" data-pagefind-body data-pagefind-meta="typ:story">
+        {groups.map((g) => (
+          <section class="sec fx-sec" data-filter-group aria-labelledby={g.id}>
+            <div class="sec-h"><H id={g.id}>{g.label}</H><span class="muted num">{t.n('n.facts', g.items.length)}</span></div>
+            <div class="fx-grid">{g.items.map((f) => <FactCard f={f} lang={lang} heading={CardH} />)}</div>
+          </section>
+        ))}
+      </div>
+    </Frame>
   </div>
 </Base>
 

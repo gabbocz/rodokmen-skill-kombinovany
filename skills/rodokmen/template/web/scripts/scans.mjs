@@ -56,7 +56,7 @@ export function scanOf(project, name) {
 }
 
 /** Only entries the viewer can draw: a hand-edited file must not break the build (tools/kontrola.py says what is wrong). */
-function readMarks(project) {
+export function readMarks(project) {
   const file = new URL('data/pole_zapisu.json', project);
   if (!existsSync(file)) return {};
   try {

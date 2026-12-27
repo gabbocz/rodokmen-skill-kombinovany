@@ -1,0 +1,11 @@
+---
+// A person's oval on "U nás v rodině": photo, name in the register's hand, or initials, ringed in their line's colour.
+import type { Person } from '../../lib/site';
+import { lineVars } from '../../lib/people';
+import { ovalOf } from '../../lib/unas';
+
+interface Props { p: Person }
+const { p } = Astro.props;
+const o = ovalOf(p.slug);
+---
+<span class:list={['un-oval', `is-${o.kind}`]} style={lineVars(p.line)} aria-hidden="true">{o.src ? <img src={o.src} alt="" loading="lazy" decoding="async" /> : o.text}</span>

@@ -23,7 +23,7 @@ export function cropRegion([x0, y0, x1, y1], w, h) {
   return `${rw}x${rh}+${inside(left, w - rw)}+${inside(top, h - rh)}`;
 }
 
-function magick() {
+export function magick() {
   if (spawnSync('magick', ['-version'], { stdio: 'ignore' }).status === 0) return 'magick';
   const pf = 'C:/Program Files';
   const dir = existsSync(pf) && readdirSync(pf).find((d) => d.startsWith('ImageMagick-7'));
@@ -93,4 +93,4 @@ export function makeThumbs() {
   console.log(`thumbs: ${Object.values(list).filter((x) => x.w).length} pictures, ${Object.values(list).filter((x) => x.at).length} record crops (${made + crops} new or changed${missing ? `, ${missing} without a file` : ''})`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) makeThumbs();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) makeThumbs();

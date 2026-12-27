@@ -1,0 +1,180 @@
+---
+// "U nás v rodině", the chapters lib/unas.ts could fill, each one a sentence that finishes the page's name and the picture
+// that proves it. Every person named or pictured opens a small card (scripts/unas.ts); names, trades, houses and
+// months are switches: [data-pane] shows the pane of that id inside the same .un-switch. The last chapter is the slot.
+import type { Person } from '../../lib/site';
+import { AGES, BRIDES, HOUSES, MEMORY, NAMES, WEDDINGS, WORK, cards, chapters, jobWord, sentence, shortName, whoLink, type Hand, type NameEntry } from '../../lib/unas';
+import { PHONE, WIDE, brideScene, nameKey, sameVillage } from '../../lib/unas-core';
+import { jobContexts } from '../../lib/context';
+import { mdInline } from '../../lib/stories';
+import { VIEWER_IDS, lineVars, relationMap, who, yearsOf } from '../../lib/people';
+import { TRADE, monthName } from '../../i18n/unas';
+import { useT, type Lang } from '../../i18n';
+import Who from './Who.astro';
+import Oval from './Oval.astro';
+import Chips from './Chips.astro';
+import TradeSign from './TradeSign.astro';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const list = chapters(lang);
+const has = new Map(list.map((c) => [c.id, c]));
+const years = (p: Person) => yearsOf(who(p.slug)!, lang);
+
+/* names */
+const nameId = (sex: string, n: NameEntry) => `j-${sex}-${encodeURIComponent(nameKey(n.name)).replaceAll('%', '')}`;
+const nameLists = NAMES ? [{ sex: 'm', names: NAMES.m }, { sex: 'f', names: NAMES.f }] : [];
+const written = nameLists.length > 0 && nameLists.every((x) => x.names[0].hands.length > 0);
+const nameOpen = !NAMES ? '' : written ? 'j-both' : nameId('m', NAMES.m[0]);
+const shown: Person[] = [...(NAMES ? [...NAMES.m, ...NAMES.f].flatMap((n) => n.people) : []), ...(WORK ?? []).flatMap((w) => w.words.flatMap((x) => x.people)),
+  ...HOUSES.flatMap((h) => h.people), ...(BRIDES?.couples ?? []).flatMap((c) => [c.bride, c.groom]), ...(WEDDINGS?.months ?? []).flat().flatMap((w) => w.pair),
+  ...(AGES?.all ?? []).map((x) => x.p), ...(MEMORY?.lives ?? []).map((x) => x.p)];
+const slugs = [...new Set(shown.map((p) => p.slug))];
+const json = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
+
+/* brides */
+const scenes = BRIDES ? [{ id: 'wide', s: brideScene(BRIDES.couples, WIDE) }, { id: 'phone', s: brideScene(BRIDES.couples, PHONE) }] : [];
+const pct = (v: number, of: number) => `${(50 + (v / of) * 100).toFixed(2)}%`;
+const LAYER = { same: 'unas.layer_same', near: 'unas.layer_near', day: 'unas.layer_day' } as const;
+
+/* weddings: a stack of leaves is never perfectly even, but the same on every build */
+const jitter = (n: number, by: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) * by).toFixed(1);
+---
+<div class="un-page">
+  <aside class="un-rail">
+    <div>
+      <h1>{t('unas.title')}</h1>
+      <nav aria-label={t('unas.title')} data-pagefind-ignore><ol>{list.map((c) => <li><a href={`#u-${c.id}`}>{c.label}</a></li>)}</ol></nav>
+    </div>
+  </aside>
+  <div class="un-chapters">
+
+    {NAMES && <section id="u-jmeno" data-label={has.get('jmeno')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('jmeno')!.says} /></h2>
+      <div class="un-switch" data-default={nameOpen}>
+        {written && <div class="un-pane un-both" id="j-both">{nameLists.map((x) => <div class="un-hands">{x.names[0].hands.map((h: Hand) => (
+          <Who p={h.person} lang={lang} class="un-hand" style={`--r:${h.ratio.toFixed(2)}`}><img src={h.img} alt={shortName(h.person)} /><small class="num">{h.y}</small></Who>))}</div>)}</div>}
+        {nameLists.map((x) => x.names.map((n) => (
+          <div class="un-pane" id={nameId(x.sex, n)} hidden={nameId(x.sex, n) !== nameOpen}>
+            {n.hands.length > 0 && <div class="un-hands">{n.hands.map((h) => (
+              <Who p={h.person} lang={lang} class="un-hand" style={`--r:${h.ratio.toFixed(2)}`}><img src={h.img} alt={shortName(h.person)} loading="lazy" /><small class="num">{h.y}</small></Who>))}</div>}
+            <Chips people={n.people} lang={lang} />
+          </div>)))}
+        <div class="un-index">{nameLists.map((x) => <p>{x.names.map((n) => (
+          <button type="button" class="un-word" data-pane={nameId(x.sex, n)} aria-pressed={String(nameId(x.sex, n) === nameOpen)}
+            style={`--s:${(1 + (n.people.length / x.names[0].people.length) * 0.95).toFixed(2)}`}>{n.name}<small class="num">{n.people.length}</small></button>))}</p>)}</div>
+      </div>
+    </section>}
+
+    {WORK && <section id="u-prace" data-label={has.get('prace')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('prace')!.says} /></h2>
+      <div class="un-switch" data-default={`p-${WORK[0].trade}`}>
+        <ul class="un-signs">{WORK.map((w, i) => (
+          <li><button type="button" class="un-sign" data-pane={`p-${w.trade}`} aria-pressed={String(i === 0)}>
+            <span class="un-board"><TradeSign trade={w.trade} /></span><b class="num">{w.count}</b><span>{TRADE[lang][w.trade][1]}</span>
+          </button></li>))}</ul>
+        {WORK.map((w, i) => (
+          <div class="un-pane" id={`p-${w.trade}`} hidden={i > 0}>
+            <div class="un-switch" data-default={`p-${w.trade}-0`}>
+              <p class="un-words">{w.words.map((x, j) => { const word = jobWord(x.word, lang); return (
+                <button type="button" class="un-word" data-pane={`p-${w.trade}-${j}`} aria-pressed={String(j === 0)} lang={word.cz ? 'cs' : undefined}
+                  style={`--s:${(1.1 + (x.people.length / w.words[0].people.length) * 0.85).toFixed(2)}`}>{word.text}<small class="num">{x.people.length}</small></button>); })}</p>
+              {w.words.map((x, j) => { const note = jobContexts([x.word], lang)[0]; return (
+                <div class="un-pane" id={`p-${w.trade}-${j}`} hidden={j > 0}>
+                  {note && <p class="un-note" lang={note.cz ? 'cs' : undefined} set:html={mdInline(note.text, lang)} />}
+                  <Chips people={x.people} lang={lang} />
+                </div>); })}
+            </div>
+          </div>))}
+      </div>
+    </section>}
+
+    {HOUSES.length > 0 && <section id="u-dum" data-label={has.get('dum')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('dum')!.says} /></h2>
+      <div class="un-switch" data-default="d-0">
+        <div class="un-plates">{HOUSES.map((h, i) => (
+          <button type="button" class="un-plate" data-pane={`d-${i}`} aria-pressed={String(i === 0)} aria-label={t('news.house', { place: h.place, cp: String(h.cp) })}><small>{h.place}</small>{h.cp}</button>))}</div>
+        {HOUSES.map((h, i) => (
+          <div class="un-pane un-house" id={`d-${i}`} hidden={i > 0}>
+            {h.map ? <figure class="un-print"><span><img src={h.map} alt={t('news.house', { place: h.place, cp: String(h.cp) })} loading="lazy" /></span><figcaption>{t('unas.house_map')}</figcaption></figure>
+              : h.crops.length > 0 ? <figure class="un-print is-strips">{h.crops.map((src) => <img src={src} alt="" loading="lazy" />)}<figcaption>{t('unas.house_records')}</figcaption></figure>
+                : <div class="un-print is-bare" aria-hidden="true"><span class="un-plate"><small>{h.place}</small>{h.cp}</span></div>}
+            <ol class="un-line">{h.people.map((p) => <li><Who p={p} lang={lang} class="un-row"><Oval p={p} /><span><b>{shortName(p)}</b><small class="num">{years(p)}</small></span></Who></li>)}</ol>
+          </div>))}
+      </div>
+    </section>}
+
+    {BRIDES && <section id="u-nevesta" data-label={has.get('nevesta')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('nevesta')!.says} /></h2>
+      <div class="un-land">{scenes.map(({ id, s }) => (
+        <div class={`un-scene is-${id}`} style={`aspect-ratio:${s.w.toFixed(0)}/${s.h.toFixed(0)};--w:${(s.portrait * 100).toFixed(2)}cqw`}>
+          <svg viewBox={`${(-s.w / 2).toFixed(0)} ${(-s.h / 2).toFixed(0)} ${s.w.toFixed(0)} ${s.h.toFixed(0)}`} aria-hidden="true">
+            {s.layers.map((l) => <path class={`un-sheet is-${l.id}`} d={l.path} />)}
+            {s.arcs.map((d) => <path class="un-arc" d={d} />)}
+          </svg>
+          {BRIDES!.couples.map((c, i) => s.spots[i] && (
+            <Who p={c.bride} lang={lang} class="un-bride" style={`left:${pct(s.spots[i]![0], s.w)};top:${pct(s.spots[i]![1], s.h)}`}
+              title={sameVillage(c) ? undefined : c.from}><Oval p={c.bride} /><small class={s.names ? undefined : 'sr'}>{shortName(c.bride)}</small></Who>))}
+          {s.layers.map((l) => <span class="un-tag" style={`left:${pct(l.label[0], s.w)};top:${pct(l.label[1], s.h)}`}>{t(LAYER[l.id])}</span>)}
+          {!sameVillage(BRIDES!.far) && <span class="un-tag is-far" style={`left:${pct(s.far[0], s.w)};top:${pct(s.far[1], s.h)}`}>{BRIDES!.far.from}</span>}
+        </div>))}</div>
+      <p class="un-after">
+        {BRIDES.same > 0 && <Fragment>{t.n('unas.brides_same', BRIDES.same, { all: BRIDES.couples.length })}{' '}</Fragment>}
+        {!sameVillage(BRIDES.far) && <Fragment set:html={sentence(t('unas.brides_farthest'), {
+          groom: whoLink(BRIDES.far.groom, lang), bride: whoLink(BRIDES.far.bride, lang), place: sentence(BRIDES.far.from), km: t.num(Math.max(1, Math.round(BRIDES.far.km))),
+        })} />}
+      </p>
+    </section>}
+
+    {WEDDINGS && <section id="u-svatba" data-label={has.get('svatba')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('svatba')!.says} /></h2>
+      <div class="un-switch" data-default={`m-${WEDDINGS.open}`}>
+        <ul class="un-months">{WEDDINGS.months.map((m, i) => (
+          <li><button type="button" class="un-month" data-pane={`m-${i + 1}`} aria-pressed={String(i + 1 === WEDDINGS!.open)} disabled={!m.length} aria-label={`${monthName(i + 1, lang)}: ${m.length}`}>
+            <span class="un-stack">{m.length <= 40 && m.map((_, n) => <i style={`--x:${jitter(i * 50 + n + 1, 3)}px;--a:${jitter(i * 50 + n + 26, 1.6)}deg`} />)}{m.length > 40 && <i class="is-tall" style={`--h:${m.length}`} />}<b class="num">{m.length || ''}</b></span>
+            <span>{monthName(i + 1, lang)}</span>
+          </button></li>))}</ul>
+        {WEDDINGS.months.map((m, i) => m.length > 0 && (
+          <div class="un-pane un-leaves" id={`m-${i + 1}`} hidden={i + 1 !== WEDDINGS!.open}>{m.map((w, n) => (
+            <div class="un-leaf" style={`--a:${jitter(n + 7, 1.3)}deg`}><span class="num">{monthName(w.m, lang)} {w.y}</span><b class="num">{w.d}</b>
+              <p>{w.pair.map((p, k) => <Fragment>{k > 0 && <i> × </i>}<Who p={p} lang={lang}>{shortName(p)}</Who></Fragment>)}</p></div>))}</div>))}
+      </div>
+      {WEDDINGS.noneInLent && <p class="un-after">{t('unas.weddings_lent', { n: WEDDINGS.count })}</p>}
+    </section>}
+
+    {AGES && <section id="u-stari" data-label={has.get('stari')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('stari')!.says} /></h2>
+      <ol class="un-steps" style={`--n:${AGES.steps.length};--across:${Math.max(3, Math.ceil(AGES.fullest / 16))}`}>{AGES.steps.map((s) => (
+        <li class:list={{ on: s.decade >= AGES!.decade }} style={`--up:${Math.max(0, 5 - Math.abs(s.decade - 50) / 10)}`}>
+          <div class:list={['un-crowd', AGES!.fullest > 12 ? 'is-many' : s.people.length > 5 && 'is-two']}>{[...s.people].reverse().map(({ p, age }) => (
+            <Who p={p} lang={lang} class="un-stand" title={AGES!.fullest > 12 ? `${shortName(p)}, ${age}` : undefined}><Oval p={p} /><small class={AGES!.fullest > 12 ? 'sr' : undefined}>{shortName(p)} <b class="num">{age}</b></small></Who>))}</div>
+          <div class="un-step num"><b>{s.decade}</b>{AGES!.fullest > 12 && s.people.length > 4 && <small>{t.n('n.people', s.people.length)}</small>}</div>
+        </li>))}</ol>
+      <p class="un-after"><Fragment>{t('unas.age_of', { all: AGES.all.length, n: AGES.count })}{' '}</Fragment><Fragment
+        set:html={sentence(t.g('unas.age_oldest', AGES.oldest.p.sex), { who: whoLink(AGES.oldest.p, lang), age: t.n('n.age', AGES.oldest.age) })} /></p>
+    </section>}
+
+    {MEMORY && <section id="u-pamet" data-label={has.get('pamet')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('pamet')!.says} /></h2>
+      <ol class="un-relay">{MEMORY.lives.map((l, i) => (
+        <li style={`--p:${((MEMORY!.lives.length - 1 - i) / (MEMORY!.lives.length - 1)).toFixed(2)}`}>
+          <div class="un-life" style={`${lineVars(l.p.line)}left:${l.left.toFixed(2)}%;width:${l.width.toFixed(2)}%`}>
+            <Who p={l.p} lang={lang} class="un-row"><Oval p={l.p} /><span><b>{shortName(l.p)}</b><small class="num">{years(l.p)}</small></span></Who></div>
+          {l.shared && <span class:list={['un-shared', { 'is-end': l.shared.left + l.shared.width > 80 }]} style={`left:${l.shared.left.toFixed(2)}%;width:${l.shared.width.toFixed(2)}%`}><em>{t.n('unas.together', l.shared.years)}</em></span>}
+        </li>))}</ol>
+    </section>}
+
+    {has.has('jednou') && <section id="u-jednou" class="un-once" data-label={has.get('jednou')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('jednou')!.says} /></h2>
+      <slot />
+    </section>}
+  </div>
+</div>
+<div class="un-card" id="un-card" popover role="dialog" aria-label={t('unas.open_person')} data-close={t('picker.close')} data-also={t('unas.also')} data-open={t('unas.open_person')}></div>
+<script type="application/json" id="un-people" is:inline set:html={json(cards(slugs, lang))} />
+<script type="application/json" id="rel-map" is:inline set:html={VIEWER_IDS.length > 1 ? json(relationMap(slugs, lang)) : '{}'} />
+
+<script>
+  import '../../scripts/unas.ts';
+</script>
