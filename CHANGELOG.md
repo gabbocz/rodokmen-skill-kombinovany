@@ -6,6 +6,12 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se
+
+### Nové
+- `ukazka-web/postav.py` postaví veřejnou ukázku rodinného webu s vymyšlenou rodinou: bez přihlášení, s pruhem na každé stránce
+  a otevřenou vyhledávačům. Rodinných webů se to netýká.
+
 ## 1.15.0 – 28. 12. 2026
 
 ### Nové

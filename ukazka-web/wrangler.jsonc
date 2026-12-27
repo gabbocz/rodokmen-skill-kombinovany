@@ -1,0 +1,8 @@
+// Jen hotové soubory ukázky, bez přihlášení a bez schránky. Rodinný web má vlastní nastavení s bránou, sem nepatří.
+{
+  "name": "po-predcich-ukazka",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "not_found_handling": "404-page" }
+}

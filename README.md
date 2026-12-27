@@ -379,6 +379,7 @@ pramenů, dat a nástrojů a to, co jde převzít samostatně, je v [docs/co-je-
 | `skills/rodokmen/tools/` | nástroje v Pythonu: archivy přes brzdu, výřezy, zápis a kontrola dat, mapa mezer, export webu, GEDCOM, kniha |
 | `skills/rodokmen/template/web/` | rodinný web (Astro), brána, nasazení; `RUNBOOK.md` pro Clauda |
 | `skills/rodokmen/template/ukazka/` | vymyšlená rodina Novákových, na které jde všechno hned vyzkoušet |
+| `ukazka-web/` | [veřejná ukázka webu](ukazka-web/README.md): skript, který vymyšlenou rodinu připraví na web bez přihlášení |
 | `docs/` | [co je jinak](docs/co-je-jinak.md) než v původním skillu, [nastavení](docs/nastaveni.md), obrázky |
 | `tests/` | testy nástrojů, exportu, webu a knihy |
 
