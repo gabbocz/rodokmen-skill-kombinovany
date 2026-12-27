@@ -6,14 +6,15 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se
+## 1.15.0 – 28. 12. 2026
 
 ### Nové
 **Společná paměť far a knih**
 - Nástroje si pamatují, ke které faře ves v které době patřila a co je na kterém snímku knihy, pro všechny rodokmeny na
   počítači. Další rodokmen z téhož kraje tak otevře rovnou správnou knihu na správném snímku.
 - Plní se sama z toho, co projekt stejně zapisuje, a ukáže se sama před otevřením knihy. Oprava v projektu se propíše i sem
-  a vsi téhož jména rozliší okres. Osoby z rodokmenu do ní nástroj nepustí a nikam se neposílá. Leží v `~/.rodokmen_pamet`, vypnout ji jde proměnnou `RODOKMEN_PAMET=ne`.
+  a vsi téhož jména rozliší okres. Osoby z rodokmenu do ní nástroj nepustí a nikam se neposílá.
+  Leží v `~/.rodokmen_pamet`, vypnout ji jde proměnnou `RODOKMEN_PAMET=ne`.
 
 **Nové prameny**
 - **Židovské matriky a familiantské knihy** ze zayt.org bez prohlížeče (`zayt.py`): hledání podle obce a roku ve třech sbírkách,
@@ -34,7 +35,7 @@ Nápad a znalost pramenů pocházejí z původního skillu 0.13.0: ondrajanak (#
 
 **Vyzkoušeno na 14 vymyšlených rodinách**
 - Pražané, Slováci, židovská rodina, šlechta, neznámý otec, dvě manželství, rodokmen skoro bez roků, tři lidé bez obce, import
-  z GEDCOM a další. Každá projde kontrolou, exportem, webem i knihou při každém testu. Co na nich spadlo, je opravené níže.
+  z GEDCOM a další. Každá projde při každém testu kontrolou, exportem pro web i GEDCOM a knihou. Co na nich spadlo, je opravené níže.
 
 ### Opravy
 **Kdo může ještě žít** (aktualizuj projekt a web znovu nasaď)
@@ -47,8 +48,7 @@ Nápad a znalost pramenů pocházejí z původního skillu 0.13.0: ondrajanak (#
 - Web nespadne na žijícím bez jediného roku a stránka Místa má text i pro rodokmen bez obcí.
 - „Josef Novák ml.“ má příjmení Novák, „Vrba (křestní jméno nečteno)“ je příjmení a „čp. 123/II“ se čte celé.
 - Kontrola pozná Ráchel jako ženu a příčinu úmrtí najde i s krátkým „i“ („príčina“).
-- Porta fontium: `svazek` zapíše i faru, druhy a roky knihy.
-- Porta fontium: snímky, které mají v názvu souboru rok („…!1919“), šly odmítnout; `obec` upozorní na neúplně popsané knihy.
+- Porta fontium: `svazek` zapíše i faru, druhy a roky knihy, čtou se i snímky s rokem v názvu souboru („…!1919“) a `obec` upozorní na neúplně popsané knihy.
 - `zapis.py prepisy` už neuloží pole `klic`, které kontrola potom hlásila.
 
 ## 1.14.0 – 27. 12. 2026
