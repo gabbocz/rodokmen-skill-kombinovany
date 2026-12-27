@@ -118,7 +118,7 @@ a uvidíte, kdo to byl. Kde máte v matrikách označená jména, ukáže je ruk
 
 | Čím se živili | Kdo v domě žil |
 |---|---|
-| ![Vývěsní štíty řemesel, pod nimi povolání a lidé](docs/matrika/unas-prace.webp) | ![Stará mapa s domem a sedm generací, které v něm žily](docs/matrika/unas-dum.webp) |
+| ![Vývěsní štíty řemesel, pod nimi povolání a lidé](docs/matrika/unas-remesla.webp) | ![Stará mapa s domem a sedm generací, které v něm žily](docs/matrika/unas-dum.webp) |
 
 <p align="center">
   <img src="docs/matrika/mobil.webp" width="250" alt="Stránka pradědečka Jana Nováka na telefonu, nahoře kousek jeho křestního zápisu">
