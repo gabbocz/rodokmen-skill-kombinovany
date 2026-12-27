@@ -77,6 +77,11 @@ def read(path):
         node = {"tag": tag, "val": val, "_sub": []}
         parent["_sub"].append(node)
         stack.append(node)
+    for xref, fam in list(recs.items()):   # dítě zapsané jen ve FAM.CHIL (bez INDI.FAMC) by přišlo o předky
+        for c in sub(fam, "CHIL") if fam["_type"] == "FAM" else []:
+            ind = recs.get(c["val"].strip())
+            if ind and not any(n["val"].strip() == xref for n in sub(ind, "FAMC")):
+                ind["_sub"].append({"tag": "FAMC", "val": xref, "_sub": []})
     return recs
 
 
@@ -91,10 +96,15 @@ def first(node, tag, default=""):
 
 def cz_date(d):
     """'14 FEB 1890' -> '14. 2. 1890', 'ABT 1850' -> 'asi 1850'."""
-    d = re.sub(r"(?i)\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|ABT|EST|CAL|BEF|AFT|BET|AND)\b",
+    d = re.sub(r"(?i)@#D(?:JULIAN|GREGORIAN)@", "", d)
+    d = re.sub(r"(?i)\b(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|ABT|EST|CAL|BEF|AFT|BET|AND|FROM|TO|INT)\b",
                lambda m: m[0].upper(), d.strip())   # některé programy píšou „5 Jan 1960“
+    if d.startswith("INT "):
+        d = re.sub(r"\s*\(.*\)$", "", d)
+    d = re.sub(r"\s+TO\s+", " do ", d)
     pre = ""
-    for k, v in (("ABT", "asi "), ("EST", "asi "), ("CAL", "asi "), ("BEF", "před "), ("AFT", "po "), ("BET", "mezi ")):
+    for k, v in (("ABT", "asi "), ("EST", "asi "), ("CAL", "asi "), ("INT", "asi "), ("BEF", "před "), ("AFT", "po "),
+                 ("BET", "mezi "), ("FROM", "od "), ("TO ", "do ")):
         if d.startswith(k):
             pre, d = v, d[len(k):].strip()
     d = d.replace(" AND ", " a ")
@@ -121,10 +131,10 @@ def name(ind):
 def events(ind, recs):
     out = []
     for n in ind["_sub"]:
-        if n["tag"] in EVENTS:
+        if n["tag"] in EVENTS or n["tag"] == "BAPM":
             d, p = first(n, "DATE"), first(n, "PLAC")
             extra = first(n, "CAUS")
-            out.append((n["tag"], cz_date(d) if d else "", p, extra))
+            out.append(("CHR" if n["tag"] == "BAPM" else n["tag"], cz_date(d) if d else "", p, extra))
     for fam_id in [n["val"] for n in sub(ind, "FAMS")]:
         fam = recs.get(fam_id.strip())
         if not fam:
@@ -137,18 +147,29 @@ def events(ind, recs):
 
 
 def parents(ind, recs):
-    """Pokrevní rodiče: rodina bez PEDI nebo s PEDI birth má přednost před adoptivní a pěstounskou."""
-    rodiny = [(first(n, "PEDI").lower() not in ("", "birth"), i, recs[n["val"].strip()])
-              for i, n in enumerate(sub(ind, "FAMC")) if n["val"].strip() in recs]
+    """Pokrevní rodiče: rodina bez PEDI nebo s PEDI birth má přednost před adoptivní a pěstounskou. _FREL a _MREL
+    (Family Tree Maker) totéž říkají pro otce a matku zvlášť."""
+    rodiny = [(n, i, recs[n["val"].strip()]) for i, n in enumerate(sub(ind, "FAMC")) if n["val"].strip() in recs]
     if not rodiny:
         return None, None
-    nevlastni, _, fam = min(rodiny, key=lambda r: r[:2])
-    if (nevlastni or len(rodiny) > 1) and not ind.get("_hlaseno"):
+
+    def nevlastni(famc, fam, rel):
+        chil = next((c for c in sub(fam, "CHIL") if c["val"].strip() == ind["_id"]), None)
+        hodnoty = [first(famc, "PEDI"), first(famc, rel), first(chil, rel) if chil else ""]
+        return any(h.lower() not in ("", "birth", "natural") for h in hodnoty)
+
+    out, cizi = [], False
+    for role, rel in (("HUSB", "_FREL"), ("WIFE", "_MREL")):
+        nb, _, fam = min(((nevlastni(n, fam, rel), i, fam) for n, i, fam in rodiny), key=lambda r: r[:2])
+        osoba = recs.get(first(fam, role))
+        cizi = cizi or (nb and osoba is not None)
+        out.append(osoba)
+    if (cizi or len(rodiny) > 1) and not ind.get("_hlaseno"):
         ind["_hlaseno"] = True
-        print(f"POZOR: {name(ind)} ({ind['_id']}) má ve stromu " + ("jen adoptivní nebo pěstounské rodiče" if nevlastni else
-              f"{len(rodiny)} páry rodičů; beru " + " a ".join(name(p) for p in (recs.get(first(fam, "HUSB")), recs.get(first(fam, "WIFE"))) if p))
+        print(f"POZOR: {name(ind)} ({ind['_id']}) má ve stromu " + ("jen adoptivní nebo pěstounské rodiče" if cizi else
+              f"{len(rodiny)} páry rodičů; beru " + " a ".join(name(p) for p in out if p))
               + " – ověř s rodinou.", file=sys.stderr)
-    return recs.get(first(fam, "HUSB")), recs.get(first(fam, "WIFE"))
+    return tuple(out)
 
 
 def ancestors(recs, start):

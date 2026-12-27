@@ -14,6 +14,7 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import osoby_data  # noqa: E402
+from osoby_data import zije  # noqa: E402
 try:   # stejná pravidla jako mapa na webu
     from export_web import vlastni_text, zil_v
 except Exception:   # noqa: BLE001 – starší nebo místně upravený export_web.py (i s chybou při načtení): obce ze všech údajů jako dřív
@@ -24,19 +25,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 STITKY_OD = "2026-12-21"   # starší řádky deníku štítky -DOKLAD / -ORIENT mít nemusí
 MAX_VYPIS = 15
-
-
-def zije(p):
-    """Může žít: poznámka „Žijící“, nebo narození v posledních 100 letech bez úmrtí (stejně jako zije() v kniha.py)."""
-    y = p.get("y") or ""
-    if re.search(r"Žij[íú]c", (p.get("note") or "") + " " + y):
-        return True
-    rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
-    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
-    if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
-        return False
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
-    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
 
 
 def nezletily(z, let=18):
@@ -216,6 +204,7 @@ def main():
     dvoji = dvojita_cisla(open(os.path.join(DATA, "osoby.py"), encoding="utf-8-sig").read())
     if dvoji:
         err.append(f"osoba je v data/osoby.py dvakrát (druhý zápis tiše přepíše první): {', '.join(map(str, dvoji))}")
+    osoby_data.doplnit_odhady(P, SAME)
     zaz = jload("zaznamy.json", [])
     svazky, prep, hl = jload("svazky.json", {}), jload("prepisy.json", {}), jload("zvyrazneni.json", {})
     keys = [z.get("klic") for z in zaz]
@@ -253,10 +242,14 @@ def main():
         for r in p.get("r", []):
             if r not in keys:
                 err.append(f"osoba {k} ({p.get('n')}) cituje neexistující zápis '{r}'")
-        if zije(p) and "Žij" not in (p.get("note") or ""):
-            err.append(f"osoba {k} ({p.get('n')}): narozena v posledních 100 letech a bez úmrtí – žije-li, dej jí "
-                       f"note=\"Žijící – údaje jen základní.\" a fakta o ní přesuň do udaje_od_rodiny.md; "
-                       f"zemřela-li a rok není znám, doplň k roku narození „–?“ (y=\"1930–?\")")
+        if k not in SAME and zije(p) and "Žij" not in (p.get("note") or ""):
+            if osoby_data.rok_narozeni(p) or "Žij" in (p.get("y") or ""):
+                err.append(f"osoba {k} ({p.get('n')}): narozena v posledních 100 letech a bez úmrtí – žije-li, dej jí "
+                           f"note=\"Žijící – údaje jen základní.\" a fakta o ní přesuň do udaje_od_rodiny.md; "
+                           f"zemřela-li a rok není znám, doplň k roku narození „–?“ (y=\"1930–?\")")
+            else:
+                warn.append(f"osoba {k} ({p.get('n')}): bez roku narození a úmrtí, podle příbuzných může žít – žije-li, "
+                            f"doplň rok a note=\"Žijící – údaje jen základní.\"; zemřela-li, dej y=\"–?\"")
         if st == "doc" and not p.get("r"):
             warn.append(f"osoba {k} ({p.get('n')}) je 'doc' (doloženo), ale necituje žádný zápis")
         elif st == "doc" and all(druh_zaz.get(r, "?")[0] == "I" for r in p["r"]):
@@ -270,7 +263,17 @@ def main():
         for r in s.get("r", []):
             if r not in keys:
                 err.append(f"boční příbuzný '{s.get('n')}' cituje neexistující zápis '{r}'")
-        if not (s.get("t") or "").strip():
+        if osoby_data.side_zije(s, P, SAME):
+            rok = osoby_data.rok_side(s)
+            if not rok:
+                warn.append(f"boční příbuzný '{s.get('n')}': může žít a nemá rok narození, na web nejde – žije-li, "
+                            "doplň ke jménu „(* rok)“; zemřel-li, „(†)“")
+            elif rok > datetime.date.today().year - osoby_data.ZIVY_LET \
+                    and not re.search(r"(?i)\bžij", f"{s.get('n')} {s.get('t', '')}"):
+                err.append(f"boční příbuzný '{s.get('n')}': narozen v posledních 100 letech a bez úmrtí – žije-li, "
+                           "začni text (t) slovem „Žijící“ (na web jde jen jméno a rok) a ostatní přesuň do "
+                           "udaje_od_rodiny.md; zemřel-li a rok není znám, dej ke jménu „(†)“")
+        elif not (s.get("t") or "").strip():
             warn.append(f"boční příbuzný '{s.get('n')}' nemá text (t) – na webu bude jen jméno")
     zij = {z.get("id"): z for z in ns.get("ZIJICI", [])}   # žijící pro web: jen jméno, rok a vztahy; nezletilí jen jméno
     for i, z in zij.items():
@@ -352,6 +355,30 @@ def main():
             err.append(f"SAME: {a} -> {c}, ale osoba {c} neexistuje")
         elif not P[c].get("n") or P[c]["n"] in ("?",) or P[c]["n"].startswith(("otec neuveden", "matka neuvedena")):
             err.append(f"SAME: {a} -> {c}, ale osoba {c} je zástupná (bez jména) – alias musí ukazovat na skutečnou osobu")
+    if not any("vlastním předkem" in e for e in err):
+        for cesta in osoby_data.kruhy(P, SAME):
+            err.append("kruh v rodokmenu (osoba je svým vlastním předkem): "
+                       + " → ".join(f"{k} ({P.get(k, {}).get('n', '?')})" for k in cesta) + " – oprav SAME v data/osoby.py")
+    nezvykle = jload("web.json", {}).get("nezvykle_schvaleno") or {}
+    if not isinstance(nezvykle, dict):
+        err.append('web.json: nezvykle_schvaleno má být {"číslo osoby": "důvod"}, např. {"16": "matriku jsme ověřili"}')
+        nezvykle = {}
+    schvalena = set()
+    for x, duvod in nezvykle.items():
+        if x.isdigit() and str(duvod or "").strip():
+            schvalena.add(SAME.get(int(x), int(x)))
+        else:
+            err.append(f"web.json: nezvykle_schvaleno „{x}“ – klíč má být číslo osoby a hodnota důvod")
+    try:
+        nalezy = osoby_data.nesrovnalosti(P, SAME)
+    except ImportError:   # bez export_struktura.py (datum nemá kdo přečíst)
+        nalezy = []
+    for nemozne, k, _, text in nalezy:
+        if nemozne:
+            err.append(f"{text} – tohle se stát nemohlo; obvykle jsou dva jmenovci slití v jednoho, ověř v zápisech")
+        elif k not in schvalena:
+            warn.append(f"{text} – nezvyklé, ověř v zápisu (často dva jmenovci slití v jednoho); potvrzené zapiš do "
+                        f'web.json → nezvykle_schvaleno {{"{k}": "důvod"}}')
     for k in LINES:
         if k not in range(8, 16):
             err.append(f"LINES: rod {k} – rody mají čísla 8 až 15 (pradědečci a prababičky)")

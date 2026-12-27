@@ -328,6 +328,18 @@ def cloudflare_files(cfg, digest):
           + json.dumps(wrangler, ensure_ascii=False, indent=2) + "\n")
 
 
+def side_web(s, P, SAME, recs):
+    """Boční příbuzný pro web. Kdo může žít, jde jen se jménem a rokem (nezletilý jen křestním), bez roku vůbec."""
+    if not osoby_data.side_zije(s, P, SAME):
+        return dict(name=s["n"], text=s.get("t", ""), records=[r for r in s.get("r", []) if r in recs])
+    rok = osoby_data.rok_side(s)
+    jmeno = re.split(r"[(,;:*†–]|\s-\s|\d|\bžij", s["n"])[0].strip()
+    if not rok or not jmeno:
+        return None
+    nezletily = datetime.date.today().year - rok <= 18
+    return dict(name=jmeno.split()[0] if nezletily else f"{jmeno} (* {rok})", text="", records=[])
+
+
 def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
     """Žijící příbuzní (data/osoby.py ZIJICI) pro web: stránky /dnes/<slug>/, strom „Naše rodina dnes“, blok sourozenců.
     Pravidla soukromí hlídá tady, ne jen v datech: nezletilí bez příjmení a roku, dospělí jen jméno, rok a vztahy."""
@@ -605,7 +617,12 @@ def main():
         sys.exit("CHYBA: v data/web.json není odpověď na přihlašovací otázku – web by byl otevřený komukoli.\n"
                  "Nastavte prihlaseni.odpoved, nebo (jen když to opravdu chcete) prihlaseni.otevreny: true.")
     docs_cfg = jload("dokumenty.json", [])
+    osoby_data.doplnit_odhady(P, SAME)
     recs = {r["key"]: r for r in record_rows()}
+    zivi = [osoby_data.side_zije(s, P, SAME) for s in SIDE]
+    skryte = {r for s, z in zip(SIDE, zivi) if z for r in s.get("r", [])} \
+        - {r for p in P.values() for r in p.get("r", [])} - {r for s, z in zip(SIDE, zivi) if not z for r in s.get("r", [])}
+    recs = {k: v for k, v in recs.items() if k not in skryte}   # zápis jen o žijícím by ho prozradil
 
     slugs, used = {}, set()
     for k in sorted(P):
@@ -649,7 +666,7 @@ def main():
             fatherUnknown=(2 * k in P and placeholder(P[2 * k])), motherUnknown=(2 * k + 1 in P and placeholder(P[2 * k + 1])),
             child=slugs.get(k // 2) if k > 1 else None, spouse=slugs.get(k ^ 1) if k > 1 else None,
             family=None, ownFamily=None, path=path,
-            side=[dict(name=s["n"], text=s.get("t", ""), records=[r for r in s.get("r", []) if r in recs]) for s in SIDE if s["k"] == k],
+            side=[x for s in SIDE if s["k"] == k and (x := side_web(s, P, SAME, recs))],
             docs=[dict(img=d["img"], caption=d.get("popis", "")) for d in docs_cfg if k in d.get("osoby", [])],
             children=[slugs[c] for c in [k // 2] + [a // 2 for a in aliases_of.get(k, [])] if k > 1 and c in slugs],
             also=[dict(k=a, rel=relation(a), line=line_of(a), child=slugs.get(a // 2)) for a in aliases_of.get(k, [])],

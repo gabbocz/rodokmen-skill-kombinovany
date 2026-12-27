@@ -29,7 +29,8 @@ P = {
 }
 ```
 - `n` jméno (ženy rodným příjmením), `y` roky pro přehledy (`"* 1895"`, `"1890–1944"`, `"asi 1720–1785"`, `"1680 – před 1740"`,
-  `"† 1940"` když známe jen úmrtí; jen odhad narození `"* asi 1700"`; nic nevíme → `""`). Odhad („asi“) zůstane vidět i na webu.
+  `"† 1940"` když známe jen úmrtí; jen odhad narození `"* asi 1700"`; zemřel neznámo kdy `"1930–?"`, bez obou roků
+  `"–?"`; nic nevíme → `""`). Odhad („asi“) zůstane vidět i na webu.
 - `f` fakta: začínají `*` (narození), `×` (sňatek), `†` (úmrtí) nebo jsou volný text (řemeslo, bydliště).
   Názvy obcí ve faktech používá mapa (`mista.json` → `re`).
   Tvar: **`značka datum místo [čp. N], doplněk (poznámka)`** – doplněk vždy **za čárkou**: u sňatku partner
@@ -52,6 +53,7 @@ P = {
   `fam` od rodiny (i strom, který si rodina vede sama, např. GEDCOM z jejího MyHeritage), `mh` cizí strom z internetu, `unk`.
 - `LINES = {8: ("Novákové", "Kováři z Holic…"), …}` – jen čísla 8–15; název rodu = příjmení v množném čísle, v popisu jména a roky, ne „dědeček“ (čte ho i kniha pro rodiče). Vyplň hned, jak znáš pradědečka nebo prababičku – bez LINES web neukáže rody a nepřijde rada k příběhu.
 - `SIDE` – sourozenci a další příbuzní: `dict(k=<číslo předka>, n="Josef Novák (1865–1920)", t="text", r=[klíče])`.
+  Zemřelý bez známého roku má v závorce `(†)`; kdo může žít, viz `soukromi.md`.
   `SIDE` je na webu: nedoloženou rodinu nech v deníku, do `SIDE` ji dej jen se souhlasem uživatele a výslovně jako stopu.
 - `ISSUES` – dvojice `("Otázka", "Vyřešeno D. M. RRRR: … / Hypotéza: … / Otevřené: …")` → stránka „Co hledáme“ (vyřešené
   zůstanou ve sbaleném bloku, nejnovější nahoře; datum u „Vyřešeno“ ukáže, kdy).
@@ -129,7 +131,8 @@ vidět jako popisek, vyplň ho (stejně jako `t` u bočních příbuzných).
 Obrázek ulož přes `vyrez.py dokumenty/<sken>.jpg foto_svatba_1919` (vznikne `vyrezy/` i `zdroje/`).
 
 ## `web.json` – nastavení webu
-Viz `web.md`.
+Viz `web.md`. Nezvyklé, ale v zápisu ověřené hodnoty (`matriky.md`), ať je `kontrola.py` dál nehlásí:
+`"nezvykle_schvaleno": {"16": "důvod"}` (číslo z hlášení). Nemožná data takhle umlčet nejde.
 
 ## Data pro bohatší web (volitelná, web bez nich funguje)
 Všechny soubory píšeš ručně nástrojem pro úpravu souborů; odkazy na osoby v textech jako `{244}` (číslo předka → odkaz)

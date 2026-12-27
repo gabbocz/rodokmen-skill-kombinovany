@@ -17,6 +17,7 @@ for _s in (sys.stdout, sys.stderr):
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
 P = {k: v for k, v in ns.get("P", {}).items() if isinstance(k, int)}
+SAME = ns.get("SAME", {})
 DO = int(sys.argv[sys.argv.index("--do") + 1]) if "--do" in sys.argv else max((k.bit_length() for k in P), default=4)
 
 ROLE = {4: "otec otce", 5: "matka otce", 6: "otec matky", 7: "matka matky"}
@@ -28,7 +29,19 @@ def ctvrt(k):
     return k
 
 
+def kanon(k):
+    """Číslo, pod kterým je předek na místě k zapsaný: předek přes SAME platí i se svými rodiči."""
+    if k > 1:
+        k = 2 * kanon(k // 2) + k % 2
+    videno = set()
+    while k in SAME and k not in videno:
+        videno.add(k)
+        k = SAME[k]
+    return k
+
+
 def znamy(k):
+    k = kanon(k)
     return k in P and P[k].get("st") != "unk"
 
 
@@ -48,13 +61,13 @@ for g in range(3, DO + 1):
 
 print("\nHranice (známý předek, žádný rodič známý):")
 for q in ROLE:
-    radky = [k for k in sorted(P) if k >= 8 and ctvrt(k) == q and znamy(k) and not (znamy(2 * k) or znamy(2 * k + 1))]
+    radky = [k for k in sorted(P) if k >= 8 and ctvrt(k) == q and kanon(k) == k and znamy(k) and not (znamy(2 * k) or znamy(2 * k + 1))]
     print(f"\n== {nazev(q)}: {len(radky)}")
     for k in radky:
         print(f"  g{k.bit_length():<3}{k:>6}  {P[k].get('n', '')[:38]:<38} {str(P[k].get('y', ''))[:16]:<16} {P[k].get('st')}")
 
 print("\nDíry (známá osoba, chybí jen jeden rodič):")
 for k in sorted(P):
-    if k >= 4 and znamy(k) and znamy(2 * k) != znamy(2 * k + 1):
+    if k >= 4 and kanon(k) == k and znamy(k) and znamy(2 * k) != znamy(2 * k + 1):
         chybi = 2 * k if not znamy(2 * k) else 2 * k + 1
         print(f"  {nazev(ctvrt(k))[:24]:<24} chybí {chybi:>5} ({'otec' if chybi % 2 == 0 else 'matka'} osoby {k} {P[k].get('n', '')[:30]})")

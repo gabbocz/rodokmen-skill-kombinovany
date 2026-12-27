@@ -29,6 +29,7 @@ for _s in (sys.stdout, sys.stderr):
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import osoby_data, sazba  # noqa: E402
+from osoby_data import side_zije, zije  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
 KN = os.path.join(ROOT, "kniha")
@@ -361,6 +362,7 @@ def cti_md(path):
 
 def nacti(konf):
     ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
+    osoby_data.doplnit_odhady(ns["P"], ns.get("SAME", {}))
     j = lambda n, dflt: jload(os.path.join(ROOT, "data", n), dflt)
     d = dict(P=ns["P"], SIDE=ns.get("SIDE", []), LINES=ns.get("LINES", {}), SAME=ns.get("SAME", {}),
              ISSUES=ns.get("ISSUES", []), Z={z["klic"]: z for z in j("zaznamy.json", [])}, SVAZKY=j("svazky.json", {}),
@@ -401,40 +403,6 @@ def stav(p):
                                  p.get("note", "")[:400] + " " + " ".join(p.get("f", []))):
         return "plow"
     return s if s in ST_ZNAK else "unk"
-
-
-def zije(p):
-    """Žijící: poznámka „Žijící/Žijúci“, nebo bez úmrtí a narozen v posledních 100 letech (jako export_web.py)."""
-    if re.search(r"Žij[íú]c", p.get("note", "") + " " + p.get("y", "")):
-        return True
-    y = p.get("y", "")
-    if "†" in y:   # „† 1940“: známe jen úmrtí
-        return False
-    rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
-    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“: konec neznámý, může žít
-    if not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
-        return False
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
-    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
-
-
-def side_zije(x, P):
-    """Příbuzný ze SIDE, který může žít. Rozhoduje jméno („Hana (* 1952)“); z popisu jen „žije“ a „* rok“, protože ostatní
-    roky a „zemřel“ v něm bývají o rodičích či manželovi. Bez roku podle předka, u kterého je zapsaný (dítě bývá až
-    o 45 let mladší)."""
-    n, t, letos = str(x.get("n", "")), str(x.get("t", "")), datetime.date.today().year
-    if re.search(r"(?i)\bžij", n + " " + t):
-        return True
-    ys = re.findall(r"\b(1[5-9]\d\d|20\d\d)\b", n)
-    if ys:
-        return int(ys[0]) > letos - 100 and len(ys) == 1 and "†" not in n
-    ys = re.findall(r"\*\s*[\d.\s]*?(1[5-9]\d\d|20\d\d)", t)
-    if ys:
-        return int(ys[0]) > letos - 100
-    k = x.get("k", 0)
-    predek = P.get(k, {})
-    nar = rok_nar(predek) or (rok_umr(predek) or letos) - 60
-    return nar > letos - 145 if re.search(r"\d{4}", predek.get("y", "")) else gen(k) < 5
 
 
 def rok_nar(p):
@@ -1604,7 +1572,7 @@ def mini_portrety(kn, h, lin):
             vety.append(f"{kdo}.")
         minule = pv
         if not detail:
-            sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, P) and x.get("t")]
+            sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, P, kn.d["SAME"]) and x.get("t")]
             veta = (f'{x_["n"]}: {kn.L.cisti(x_["t"]).rstrip(".")}.' if (x_ := next(iter(sd), None))
                     else kn.d["BIO"].get(n) or "")   # hned za větou o předkovi a se jménem, ať nepadne na jiného
             if veta:
@@ -2085,7 +2053,7 @@ def osoba_sloupec(kn, n, rodic, kompakt=False):
         fk = f'<ul class="rl-fakty">{fk}</ul>' if fk else ""
     side = ""
     if not kompakt:
-        sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, kn.d["P"])]
+        sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, kn.d["P"], kn.d["SAME"])]
         if sd:
             side = (f'<div class="rl-side"><span class="mini">{E(t["side"])}</span> '
                     + "; ".join(inline(kn.L.cisti(kn.L.preloz(x["n"])), kn) for x in sd[:5]) + "</div>")
@@ -3088,7 +3056,7 @@ def cizi_pohled(kn):
             texty.append((f"kniha/texty/{soubor}", cti_md(os.path.join(TEXTY, soubor))[1]))
     texty += [(f"životopis {n}", tx) for n, tx in sorted(kn.d["BIO"].items()) if n in kn.mnoz]
     texty += [(f"SIDE {x['n']}", x.get("t")) for x in kn.d["SIDE"]
-              if x.get("n") and kn.kanon(x.get("k", 0)) in kn.mnoz and not side_zije(x, kn.d["P"])]
+              if x.get("n") and kn.kanon(x.get("k", 0)) in kn.mnoz and not side_zije(x, kn.d["P"], kn.d["SAME"])]
     texty += [("ISSUES", x) for x in nevime(kn)[0]]
     out = []
     for kde, t in texty:

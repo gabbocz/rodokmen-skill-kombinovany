@@ -17,6 +17,10 @@ vlídnými a očíslovanými otázkami, u otázky název fotky, kde to jde, mož
 Odpovědi se vrátí jako další blok v `udaje_od_rodiny.md`. Otázky, na které umí odpovědět sám uživatel, dej na druhý,
 krátký seznam.
 
+**Ptej se napřed otevřeně**, bez jména a data, které čekáš; teprve potom napověz a zapiš, že to byla nápověda.
+Zaznamenej, jestli to sám zažil, nebo to slyšel (od koho). „Vzpomínám si na tři“ není počet dětí a napovězené „ano“
+není nezávislý doklad.
+
 ## Vzpomínky jsou data, ne poznámky
 Vyprávění patří do `data/vzpominky.json`, ne do `note` osoby (`data.md`). Poznámka osoby je jen výzkum: vzpomínky
 v ní skončily ve sbaleném bloku „Jak to víme“ a rodina je na webu nenašla. Web je ukazuje hned pod shrnutím osoby

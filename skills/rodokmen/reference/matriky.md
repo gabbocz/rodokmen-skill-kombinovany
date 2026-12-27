@@ -285,8 +285,8 @@ Maďarština: `slovensko.md` → Slovníček.
   nad 60 let na −3/+10 (výjimečně +20); nejstarší dítě
   v roce `y` → rodič narozen `y−45` až `y−18`; první sňatek v roce `y` → `y−35` až `y−16`. Okna z víc zápisů prolni
   a výsledek piš jako „asi“ nebo „mezi … a …“, nikdy jako přesné datum.
-- **Nepravděpodobné hodnoty prověř, než je zapíšeš:** rodič mladší 15 let nebo matka starší 50 při porodu, sňatek
-  pod 15 let, dítě narozené po smrti matky, dva sourozenci stejného jména narození méně než 2 roky po sobě (starší
+- **Nepravděpodobné hodnoty prověř, než je zapíšeš:** rodič mladší 15 let, matka starší 50 nebo otec starší 75
+  při porodu, sňatek pod 15 let, věk při úmrtí nad 100 let, dítě narozené po smrti matky, dva sourozenci stejného jména narození méně než 2 roky po sobě (starší
   nejspíš zemřel, hledej pohřeb). Obvykle to znamená dva lidi slité v jednoho.
 - Nevěsta mívala 18–28, ženich 22–32; děti po 1,5–3 letech.
 - „Vdovec“ u ženicha = hledej první manželství a děti z něj.

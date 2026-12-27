@@ -45,7 +45,10 @@ Odkazy na osoby v textech (issues, hypotézy, zajímavosti) hledá PeopleFinder:
 za jménem a dvojice jméno + příjmení (i skloňované). Víc kandidátů = rozhodne rok narození v závorce za
 jménem, pak rok příběhu; jinak se odkaz nepřidá (raději žádný odkaz než špatný).
 """
-import datetime, json, os, re, unicodedata
+import datetime, json, os, re, sys, unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from osoby_data import doplnit_odhady, zije  # noqa: E402
 
 TRADES = {
     "pasekář", "pasekářka", "půlpasekář", "domkář", "domkářka", "zahradník", "podruh", "podruhyně", "čtvrtník",
@@ -440,23 +443,11 @@ def _life_event(evs, kinds, via=None):
     return None
 
 
-def zije(p):
-    """Může žít: poznámka „Žijící“, nebo narození v posledních 100 letech bez úmrtí (stejně jako zije() v kniha.py)."""
-    y = p.get("y") or ""
-    if re.search(r"Žij[íú]c", (p.get("note") or "") + " " + y):
-        return True
-    rozmezi = y.strip().startswith("*")   # „* 1950–1955“ = narození mezi roky, ne úmrtí
-    otevreny = re.search(r"\d{4}\s*[–-]\s*$", y)   # „1960–“
-    if "†" in y or not otevreny and (not rozmezi and ("–" in y or "-" in y.strip("* ")) or any(str(f).lstrip().startswith("†") for f in p.get("f", []))):
-        return False
-    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", y)
-    return bool(m) and int(m.group(1)) > datetime.date.today().year - 100
-
-
 def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
     """Doplní do site (slovník před zápisem do site.json) pole ze smlouvy výše. Nic nemaže ani nepřepisuje."""
     people, living, records = site["people"], site["living"], site["records"]
     places = Places(mista)
+    doplnit_odhady(P, SAME)
     rec_by_key = {r["key"]: r for r in records}
 
     # ---- people: names, events, birth/death, lifeEst, attested, presence

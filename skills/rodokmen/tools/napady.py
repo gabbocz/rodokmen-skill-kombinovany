@@ -11,7 +11,7 @@ nejstarší předky, řemesla v rodech, narození o Vánocích.
 Jsou to jen NÁMĚTY z dat – každý ověř v zápisu (data bývají nejistá) a teprve pak napiš do data/zajimavosti.md
 jako krátký příběh (viz reference/pribehy.md).
 """
-import datetime, os, re, sys
+import datetime, json, os, re, sys
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
@@ -64,9 +64,21 @@ def line_of(k):
     return k if k >= 8 else None
 
 
+def jload_nezvykle():
+    cesta = os.path.join(ROOT, "data", "web.json")
+    if not os.path.exists(cesta):
+        return {}
+    with open(cesta, encoding="utf-8-sig") as f:
+        x = json.load(f).get("nezvykle_schvaleno")
+    return x if isinstance(x, dict) else {}
+
+
 def main():
     P, LINES, SAME = load()
-    real = {k: p for k, p in P.items() if k not in SAME}
+    schvalene = jload_nezvykle()
+    podezrele = {x for nemozne, kdo, dotceni, _ in osoby_data.nesrovnalosti(P, SAME)
+                 if nemozne or str(kdo) not in schvalene for x in dotceni}   # chybu v datech nevydávat za zajímavost
+    real = {k: p for k, p in P.items() if k not in SAME and k not in podezrele}
     name = lambda k: f"{P[k]['n']} ({k})"
     ideas = defaultdict(list)
 
@@ -74,7 +86,7 @@ def main():
         births, marr, deaths = event(p, "*"), event(p, "×"), event(p, "†")
         b = births[0][0] if births else None
         # svatba × narození dítěte v přímé linii (dítě předka k je k // 2)
-        if k >= 2 and k % 2 == 0 and marr and (k // 2) in P:
+        if k >= 2 and k % 2 == 0 and marr and (k // 2) in P and k // 2 not in podezrele:
             cb = event(P[k // 2], "*")
             wife = P.get(k + 1, {}).get("n", "").split()
             mine = [m for m in marr if wife and wife[-1][:5] in m[1]] or (marr if len(marr) == 1 else [])

@@ -397,7 +397,9 @@ def osoby_projektu():
     ns = osoby_data.soubor(p)
     _, vzory = projekt()
     vys = []
-    for c, o in list(ns.get("P", {}).items()) + [(o.get("slug") or o.get("id") or "", o) for o in ns.get("SIDE", [])]:
+    P = ns.get("P", {})
+    strana = [(o.get("slug") or o.get("id") or "", o) for o in ns.get("SIDE", []) if not osoby_data.side_zije(o, P)]
+    for c, o in list(P.items()) + strana:
         jm = re.sub(r"\(\?\)|,.*|\b(starší|mladší|st\.|ml\.)", "", o.get("n") or "").strip()
         if len(jm.split()) < 2 or "neuveden" in jm or "Žijící" in (o.get("note") or ""):   # bez příjmení nic
             continue
