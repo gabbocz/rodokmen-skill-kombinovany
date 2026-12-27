@@ -3,6 +3,8 @@
 <p align="center"><b>Rodokmen z českých a slovenských matrik, rodinný web a tištěná kniha.</b><br>
 Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro Antigravity a Codex.</p>
 
+<h3 align="center"><a href="https://predci.lunashirley.work">Prohlédněte si živou ukázku: rodinný web Novákových</a></h3>
+
 <p align="center">
   <a href="https://github.com/lunashirley/rodokmen-matrika/releases/latest"><img src="docs/odznaky/verze.svg" alt="Nejnovější verze"></a>
   <a href="LICENSE"><img src="docs/odznaky/licence.svg" alt="Licence MIT"></a>
@@ -26,7 +28,7 @@ Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro
 </p>
 
 <p align="center">
-  <img src="docs/matrika/banner.jpg" width="880" alt="Vějíř předků na rodinném webu, stránka osoby na telefonu a otevřená tištěná kniha na kapitole rodu Novákových">
+  <a href="https://predci.lunashirley.work"><img src="docs/matrika/banner.jpg" width="880" alt="Vějíř předků na rodinném webu, stránka osoby na telefonu a otevřená tištěná kniha na kapitole rodu Novákových"></a>
 </p>
 
 Vyprávíte Claudovi, co o rodině víte. On prochází digitalizované archivy, čte kurent, latinu i maďarské zápisy ze Slovenska a ke každému předkovi
@@ -35,9 +37,9 @@ kterou vytisknete třeba babičce. Genealogii ani programování umět nemusíte
 
 Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill), [víc o původu](#původ).
 
-*Na snímcích a videích je vymyšlená rodina Novákových. Je součástí skillu, můžete si ji sami pustit.*
+*Na snímcích a videích je vymyšlená rodina Novákových. [Jejich web](https://predci.lunashirley.work) si můžete projít bez přihlášení a bez instalace.*
 
-*In English: a Claude Code skill that builds a family tree from Czech and Slovak parish registers and turns it into a private
+*In English ([live demo](https://predci.lunashirley.work/en/)): a Claude Code skill that builds a family tree from Czech and Slovak parish registers and turns it into a private
 family website and a printed family book. It speaks Czech (and Slovak in conversation) and knows the archives of both countries,
 including Hungarian-language records from before 1918. Setup for Google Antigravity
 and OpenAI Codex is included but not yet tested in either app. Builds on
@@ -379,7 +381,7 @@ pramenů, dat a nástrojů a to, co jde převzít samostatně, je v [docs/co-je-
 | `skills/rodokmen/tools/` | nástroje v Pythonu: archivy přes brzdu, výřezy, zápis a kontrola dat, mapa mezer, export webu, GEDCOM, kniha |
 | `skills/rodokmen/template/web/` | rodinný web (Astro), brána, nasazení; `RUNBOOK.md` pro Clauda |
 | `skills/rodokmen/template/ukazka/` | vymyšlená rodina Novákových, na které jde všechno hned vyzkoušet |
-| `ukazka-web/` | [veřejná ukázka webu](ukazka-web/README.md): skript, který vymyšlenou rodinu připraví na web bez přihlášení |
+| `ukazka-web/` | skript a [postup](ukazka-web/README.md), kterými vznikla [živá ukázka](https://predci.lunashirley.work) |
 | `docs/` | [co je jinak](docs/co-je-jinak.md) než v původním skillu, [nastavení](docs/nastaveni.md), obrázky |
 | `tests/` | testy nástrojů, exportu, webu a knihy |
 

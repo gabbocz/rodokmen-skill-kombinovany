@@ -1,4 +1,6 @@
 # Veřejná ukázka webu
+Běží na <https://predci.lunashirley.work>.
+
 Rodinný web vymyšlených Novákových, bez přihlášení a otevřený vyhledávačům. Na každé stránce má nahoře pruh, že jde o ukázku,
 a odkaz na tenhle repozitář. Rodinných webů se to netýká, ty zůstávají za přihlášením a mimo vyhledávače.
 

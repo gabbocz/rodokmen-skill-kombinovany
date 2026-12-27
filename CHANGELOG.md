@@ -9,8 +9,8 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 ## Připravuje se
 
 ### Nové
-- `ukazka-web/postav.py` postaví veřejnou ukázku rodinného webu s vymyšlenou rodinou: bez přihlášení, s pruhem na každé stránce
-  a otevřenou vyhledávačům. Rodinných webů se to netýká.
+- **Živá ukázka** rodinného webu na [predci.lunashirley.work](https://predci.lunashirley.work): celý web vymyšlených Novákových, bez přihlášení.
+  Staví ji `ukazka-web/postav.py`. Rodinných webů se to netýká, ty zůstávají za přihlášením a mimo vyhledávače.
 
 ## 1.15.0 – 28. 12. 2026
 
