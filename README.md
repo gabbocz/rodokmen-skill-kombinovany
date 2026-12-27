@@ -133,11 +133,9 @@ kdo to byl. Jména, která máte v matrikách označená, ukáže rukopisem tehd
 ### Na telefonu
 
 <p align="center">
-  <img src="docs/matrika/mobil.webp" width="250" alt="Stránka pradědečka Jana Nováka na telefonu, nahoře kousek jeho křestního zápisu">
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/matrika/mobil-strom.webp" width="250" alt="Strom předků na telefonu jako žebřík">
-  &nbsp;&nbsp;&nbsp;
-  <img src="docs/matrika/mobil-mapa.webp" width="250" alt="Mapa obcí na telefonu">
+  <img src="docs/matrika/mobil.webp" width="32%" alt="Stránka pradědečka Jana Nováka na telefonu, nahoře kousek jeho křestního zápisu">
+  <img src="docs/matrika/mobil-strom.webp" width="32%" alt="Strom předků na telefonu jako žebřík">
+  <img src="docs/matrika/mobil-mapa.webp" width="32%" alt="Mapa obcí na telefonu">
 </p>
 
 Odkaz od vás příbuzní nejspíš otevřou na telefonu. Zápisy, strom i mapa se proto přizpůsobí malé obrazovce a hlavní části
