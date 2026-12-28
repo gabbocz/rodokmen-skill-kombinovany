@@ -33,7 +33,8 @@ Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro
 </p>
 
 Vyprávíte Claudovi, co o rodině víte. On prochází digitalizované archivy, čte kurent, latinu i maďarské zápisy ze Slovenska a ke každému předkovi
-uloží výřez původního zápisu s přepisem a překladem. Z toho pak postaví web, kterým si rodina může procházet, a knihu,
+uloží výřez původního zápisu s přepisem a překladem. Když nevíte, kudy dál, [najde nejisté místo, na kterém stojí
+nejvíc předků](#co-hledat-dál), a zápis, který o něm rozhodne. Z toho všeho pak postaví web, kterým si rodina může procházet, a knihu,
 kterou vytisknete třeba babičce. Genealogii ani programování umět nemusíte.
 
 Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill), [víc o původu](#původ).
@@ -41,7 +42,8 @@ Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarso
 *Na snímcích a videích je vymyšlená rodina Novákových. [Jejich web](https://predci.lunashirley.work) si můžete projít bez přihlášení a bez instalace.*
 
 *In English ([live demo](https://predci.lunashirley.work/en/)): a Claude Code skill that builds a family tree from Czech and Slovak parish registers and turns it into a private
-family website and a printed family book. It speaks Czech (and Slovak in conversation) and knows the archives of both countries,
+family website and a printed family book. Ask where to look next and it finds the one uncertain link that carries the most ancestors,
+then the record that would settle it. It speaks Czech (and Slovak in conversation) and knows the archives of both countries,
 including Hungarian-language records from before 1918. Setup for Google Antigravity
 and OpenAI Codex is included but not yet tested in either app. Builds on
 [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT).*
@@ -72,16 +74,27 @@ zápis sám přečte a najde dva nezávislé znaky, že je to opravdu váš člo
 nemohlo, třeba svatbu po smrti nebo matku mladší než dítě, ohlásí kontrola dat jako chybu.
 
 ## Co hledat dál
-Jak strom roste, přibývá míst, kde se dá pokračovat. Zeptejte se Clauda, co dál, a on je seřadí podle toho, kolik předků
-na nich stojí. U Novákových by začal tady:
 
-> *Josef Šimek, narozený 1865, je zatím jen pravděpodobný a stojí na něm dalších 14 předků. Rozhodnout může křest jeho
-> syna Josefa v Chrudimi z roku 1901.*
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-dalsi.webp">
+    <source type="image/avif" srcset="docs/matrika/film-dalsi.avif">
+    <img src="docs/matrika/film-dalsi.webp" width="880" alt="Video: na otázku, kde hledat dál, se ve vějíři předků rozsvítí 40 nejistých vazeb, z nich vystoupí Josef Šimek, na kterém stojí 14 předků, a vedle se ukáže, že o něm rozhodne křest syna Josefa v Chrudimi 1901">
+  </picture>
+</p>
 
-Než otevře knihu, zkusí jmenné indexy FamilySearch a PM Genealogie. Křest hledá podle jmen rodičů, takže s ním najde
-i sourozence. Ke svatbě přidá křestní jméno partnera a vdanou ženu hledá mezi pohřby i pod příjmením muže. Co index
-najde, je jen stopa: Claude si pak otevře snímek matriky a zápis přečte sám. Indexy nejsou úplné, a když v nich předek
-chybí, hledá dál v knihách.
+Ve větším rodokmenu jsou desítky nejistých míst a v archivech tisíce stran. Zeptejte se Clauda, kde hledat dál. Spočítá, kolik
+předků na kterém místě stojí, a řekne vám, který zápis o celé větvi rozhodne. Večery tak strávíte nad knihou, na které záleží.
+
+- **Ví, co hledat.** Ke každému cíli přidá obec a léta, upozorní na jmenovce a navrhne, jak se jméno mohlo psát: Šimek třeba
+  jako Schimek. Co už jste prošli, má v deníku.
+- **Nejdřív jména, pak knihy.** Než začne listovat matrikou, prohledá jmenné indexy FamilySearch a PM Genealogie. Křest hledá
+  podle jmen rodičů, takže s ním najde i sourozence, a vdanou ženu hledá mezi pohřby i pod příjmením muže.
+- **Vyzkoušeno na skutečném rodokmenu.** Asi 24 hledání ve FamilySearch za jediný den potvrdilo tři nejisté předky a přidalo
+  dva nové. Všechno Claude nakonec přečetl přímo na snímcích matrik.
+
+Co najde index, je jen stopa, dokud si Claude zápis sám nepřečte. Indexy také nejsou úplné: někde pomůžou hodně, jinde vůbec,
+a pak přijdou na řadu knihy.
 
 ## Web pro rodinu
 

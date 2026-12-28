@@ -10,8 +10,10 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 
 ### Nové
 **Co hledat dál**
-- `dalsi.py` seřadí nejisté vazby podle toho, kolik předků na nich stojí, a místa, kde strom končí. U každého řekne, který
-  zápis rozhodne, z kterých let a kde, co už se hledalo, kdo se jmenoval stejně a jak se jméno psalo.
+- Zeptejte se, kde hledat dál, a Claude najde nejistou vazbu, na které stojí nejvíc předků, i zápis, který o ní rozhodne. Na
+  skutečném rodokmenu asi 24 hledání ve FamilySearch za jediný den potvrdilo tři nejisté předky a přidalo dva nové.
+- `dalsi.py` k tomu seřadí i místa, kde strom končí. U každého cíle řekne, z kterých let a kde zápis hledat, co už se
+  hledalo, kdo se jmenoval stejně a jak se jméno psalo.
 - Dá hotové dotazy do FamilySearch a PM Genealogie, než se otevře kniha. Křty hledá podle jmen rodičů i se sourozenci, sňatky
   podle křestního jména partnera, úmrtí jen mezi pohřby a vdané ženy i pod příjmením muže. Sám na síť nechodí a data nemění.
 - Nový návod v `portaly.md`: jak zásah z indexu FamilySearch ověřit na snímku a jak ho uložit, aby se číslo obrázku nepletlo
