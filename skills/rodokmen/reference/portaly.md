@@ -552,6 +552,10 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   (`q.fatherGivenName`, `q.motherGivenName`): bez nich křest zapadne za otce téhož příjmení, kteří jsou v indexu bez let.
   Bez jména dítěte dostaneš všechny sourozence. Příjmení je povinné, zkus i `Nov*`. Místo výsledky jen řadí a příjmení
   partnera vrátí nulu, když je psané jinak. Dotazy s rodiči skládá `dalsi.py <číslo>` (ověřeno naživo 12/2026).
+- **Sňatky** hledej s typem zápisu (`f.recordType=1`, ve formuláři Type → Marriage). Bez něj index roky nebere v úvahu a vrátí
+  křty, kde je hledaný otcem. Partnera přidej jen křestním jménem (`q.spouseGivenName`), a jen když nevíš o jiném sňatku: ostatní manželství dotaz skryje. Když sňatek v indexu není, projdi
+  děti otce bez jména matky: data křtů zúží rok sňatku a jiné jméno matky ukáže další manželství. Že jde o téhož otce, rozhodne
+  dům, řemeslo a kmotři na snímku. Oba dotazy skládá `dalsi.py <číslo>`.
 - **Od zásahu k zápisu:** otevři snímek a přečti ho celý, index se mýlí i ve dnech a nemá dům, kmotry ani prarodiče. Nesedí-li
   příjmení matky, projdi v indexu všechny děti těch rodičů: když se liší jen u jednoho, je to spíš omyl písaře než jiná matka.
   Knihu dej do `svazky.json` jako vlastní svazek `fs_<DGS>` s archivní signaturou v názvu, u zápisu `snimek` = číslo obrázku

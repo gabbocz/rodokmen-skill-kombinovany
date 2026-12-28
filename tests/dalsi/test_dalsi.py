@@ -109,6 +109,48 @@ def test_krest_se_hleda_i_podle_rodicu(d):
     assert "všechny děti" not in spust(d, "10").stdout                  # jeho rodiče data neznají
 
 
+def test_snatek_podle_partnera_a_deti_otce(d):
+    """Bez typu zápisu vrací index u sňatku křty dětí; děti otce se hledají bez jména matky, ať je vidět i jiná manželka."""
+    odkaz = lambda osoba, co: next((l for l in spust(d, osoba).stdout.splitlines() if co in l and "familysearch" in l), "")
+    snatek = odkaz("8", "marriageLikeDate")
+    assert "q.givenName=Mathias&q.surname=Dubina" in snatek and "f.recordType=1" in snatek and "q.spouseGivenName=Rosina" in snatek
+    assert "recordType" not in odkaz("8", "birthLikeDate") and "spouse" not in odkaz("8", "birthLikeDate")
+    muz, zena = odkaz("8", "děti otce"), odkaz("9", "děti otce")
+    for l in (muz, zena):                                               # z karty muže i ženy tentýž otec
+        assert "q.surname=Dubina&q.fatherGivenName=Mathias" in l and "motherGivenName" not in l and "q.givenName" not in l
+    assert "q.givenName=Rosina" in odkaz("9", "marriageLikeDate") and "q.spouseGivenName=Mathias" in odkaz("9", "marriageLikeDate")
+    assert "děti otce" not in spust(d, "4").stdout                      # sňatek dítěte 2 je zapsaný rokem
+    assert "spouseGivenName" not in odkaz("6", "marriageLikeDate")      # 7 „matka neuvedena“ jméno nemá
+
+
+def test_zijici_a_neznama_jmena_nejdou_do_dotazu(tmp_path):
+    osoby = copy.deepcopy(P)
+    osoby[4] = dict(n="Josef Dubina", y="* 1935", st="doc", f=[], note="Žijící")
+    osoby[5] = dict(n="Marie Děcká", y="1937–2015", st="doc", f=[])
+    projekt(tmp_path, osoby)
+    out = spust(tmp_path, "5").stdout
+    assert "marriageLikeDate" in out and "Joseph" not in out and "děti otce" not in out
+    osoby[4] = dict(n="Josef Dubina", y="1935–2010", st="doc", f=[])       # zemřel, děti ale můžou žít
+    projekt(tmp_path, osoby)
+    assert "děti otce" not in spust(tmp_path, "4").stdout
+    for jmeno in ("N. Malá", "? Malá", "Malíková", "neznámá", "N. N."):
+        osoby = copy.deepcopy(P)
+        osoby[9]["n"] = jmeno
+        projekt(tmp_path, osoby)
+        assert "spouseGivenName" not in spust(tmp_path, "8").stdout, jmeno
+
+
+@pytest.mark.parametrize("snatky, s_partnerem", [
+    ([], True), (["× před 1860 Lhota, Rozina Malá"], True), (["× před 1860 Lhota, Anna Horká"], False),
+    (["× před 1850 Lhota, Anna Horká", "× před 1860 Lhota, Rozina Malá"], False)])
+def test_partner_nesmi_zakryt_jiny_snatek(tmp_path, snatky, s_partnerem):
+    osoby = copy.deepcopy(P)
+    osoby[8]["f"] = snatky
+    projekt(tmp_path, osoby)
+    snatek = next(l for l in spust(tmp_path, "8").stdout.splitlines() if "marriageLikeDate" in l)
+    assert ("q.spouseGivenName=Rosina" in snatek) is s_partnerem and "f.recordType=1" in snatek
+
+
 def test_index_podle_archivu(tmp_path):
     projekt(tmp_path, archiv="Moravský zemský archiv v Brně – Sbírka matrik")
     out = spust(tmp_path, "6").stdout

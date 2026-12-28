@@ -11,7 +11,7 @@ Pořadí: 1. nejisté vazby (prob, mh) podle toho, kolik zapsaných předků na 
 vazba nedrží. 2. doložení předci, kterým chybí rodič, od nejbližší generace. Okna let jsou odhad z dat (matka 15–48 let,
 otec 16–65 let), ne doklad. Zásah v indexu je vodítko: zápis přečti na snímku, do té doby „prob“ (metodika.md).
 """
-import collections, json, os, re, shlex, sys, urllib.parse
+import collections, datetime, json, os, re, shlex, sys, urllib.parse
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402
 import sdileni  # noqa: E402
 from export_struktura import Places, _stem_given, _stem_surname, parse_name  # noqa: E402
@@ -468,12 +468,39 @@ def siroce(okno):
     return okno[0] and okno[0] - 2, okno[1] and okno[1] + 2
 
 
+def krestni_osoby(S, x):
+    """Křestní jméno do dotazu; prázdné u žijících (ven nesmí) a kde ho data neznají („N. Nováková“, „neznámá“)."""
+    if not x or osoby_data.zastupny(S.P[x]) or osoby_data.zije(S.P[x]):
+        return ""
+    prvni = ((parse_name(S.P[x].get("n", "")).get("given") or "").split() or [""])[0]
+    if len(prvni) < 2 or not prvni.isalpha() or prvni.endswith("ová") or prvni.lower().startswith("nezn"):
+        return ""
+    return krestni_uredne(prvni)
+
+
+def partner_do_dotazu(S, k):
+    """Partner jen tam, kde nemůže zakrýt sňatek s někým jiným: víc sňatků nebo sňatek bez jeho příjmení = hledat bez něj."""
+    partneri = {x for s in S.mista_ve_stromu(k) if s > 1 and (x := S.kanon(s ^ 1)) in S.P}
+    snatky = [sdileni.hnorm(f) for f in S.P[k].get("f", []) if f.startswith("×")]
+    if len(partneri) != 1 or len(snatky) > 1:
+        return None
+    x = partneri.pop()
+    znak = sdileni.hnorm(kmen(prijmeni(S.P[x].get("n"))))[:4]
+    return x if not snatky or len(znak) >= 3 and re.search(rf"\b{re.escape(znak)}", snatky[0]) else None
+
+
+def bez_zijicich(do):
+    """Horní rok narození pro dotaz na děti: mladší mohou žít."""
+    mez = datetime.date.today().year - osoby_data.ZIVY_LET
+    return min(do, mez) if do else mez
+
+
 def rodice_krestni(S, k):
     """Úřední křestní jména rodičů, pokud je data znají. V indexu vytáhnou hledaný křest před otce stejného příjmení bez let."""
     out = {}
     for i, klic in ((0, "q.fatherGivenName"), (1, "q.motherGivenName")):
         x = next((x for s in S.mista_ve_stromu(k) if (x := S.kanon(2 * s + i)) in S.P and not osoby_data.zastupny(S.P[x])), None)
-        if x and (jm := krestni_uredne(parse_name(S.P[x].get("n", "")).get("given"))):
+        if (jm := krestni_osoby(S, x)):
             out[klic] = jm
     return out
 
@@ -484,13 +511,31 @@ def odkaz_fs(S, k, druh, okno, jm, sbirka=SBIRKA_CZ, sourozenci=False):
     q = {"count": 20, "f.collectionId": sbirka, "q.givenName": "" if sourozenci else krestni_uredne(c.get("given")), "q.surname": jm}
     if druh == "N":
         q.update(rodice_krestni(S, k))
-    okno = tuple(o and o + d for o, d in zip(okno, (-20, 20))) if sourozenci else siroce(okno)
+    if druh == "O":   # bez typu index vrátí místo sňatků křty dětí a roky nebere v úvahu
+        q.update({"f.recordType": 1, "q.spouseGivenName": krestni_osoby(S, partner_do_dotazu(S, k))})
+    okno = (okno[0] and okno[0] - 20, bez_zijicich(okno[1] and okno[1] + 20)) if sourozenci else siroce(okno)
     udalost = {"N": "birthLikeDate", "O": "marriageLikeDate", "Z": "deathLikeDate"}[druh]
     if okno[0]:
         q[f"q.{udalost}.from"] = okno[0]
     if okno[1]:
         q[f"q.{udalost}.to"] = okno[1]
     return "https://www.familysearch.org/en/search/record/results?" + urllib.parse.urlencode({a: b for a, b in q.items() if b})
+
+
+def odkaz_deti_otce(S, k, okno, prepisy, sbirka):
+    """Děti muže z páru s kteroukoli ženou: první zúží rok sňatku a jiná matka ukáže další manželství."""
+    otec = S.partner(k) if k % 2 else k
+    jmeno, jm = krestni_osoby(S, otec), otec and tvar_do_indexu(S, otec, prepisy)
+    do = bez_zijicich(okno[1] and okno[1] + 25)
+    if not jmeno or not jm or (okno[0] or 0) > do:
+        return ""
+    q = {"count": 20, "f.collectionId": sbirka, "q.surname": jm, "q.fatherGivenName": jmeno,
+         "q.birthLikeDate.from": okno[0], "q.birthLikeDate.to": do}
+    return "https://www.familysearch.org/en/search/record/results?" + urllib.parse.urlencode({a: b for a, b in q.items() if b})
+
+
+def tvar_do_indexu(S, k, prepisy):
+    return ([w for w in psano(S, k, prepisy) if not w.endswith("in")] or [nemecky(muzsky(S, k))])[0]
 
 
 def odkaz_pm(S, k, druh, okno, obec):
@@ -612,13 +657,15 @@ class Projekt:
         out += ["", "Dotazy, než otevřeš knihu" + (f" ({', '.join(arch)})" if arch else "") + ":", f"  python3 -I tools/sdileni.py shody {k}"]
         ves = (obce(S, k, self.mista)[0] or [""])[0]
         for i, (kdo, druh, _) in enumerate(kr[:3], 1):
-            okno, tvary = OKNA[druh](S, kdo)[0], [w for w in psano(S, kdo, self.prepisy) if not w.endswith("in")]
+            okno = OKNA[druh](S, kdo)[0]
             out.append(f"  {i}. {DRUH[druh]} {kdo} {S.P[kdo].get('n')}")
             if "FamilySearch" in idx:
-                tvar = (tvary or [nemecky(muzsky(S, kdo))])[0]
+                tvar = tvar_do_indexu(S, kdo, self.prepisy)
                 out.append("     FamilySearch (přihlášený prohlížeč): " + odkaz_fs(S, kdo, druh, okno, tvar, sbirka))
-                if druh == "N" and len(rodice_krestni(S, kdo)) == 2:
+                if druh == "N" and len(rodice_krestni(S, kdo)) == 2 and (okno[0] or 0) - 20 <= bez_zijicich(None):
                     out.append("     všechny děti těch rodičů: " + odkaz_fs(S, kdo, druh, okno, tvar, sbirka, sourozenci=True))
+                if druh == "O" and (okno[0] is None or okno[0] != okno[1]) and (deti := odkaz_deti_otce(S, kdo, okno, self.prepisy, sbirka)):
+                    out.append("     děti otce s kteroukoli ženou (první zúží rok sňatku): " + deti)
             if "PM Genealogie" in idx:
                 out.append("     PM Genealogie: " + odkaz_pm(S, kdo, druh, okno, ves))
             if ves and all(okno) and okno[1] - okno[0] <= 40:
