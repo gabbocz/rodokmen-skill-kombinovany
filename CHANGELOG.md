@@ -6,6 +6,13 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se
+
+### Opravy
+- Řádek „Od tvé poslední návštěvy“ na úvodní stránce webu zmizí, jakmile návštěvník otevře Co přibylo. Dřív tam zůstal
+  ještě šest hodin.
+- Tentýž řádek nově počítá i to, co na web přibylo později v den, kdy tam návštěvník už byl. Dřív se o tom nedozvěděl.
+
 ## 1.16.0 – 28. 12. 2026
 
 ### Nové

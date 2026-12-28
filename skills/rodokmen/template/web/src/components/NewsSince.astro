@@ -1,45 +1,39 @@
 ---
 // "Od tvé poslední návštěvy: …" under the home introduction: what Co přibylo gained since this device last saw the
-// home page. Kept in localStorage ("ft-visit") only, nothing is sent anywhere. Corrections are not news. The inline
-// script runs before the first paint, so the line never pushes the page down.
-import { DAYS } from '../lib/novinky';
+// home page or opened Co přibylo (scripts/visit.js). Corrections are not news. The inline script runs before the
+// first paint, so the line never pushes the page down.
+import { DAYS, dayRow } from '../lib/novinky';
 import { link } from '../lib/links';
 import { useT, type Lang } from '../i18n';
+import visitJs from '../scripts/visit.js?raw';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = useT(lang);
-// Per day: [date, memories, photos and documents, animated photos, people], the order of the sentence.
-const days = DAYS.map((d) => [d.date, d.memories.length, d.photos.length, d.clips.length, d.people.length]);
 const words = (['n.memories', 'n.docs', 'n.clips', 'n.people'] as const).map((k) => t.forms(k));
-const data = JSON.stringify({ days, words, text: t('home.since') });
+const data = JSON.stringify({ days: DAYS.map(dayRow), words, text: t('home.since') });
 ---
-{days.length > 0 && (
+{DAYS.length > 0 && (
   <Fragment>
     <p class="h-since" id="h-since" data-since={data} hidden><span></span> <a class="more" href={link.news(lang)}>{t('sub.archive_news')} <span class="arrow" aria-hidden="true"></span></a></p>
+    <script is:inline set:html={visitJs} />
     <script is:inline>
       (function () {
-        var el = document.getElementById('h-since'), d = JSON.parse(el.dataset.since), latest = d.days.length ? d.days[0][0] : '';
-        // A new visit starts when the home page was last seen over six hours ago; until then, reloading it or coming
-        // back from other pages keeps counting from the same point, so the line does not vanish while being read.
-        var visit = function () {
-          var r = null, now = Date.now();
-          try { r = JSON.parse(localStorage.getItem('ft-visit')); } catch (e) {}
-          if (!r || !r.seen) return { at: now, since: latest, seen: latest };
-          return { at: now, since: now - r.at > 6 * 36e5 ? r.seen : r.since, seen: latest };
-        };
-        var since = visit().since, rules = new Intl.PluralRules(document.documentElement.lang);
-        var parts = d.words.map(function (forms, i) {
-          var n = d.days.reduce(function (sum, day) { return day[0] > since ? sum + day[i + 1] : sum; }, 0);
-          return n ? (forms[rules.select(n)] || forms.other).replace('{n}', n) : '';
-        }).filter(Boolean);
-        if (parts.length) {
+        var el = document.getElementById('h-since'), d = JSON.parse(el.dataset.since);
+        var rules = new Intl.PluralRules(document.documentElement.lang);
+        var show = function () {
+          var note = ftVisit.next(ftVisit.load(), d.days, Date.now());
+          var parts = ftVisit.gained(note.since, d.days).map(function (n, i) {
+            return n ? (d.words[i][rules.select(n)] || d.words[i].other).replace('{n}', n) : '';
+          }).filter(Boolean);
           el.firstElementChild.textContent = d.text.replace('{what}', parts.join(', '));
-          el.hidden = false;
-        }
-        // A prerendered page has not been seen yet (scripts/shown.ts): it counts only once shown.
-        var save = function () { try { localStorage.setItem('ft-visit', JSON.stringify(visit())); } catch (e) {} };
-        if (document.prerendering) document.addEventListener('prerenderingchange', save, { once: true }); else save();
+          el.hidden = !parts.length;
+          // A prerendered page has not been seen yet (scripts/shown.ts): it counts only once shown.
+          if (!document.prerendering) ftVisit.save(note);
+        };
+        show();
+        if (document.prerendering) document.addEventListener('prerenderingchange', show, { once: true });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) show(); });   // Back from Co přibylo
       })();
     </script>
   </Fragment>

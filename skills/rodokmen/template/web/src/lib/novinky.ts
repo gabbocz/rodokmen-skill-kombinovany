@@ -57,6 +57,9 @@ export function dayShort(day: string, lang: Lang): string {
   return lang === 'en' ? `${d}${NBSP}${EN_MON[m - 1]}${NBSP}${y}` : `${d}.${NBSP}${m}.${NBSP}${y}`;
 }
 
+/** A day for scripts/visit.js: [date, memories, photos and documents, animated photos, people], the sentence's order. */
+export const dayRow = (d: Day) => [d.date, d.memories.length, d.photos.length, d.clips.length, d.people.length];
+
 export const DAYS: Day[] = (() => {
   const days = new Map<string, Day>();
   const at = (date: string) => {

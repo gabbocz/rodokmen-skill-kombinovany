@@ -10,7 +10,7 @@ import SubNav from '../components/SubNav.astro';
 import '../styles/person.css';   // .mem quotes
 import '../styles/archiv.css';
 import { site } from '../lib/site';
-import { DAYS, dayCounts, dayWords } from '../lib/novinky';
+import { DAYS, dayCounts, dayRow, dayWords } from '../lib/novinky';
 import { lineVars, who, yearsOf } from '../lib/people';
 import { dateWords, yearShort } from '../lib/dates';
 import { placeName } from '../lib/places';
@@ -19,6 +19,7 @@ import { eventIn, localized } from '../lib/translations';
 import { link } from '../lib/links';
 import { printSrc } from '../lib/clips';
 import { useT, type Key, type Lang } from '../i18n';
+import visitJs from '../scripts/visit.js?raw';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -37,6 +38,12 @@ const note = (d: Day) => {
   const text = n?.[lang] ?? n?.cs;
   return text ? { text, lang: n?.[lang] ? undefined : 'cs' } : null;
 };
+// Reading this page ends the "since your last visit" line on the home page (NewsSince.astro).
+const readJs = DAYS.length ? `${visitJs}
+(function () {
+  var read = function () { ftVisit.save(ftVisit.read(${JSON.stringify([dayRow(DAYS[0])])}, Date.now())); };
+  if (document.prerendering) document.addEventListener('prerenderingchange', read, { once: true }); else read();
+})();` : '';
 const status = (st: string) => t(`news.st_${st}` as Key);
 ---
 <Base lang={lang} path="/archiv/co-pribylo/" nav="archive" title={t('sub.archive_news')}>
@@ -175,6 +182,7 @@ const status = (st: string) => t(`news.st_${st}` as Key);
   <dialog class="drawer" id="record-drawer" aria-labelledby="drawer-title"></dialog>
 </Base>
 
+{readJs && <script is:inline set:html={readJs} />}
 <script>
   import '../scripts/person.ts';
 </script>
