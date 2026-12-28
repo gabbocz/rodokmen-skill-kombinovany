@@ -513,6 +513,10 @@ def odkaz_fs(S, k, druh, okno, jm, sbirka=SBIRKA_CZ, sourozenci=False):
         q.update(rodice_krestni(S, k))
     if druh == "O":   # bez typu index vrátí místo sňatků křty dětí a roky nebere v úvahu
         q.update({"f.recordType": 1, "q.spouseGivenName": krestni_osoby(S, partner_do_dotazu(S, k))})
+    else:   # jen hlavní osoba zápisu, ne otcové a vdovci bez let; u sňatku ne, nevěsty by zmizely
+        q["q.isPrincipal"] = "true"
+    if druh == "Z":   # bez typu index vrátí samé křty
+        q["f.recordType"] = 2
     okno = (okno[0] and okno[0] - 20, bez_zijicich(okno[1] and okno[1] + 20)) if sourozenci else siroce(okno)
     udalost = {"N": "birthLikeDate", "O": "marriageLikeDate", "Z": "deathLikeDate"}[druh]
     if okno[0]:
@@ -529,7 +533,7 @@ def odkaz_deti_otce(S, k, okno, prepisy, sbirka):
     do = bez_zijicich(okno[1] and okno[1] + 25)
     if not jmeno or not jm or (okno[0] or 0) > do:
         return ""
-    q = {"count": 20, "f.collectionId": sbirka, "q.surname": jm, "q.fatherGivenName": jmeno,
+    q = {"count": 20, "f.collectionId": sbirka, "q.surname": jm, "q.fatherGivenName": jmeno, "q.isPrincipal": "true",
          "q.birthLikeDate.from": okno[0], "q.birthLikeDate.to": do}
     return "https://www.familysearch.org/en/search/record/results?" + urllib.parse.urlencode({a: b for a, b in q.items() if b})
 
@@ -538,11 +542,22 @@ def tvar_do_indexu(S, k, prepisy):
     return ([w for w in psano(S, k, prepisy) if not w.endswith("in")] or [nemecky(muzsky(S, k))])[0]
 
 
-def odkaz_pm(S, k, druh, okno, obec):
+def pod_jmenem(S, k, druh):
+    """[(popisek, čí příjmení)] do dotazu: vdaná žena je mezi pohřby nejčastěji pod příjmením muže, někdy pod rodným."""
+    muz = S.partner(k) if druh == "Z" and k % 2 else None
+    jm = S.P[muz].get("n", "") if muz else ""
+    if len(re.sub(r"\W", "", prijmeni(jm))) < 2 or "nezn" in jm.lower() or osoby_data.zastupny(S.P[muz]) or osoby_data.zije(S.P[muz]):
+        return [("", k)]
+    return [(", pod příjmením muže", muz), (", pod rodným příjmením", k)]
+
+
+def odkaz_pm(S, k, druh, okno, obec, ci=None):
+    """ci = čí příjmení hledat, když to není vlastní."""
     c = parse_name(S.P[k].get("n", ""))
     okno = siroce(okno)
-    zaklad = re.sub(r"(ová|á|ý|a)$", "", prijmeni(S.P[k].get("n")))
-    if zaklad != prijmeni(S.P[k].get("n")) and KMEN_BEZ_E.search(zaklad):   # Vaň% najde Vaňkovou i Vaňka
+    jm = prijmeni(S.P[ci or k].get("n"))
+    zaklad = re.sub(r"(ová|á|ý|a)$", "", jm)
+    if zaklad != jm and KMEN_BEZ_E.search(zaklad):   # Vaň% najde Vaňkovou i Vaňka
         zaklad = zaklad[:-1]
     pole = [("SearchString", zaklad + "%"), ("SearchString2", (c.get("given") or "").split(" ")[0]),
             ("SearchString3", obec), ("SearchString4", okno[0]), ("SearchString5", okno[1]), ("IsChecked", "true")]
@@ -661,13 +676,16 @@ class Projekt:
             out.append(f"  {i}. {DRUH[druh]} {kdo} {S.P[kdo].get('n')}")
             if "FamilySearch" in idx:
                 tvar = tvar_do_indexu(S, kdo, self.prepisy)
-                out.append("     FamilySearch (přihlášený prohlížeč): " + odkaz_fs(S, kdo, druh, okno, tvar, sbirka))
+                out += [f"     FamilySearch (přihlášený prohlížeč{popis}): " + odkaz_fs(S, kdo, druh, okno, tvar_do_indexu(S, ci, self.prepisy), sbirka)
+                        for popis, ci in pod_jmenem(S, kdo, druh)]
+                if druh == "Z" and "opav" in sdileni.norm(" ".join(arch)):
+                    out.append("     (pohřby odtud v indexu často chybí, viz portaly.md: prázdno nic neznamená, jdi do knihy)")
                 if druh == "N" and len(rodice_krestni(S, kdo)) == 2 and (okno[0] or 0) - 20 <= bez_zijicich(None):
                     out.append("     všechny děti těch rodičů: " + odkaz_fs(S, kdo, druh, okno, tvar, sbirka, sourozenci=True))
                 if druh == "O" and (okno[0] is None or okno[0] != okno[1]) and (deti := odkaz_deti_otce(S, kdo, okno, self.prepisy, sbirka)):
                     out.append("     děti otce s kteroukoli ženou (první zúží rok sňatku): " + deti)
             if "PM Genealogie" in idx:
-                out.append("     PM Genealogie: " + odkaz_pm(S, kdo, druh, okno, ves))
+                out += [f"     PM Genealogie{popis}: " + odkaz_pm(S, kdo, druh, okno, ves, ci) for popis, ci in pod_jmenem(S, kdo, druh)]
             if ves and all(okno) and okno[1] - okno[0] <= 40:
                 out.append(f"     kniha: python3 -I tools/sdileni.py najdi {shlex.quote(ves)} {sum(okno) // 2} {druh}")
         out.append("Zásah je vodítko, ne doklad; prázdný výsledek je NENALEZENO-ORIENT. Obojí zapiš do deníku.")

@@ -123,6 +123,40 @@ def test_snatek_podle_partnera_a_deti_otce(d):
     assert "spouseGivenName" not in odkaz("6", "marriageLikeDate")      # 7 „matka neuvedena“ jméno nemá
 
 
+def test_umrti_jen_mezi_pohrby_a_hlavni_osoba(d, tmp_path):
+    """Bez typu vrací index u úmrtí samé křty; „hlavní osoba“ u sňatku by skryla nevěsty."""
+    osoby = copy.deepcopy(P)
+    osoby[8]["y"] = "1800–1867"
+    projekt(tmp_path, osoby)
+    radky = [l for k in ("8", "9", "4") for l in spust(tmp_path, k).stdout.splitlines() if "familysearch" in l]
+    umrti, snatky = [l for l in radky if "deathLikeDate" in l], [l for l in radky if "marriageLikeDate" in l]
+    ostatni = [l for l in radky if "birthLikeDate" in l]
+    assert umrti and snatky and any("děti" in l for l in ostatni)
+    assert all("f.recordType=2" in l and "q.isPrincipal=true" in l for l in umrti)
+    assert all("isPrincipal" not in l and "f.recordType=1" in l for l in snatky)
+    assert all("q.isPrincipal=true" in l and "recordType" not in l for l in ostatni)
+
+
+def test_vdana_zena_je_mezi_pohrby_pod_prijmenim_muze(tmp_path):
+    umrti = lambda k: [l.strip() for l in spust(tmp_path, k).stdout.splitlines() if "deathLikeDate" in l or "/Death?" in l]
+    osoby = copy.deepcopy(P)
+    osoby[9]["y"] = "1805–1870"
+    projekt(tmp_path, osoby)
+    muz, rodne = umrti("9")
+    assert "pod příjmením muže" in muz and "q.givenName=Rosina&q.surname=Dubina" in muz
+    assert "pod rodným" in rodne and "q.surname=Maly" in rodne
+    projekt(tmp_path, osoby, archiv="Moravský zemský archiv v Brně – Sbírka matrik")
+    muz, rodne = umrti("9")
+    assert "SearchString=Dubin%25" in muz and "SearchString2=Rozina" in muz and "SearchString=Mal%25" in rodne
+    for manzel in ("otec neuveden", "?", "Matěj N.", "N. N.", "neznámý otec"):
+        osoby[8] = dict(n=manzel, y="", st="unk", f=[])
+        projekt(tmp_path, osoby)
+        assert len(umrti("9")) == 1 and "q.surname=Maly" in umrti("9")[0]
+    osoby[9]["y"], osoby[8] = "1940–2010", dict(n="Matěj Dubina", y="* 1938", st="doc", f=[], note="Žijící")
+    projekt(tmp_path, osoby)
+    assert all("Dubina" not in l for l in umrti("9"))
+
+
 def test_zijici_a_neznama_jmena_nejdou_do_dotazu(tmp_path):
     osoby = copy.deepcopy(P)
     osoby[4] = dict(n="Josef Dubina", y="* 1935", st="doc", f=[], note="Žijící")

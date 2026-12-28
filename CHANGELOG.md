@@ -15,7 +15,7 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - **Co hledat dál** (`dalsi.py`): seřadí nejisté vazby podle toho, kolik předků na nich stojí, a místa, kde strom končí. Ke každému
   cíli řekne, který zápis rozhodne a v kterých letech, co už se hledalo, kdo se jmenoval stejně, jak se jméno psalo, a dá hotové dotazy
   do jmenných indexů, než se otevře kniha. Křty hledá i podle jmen rodičů, se všemi sourozenci najednou, sňatky podle
-  křestního jména partnera a podle dětí otce s kteroukoli ženou. Bez sítě, v datech nic nemění.
+  křestního jména partnera a podle dětí otce s kteroukoli ženou, úmrtí jen mezi pohřby (vdané ženy i pod příjmením muže). U křtů a úmrtí ukáže jen hlavní osobu zápisu. Bez sítě, v datech nic nemění.
 - **Kolik místa projekt zabírá** (`misto.py`): doklady, pracovní soubory, sestavený web a limit hostingu. Řekne, co jde vytvořit znovu a které
   pracovní soubory data nejmenují. Nic nemaže.
 - **FamilySearch, od zásahu v indexu k zápisu**: návod v `portaly.md`, jak zásah ověřit na snímku a jak ho uložit, aby se číslo
