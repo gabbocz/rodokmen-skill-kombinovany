@@ -552,6 +552,10 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   (`q.fatherGivenName`, `q.motherGivenName`): bez nich křest zapadne za otce téhož příjmení, kteří jsou v indexu bez let.
   Bez jména dítěte dostaneš všechny sourozence. Příjmení je povinné, zkus i `Nov*`. Místo výsledky jen řadí a příjmení
   partnera vrátí nulu, když je psané jinak. Dotazy s rodiči skládá `dalsi.py <číslo>` (ověřeno naživo 12/2026).
+- **Od zásahu k zápisu:** otevři snímek a přečti ho celý, index se mýlí i ve dnech a nemá dům, kmotry ani prarodiče. Nesedí-li
+  příjmení matky, projdi v indexu všechny děti těch rodičů: když se liší jen u jednoho, je to spíš omyl písaře než jiná matka.
+  Knihu dej do `svazky.json` jako vlastní svazek `fs_<DGS>` s archivní signaturou v názvu, u zápisu `snimek` = číslo obrázku
+  FamilySearch a `odkaz` = adresa snímku (`/ark:/61903/3:1:…`). `precteno.py` ho pak ukáže zvlášť od čísel archivu.
 - **Katalog přeceňuje roky a plete stejnojmenné obce:** nejdřív projdi film po desítkách snímků (karty „ITEM“) a na úvodním
   listu zkontroluj okres. Knihy po ~1910 online nejsou („Snímek s omezeným přístupem“).
 - **Sčítání lidu** z území ZA Opava: `scitani.md` → FamilySearch.
