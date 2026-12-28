@@ -197,7 +197,7 @@ jen z hrobu je `prob`, u faktu uveď zdroj „(podle hrobu, cintoriny.sk)“, we
 - `tools/pohrebiska.py` (pohrebiska.sk, pohrebiskasr.sk): jiné obce, hlavně Kysuce, Žilinsko, Turiec, Pohroní a východ.
   `hrbitovy CA` vypíše, co mají z okresu, `hledat --prijmeni Kováč --okres CA` je projde. Piš s diakritikou. Hřbitov,
   který nástroj ohlásí jako prázdný, neber jako prohledaný.
-- `virtualnycintorin.sk` mívá i menší vsi, ale karty hrobů robotům zakazuje a po pár dotazech blokuje. Ať hledá uživatel.
+- `virtualnycintorin.sk` mívá i menší vsi, ale karty hrobů robotům zakazuje a po pár dotazech blokuje. Skriptem jen hledání hřbitovů (`hroby_sk.py`, `doplnky.md`), jména ať čte uživatel.
 - Košice: `gisplan.kosice.sk`.
 
 **Vojáci**

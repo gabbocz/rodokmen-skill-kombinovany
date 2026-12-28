@@ -46,6 +46,8 @@ def ma_snimek(n, text, od=0, do=None):
             continue   # odhad nebo zbytek k hledání, ne přečtený snímek
         seg = re.sub(r"\([^)]*(\)|$)", "", za)
         seg = re.split(r"[;|]|[^\W\d_]{3,}", seg)[0]
+        if re.match(r"\s*(?:\([^)]*\)\s*)?(?:ještě\s+)?(?:nepřečt|nečten|zbýv)", za[len(seg):] if za.startswith(seg) else re.sub(r"^[\d\s,–-]+", "", za), re.I):
+            continue   # „sn. 1–11 (4/1729 – 5/1730) NEPŘEČTENO“
         for a, b in re.findall(r"(\d+)(?:\s*[–-]\s*(\d+))?", seg):
             if int(a) == int(n) or (b and int(a) <= int(n) <= int(b)):
                 return True
@@ -58,7 +60,7 @@ def stejny(a, b):
 
 
 def signatura(s):
-    return (re.search(r"sign\.\s*([^,(]+)", str(s.get("svazek", ""))) or [None, ""])[1].strip()
+    return (re.search(r"sign\.:?\s*([^,(]+)", str(s.get("svazek", ""))) or [None, ""])[1].strip()
 
 
 def snimek_souboru(zbytek):
@@ -94,7 +96,8 @@ def u_svazku(moje, text, svazky):
 def rozdel_radky(moje, snimek, svazky):
     """Řádky deníku ke svazku (a snímku), nejnovější první: (jeho, ty, kde snímek stojí u jiného svazku)."""
     jeho, jinde = [], []
-    for l, c in radky_deniku():
+    for cely, c in radky_deniku():
+        l = re.sub(r"\bDál(?: [^:|]{1,20})?:[^|]*", "", cely)   # „Dál: sn. 61–82“ je plán, ne přečtený snímek
         casti = u_svazku(moje, l, svazky)
         if casti and (not snimek or any(ma_snimek(snimek, l, *cast) for cast in casti)):
             jeho.insert(0, radek(c))

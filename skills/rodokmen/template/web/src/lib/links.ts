@@ -51,6 +51,8 @@ export const link = {
   news: (lang: Lang, day?: string | null) => href(lang, '/archiv/co-pribylo/') + (day ? `#d-${day}` : ''),
   /** Co hledáme; q = one open question's anchor. */
   open: (lang: Lang, q?: string | null) => href(lang, '/archiv/hledame/') + (q ? `#${q}` : ''),
+  /** Úkoly a žádosti; id = one task's anchor. */
+  tasks: (lang: Lang, id?: string | null) => href(lang, '/archiv/ukoly/') + (id ? `#${id}` : ''),
   search: (lang: Lang) => href(lang, '/hledat/'),
   /** Doplnit, the (+) form; page = a person or village page the form starts about (?o=). */
   add: (lang: Lang, page?: string | null, record = false) => {

@@ -14,6 +14,8 @@ import { plainHtml } from '../lib/plain';
 import { familyText } from '../lib/clean';
 import { link } from '../lib/links';
 import { isResolved, resolution } from '../lib/issues';
+import { byStatus } from '../lib/ukoly';
+import TaskRow from '../components/TaskRow.astro';
 import { useT, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -62,6 +64,11 @@ const solved = site.issues.filter(isResolved).map((q) => ({ ...withPeople(q), ..
         </details>
       )}
     </section>
+
+    {byStatus.length > 0 && <section class="sec" aria-labelledby="h-off">
+      <div class="sec-h"><h2 id="h-off">{t('tasks.offline')}</h2><a class="more" href={link.tasks(lang)}>{t('sub.archive_tasks')} <span class="arrow" aria-hidden="true"></span></a></div>
+      <ul class="tk-rows">{byStatus.flatMap((g) => g.items).map((x) => <TaskRow task={x} lang={lang} people />)}</ul>
+    </section>}
 
     <section class="sec cov-sec" aria-labelledby="h-cov">
       <div class="sec-h"><h2 id="h-cov">{t('cov.title')}</h2><span class="muted">{t('cov.documented', { d: t.num(documented), n: t.num(ancestors) })}</span></div>

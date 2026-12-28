@@ -104,10 +104,11 @@ ZAKAZ["content.slovakiana.sk"] = (  # snímky sčítacích hárků: robots.txt �
     re.compile(r"(?!)"),
     "Slovakiana snímky hárků skriptům zakazuje (robots.txt). Se souhlasem uživatele čti v prohlížeči na slovakiana.sk/scitacie-harky: "
     "přiblížit a uložit snímek obrazovky (reference/slovensko.md, Sčítání a soupisy). Neobcházej to (jiná adresa, nástroj, hlavičky).")
-ZAKAZ["virtualnycintorin.sk"] = (   # robots.txt „Disallow: /zosnuli/, /hrob/, /obec/“, po pár dotazech blokuje (12/2026)
-    re.compile(r"(?!)"),
-    "virtualnycintorin.sk karty hrobů robotům zakazuje (robots.txt). Ať hledá uživatel ve svém prohlížeči; ty použij "
-    "cintoriny.py a pohrebiska.py (reference/slovensko.md, Hroby). Neobcházej to (jiný nástroj, hlavičky).")
+ZAKAZ["virtualnycintorin.sk"] = (   # robots.txt (27. 12. 2026): Disallow /zosnuli/ /hrob/ /obec/ /pdf/ /zmluvy/ …; hledání povoleno
+    re.compile(r"/(?:hladajz?|robots\.txt)?$"),
+    "virtualnycintorin.sk nepovoluje skriptům stránky lidí a hrobů (robots.txt). Skriptem jen hledání hřbitovů "
+    "(tools/hroby_sk.py virtualny); jména, data a fotografie čti v prohlížeči (reference/slovensko.md, Hroby). "
+    "Neobcházej to (jiná adresa, nástroj, hlavičky).")
 ZAKAZ["matricula-online.eu"] = (    # robots.txt: snímky (?pg=) nikomu, „User-agent: ClaudeBot / Disallow: /“ (12/2026)
     re.compile(r"(?!)"),
     "Matricula zakazuje nástrojům snímky a Claudovi celý web (robots.txt) – skripty ani Claude in Chrome nepoužívej. "

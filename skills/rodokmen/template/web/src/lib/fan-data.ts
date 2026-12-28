@@ -42,9 +42,10 @@ export function fanData(lang: Lang): FanData {
   // The root siblings' names and birth years, from the export's sibling list.
   const three = ROOTS.map((slug) => who(slug)!);
   const firstName = (g: string) => g.split(' ')[0];
-  const born = ROOTS.map((slug) => {
+  const born = ROOTS.map((slug, i) => {
     const w = who(slug)!;
-    return w.person?.birth?.date.y ?? w.liv?.years.match(/\d{4}/)?.[0] ?? '?';
+    // Ours: a minor has no year of their own; web.json "sourozenci.roky" gives it for the hub only.
+    return w.person?.birth?.date.y ?? w.liv?.years.match(/\d{4}/)?.[0] ?? site.siblings?.[i]?.years.match(/\d{4}/)?.[0] ?? '?';
   });
   const anc = knownAncestors();
 

@@ -1,0 +1,47 @@
+# Doplňky zkombinované verze
+
+Co je tu navíc proti verzi Po předcích 1.15.0. Síť i tady jen přes brzdu, nástroje ji mají samy.
+
+## Hroby a padlí
+- `hroby_sk.py` – slovenské hřbitovy virtualnycintorin.sk, cemetery.sk a pohrebiska.sk (doplňuje `cintoriny.py` a `pohrebiska.py`).
+  U virtualnycintorin.sk vypíše jen počty a odkaz: jména a data portál nástrojům zakazuje, čtou se v prohlížeči.
+- `hroby.py` – hřbitovní pasporty českých obcí na GisOnline.cz. `najdi "Obec"`, `stahni <číslo>`, `hledej <příjmení>`.
+- `valecne_hroby.py` – pomníky padlých v obci a padlí z 1. světové války podle příjmení (evidencevh.mo.gov.cz).
+- Databáze vojáků VÚA jde otevřít i adresou `www.vuapraha.cz/vojensky-historicky-archiv/databaze-vha/?sn=<příjmení>&pl=<místo>&dtb=fallen-first`
+  (dál `fallen-second`, `abroad-second`, `legio`), jen v prohlížeči.
+- Shoda jména u hrobu nebo vojáka je stopa. Ověř ji matrikou, rokem narození nebo u rodiny.
+
+## Archivy a čtení
+- `narp.py "<slovo>"` – fondy obce ve všech českých archivech (Národní archivní portál): podklad pro `archivni_dotazy.md`.
+- `zesil_snimek.py <snímek> [x0,y0,x1,y1]` – vybledlé písmo. Čti ze srovnání s originálem, zesílení zvýrazní i skvrny.
+- `fronta.py` – předci bez rodičů, seřazení od nejlevnějšího dalšího kroku.
+- `porovnej_mh.py <export.ged>` – porovná strom z MyHeritage s naším: konflikty, nové osoby, nesmysly. Bez sítě. Německé názvy obcí
+  si doplň do `data/aliasy_obci.json` (`{"trautenau": "trutnov"}`).
+
+## Pravidla proti chybám ve čtení
+- **Rozpor nejdřív znovu přečti, pak vysvětluj.** Než napíšeš „písař se spletl“, přečti znovu oba zápisy; do té doby `prob`.
+- **Klíčový údaj čti podruhé naslepo:** pomocník dostane jen výřez a „přepiš celý zápis“, ne očekávané jméno, rok ani dům.
+- **Mezera zůstává mezerou:** „[…]“ a „(?)“ přenes i do překladu, deníku a příběhu. Závěr na nich postavený je nejvýš `prob`.
+- **Po opravě** vyhledej starou hodnotu ve všech souborech `data/`.
+- Pole `y` nepiš s rozmezím narození („asi 1779–1782“): web druhý rok ukáže jako úmrtí. Piš „asi 1780“ a rozmezí dej do faktů.
+
+## Web: úkoly a žádosti
+Stránka `/archiv/ukoly/` a oddíl u osob ukazují, co se musí vyžádat mimo internet. Zdrojem je `data/archivni_dotazy.md`, každá věc
+je oddíl s řádkem pod nadpisem:
+
+```
+## Oddací list Novákových
+<!-- ukol: osoby=4,5; stav=koncept; kdo=Petr; komu=matriční úřad Holice -->
+```
+
+- `stav` = `napad`, `zadano`, `koncept`, `odeslano`, `vyrizeno` (povinný). Nepovinné: `osoby`, `nazev`, `kdo`, `komu`, `odeslano`, `pripomenout`.
+- Odrážky `- [ ]` a `- [x]` jsou kroky, text v bloku mezi třemi zpětnými apostrofy je znění žádosti. Oddíl bez řádku se ukáže jako nápad.
+- `web.json` → `"ukoly_kdo": {"petr": 2}` přiřadí jméno z `kdo` k osobě, na její stránce pak úkol uvidí.
+- Jde to na web: adresy, telefony ani e-maily sem nepiš.
+
+## Web: drobnosti
+- `web.json` → `sourozenci.roky` (`{"eva": 2018}`) dá rok do středu vějíře dítěti, které ho jinde na webu nemá.
+- Před každým sestavením `scripts/uklid_dist.mjs` smaže ze `dist/` kopie „en 2“, které tam přidává iCloud.
+
+## Po aktualizaci projektu
+`python3 -I tools/overit_upravy.py` porovná `tools/` a `web/` s posledním uložením: konflikty, zmizelé funkce a ztracené vlastní úpravy.

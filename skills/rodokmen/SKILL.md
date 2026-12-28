@@ -357,6 +357,7 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | `pole_zapisu.py` | klikací slova zápisu na webu: mřížka k odečtení míst, kontrola a uložení (`web.md`) |
 | `obnova.py` | obnova staré fotky bez generativní AI: narovnání, prach, škrábance, struktura papíru, tón, srovnání před/po (`rodina.md`) |
 | `naslepo.py` | zápisy bez jmen souborů pro nezávislou kontrolu (`kontroly.md`) |
+| `hroby_sk.py`, `hroby.py`, `valecne_hroby.py`, `narp.py`, `zesil_snimek.py`, `fronta.py`, `porovnej_mh.py`, `overit_upravy.py` | další hroby a padlí, fondy archivů, vybledlé písmo, co hledat dál, porovnání s MyHeritage, kontrola po aktualizaci (`doplnky.md`) |
 | `zapis.py` | zápis do `data/*.json` a odkazů `r` v `osoby.py` beze změny formátu |
 | `mista.py` | místa pro mapu (OpenStreetMap) |
 | `napady.py` | náměty na zajímavosti z dat |

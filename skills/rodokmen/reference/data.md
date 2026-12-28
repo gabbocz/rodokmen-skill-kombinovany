@@ -185,7 +185,7 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
 - `pribeh.md` – „Příběh <hlavního rodu>“: frontmatter `title`, `lead` + kapitoly `##`; když soubor neexistuje,
   položka menu se skryje. Jak psát: `pribehy.md`.
 - Poznámky pro Clauda v markdownu piš jako `<!-- … -->` – na web nejdou.
-- `archivni_dotazy.md`, `udaje_od_rodiny.md` – volný text.
+- `archivni_dotazy.md` – úkoly a žádosti, jdou i na web (`doplnky.md` → Web: úkoly a žádosti). `udaje_od_rodiny.md` – volný text.
 
 ## Odkazy na osoby (slug)
 Slug = jméno bez diakritiky + rok, např. `jan-novak-1890`; při kolizi přidá číslo osoby. Přesné slugy po `npm run data`

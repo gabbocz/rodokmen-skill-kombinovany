@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Repozitář, ze kterého se tento fork instaluje (upstream: sarsonj/rodokmen-skill).
-REPO = "lunashirley/rodokmen-matrika"
+REPO = "gabbocz/rodokmen-skill-kombinovany"
 URL = os.environ.get("RODOKMEN_VERZE_URL", f"https://api.github.com/repos/{REPO}/releases/latest")
 CACHE = os.path.join(os.environ.get("RODOKMEN_CACHE") or os.environ.get("LOCALAPPDATA")
                      or os.path.join(os.path.expanduser("~"), ".cache"), "rodokmen_verze.json")
@@ -82,7 +82,7 @@ def nainstalovany(projekt_dir):
     projekt = os.path.realpath(projekt_dir) if projekt_dir else None
     try:
         with open(os.path.join(cfg, "plugins", "installed_plugins.json"), encoding="utf-8") as f:
-            zaznamy = json.load(f).get("plugins", {}).get("rodokmen@rodokmen-matrika", [])
+            zaznamy = json.load(f).get("plugins", {}).get("rodokmen@rodokmen-kombinovany", [])
     except (OSError, ValueError, AttributeError):
         zaznamy = []
     poradi = []
@@ -151,8 +151,8 @@ def main():
     s, p, g = cislo(skill), cislo(projekt), cislo(gh)
     if g and s and g > s:
         if os.sep + "plugins" + os.sep in SKILL:   # nainstalovaný jako plugin (…/.claude/plugins/…)
-            jak = ("jako plugin: `claude plugin marketplace update rodokmen-matrika` a `claude plugin update\n"
-                   "  rodokmen@rodokmen-matrika`, pak restart Claude Code (natrvalo: v /plugin zapnout automatické aktualizace;\n"
+            jak = ("jako plugin: `claude plugin marketplace update rodokmen-kombinovany` a `claude plugin update\n"
+                   "  rodokmen@rodokmen-kombinovany`, pak restart Claude Code (natrvalo: v /plugin zapnout automatické aktualizace;\n"
                    "  když příkaz `claude` nejde spustit, stejné příkazy jdou v Claude Code přes /plugin)")
         else:                                       # nakopírovaný ručně (~/.claude/skills/rodokmen …)
             jak = (f"ručně nakopírovaný skill ({SKILL}): stáhnout novou verzi z https://github.com/{REPO}\n"

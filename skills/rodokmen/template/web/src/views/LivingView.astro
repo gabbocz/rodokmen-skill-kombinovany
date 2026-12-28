@@ -14,6 +14,8 @@ import PhotoPrints from '../components/person/PhotoPrints.astro';
 import LivedThrough from '../components/person/LivedThrough.astro';
 import LifeList from '../components/person/LifeList.astro';
 import PathNav from '../components/person/PathNav.astro';
+import TaskCard from '../components/TaskCard.astro';
+import { tasksFor } from '../lib/ukoly';
 import Memories from '../components/person/Memories.astro';
 import '../styles/person.css';
 import { site } from '../lib/site';
@@ -36,6 +38,7 @@ const groups: { title: string; slugs: string[]; dir?: 'past' | 'present' }[] = [
 const toldAbout = [...new Set((site.memories ?? []).filter((m) => m.teller.slug === slug).flatMap((m) => m.people))]
   .filter((s) => s !== slug && who(s));
 const relJson = personRelJson(slug, groups.flatMap((g) => g.slugs), lang);
+const tasks = tasksFor(slug);
 const late = !!w.liv?.died;          // a late partner: the ancestor's life sections where the data has them
 const life = late ? lifeOf(slug) : null;
 ---
@@ -78,6 +81,13 @@ const life = late ? lifeOf(slug) : null;
             </div>
           ))}
         </div>
+      </section>
+    )}
+
+    {tasks.length > 0 && (
+      <section class="sec" id="ukoly">
+        <div class="sec-h"><h2>{t(tasks.every((x) => x.owners.includes(slug)) ? 'tasks.owned' : 'tasks.title')}</h2><a class="more" href={link.tasks(lang)}>{t('tasks.all')} <span class="arrow" aria-hidden="true"></span></a></div>
+        {tasks.map((x) => <TaskCard task={x} lang={lang} except={slug} />)}
       </section>
     )}
 

@@ -1,0 +1,48 @@
+---
+// One task or request: state, title, who handles it, to whom and when, the notes, and the full text in a fold.
+import { lineVars, who } from '../lib/people';
+import { link } from '../lib/links';
+import { plainHtml } from '../lib/plain';
+import { familyText } from '../lib/clean';
+import { noteHtml, type Task } from '../lib/ukoly';
+import { useT, type Key, type Lang } from '../i18n';
+import '../styles/ukoly.css';
+
+interface Props { task: Task; lang: Lang; except?: string; anchor?: boolean }
+const { task, lang, except, anchor } = Astro.props;
+const t = useT(lang);
+const cz = lang === 'cs' ? undefined : 'cs';
+const ppl = task.people.filter((s) => s !== except).map((s) => who(s)).filter((w) => !!w);
+const facts = ([['who', task.who], ['to', task.to], ['sent', task.sent], ['remind', task.remind]] as const).filter(([, v]) => v);
+---
+<article class="tk" id={anchor ? task.id : undefined}>
+  <p class="tk-top"><span class:list={['tk-st', `s-${task.status}`]}>{t(`tasks.st_${task.status}` as Key)}</span></p>
+  <h3 lang={cz} set:html={plainHtml(task.title, lang)} />
+  {ppl.length > 0 && <div class="chips" data-pagefind-ignore>{ppl.map((w) => <a class="chip-p" href={link.person(lang, w.slug)} style={lineVars(w.line)}><span class="line-dot" aria-hidden="true"></span>{w.name}</a>)}</div>}
+  {facts.length > 0 && <dl class="tk-facts">{facts.map(([k, v]) => <div><dt>{t(`tasks.${k}` as Key)}</dt><dd lang={cz} set:html={plainHtml(v, lang)} /></div>)}</dl>}
+  {task.notes.length > 0 && <ul class="tk-notes" lang={cz}>{task.notes.map((n) => <li class:list={[`k-${n.kind}`, n.done && 'done']} set:html={noteHtml(familyText(n.text), lang)} />)}</ul>}
+  {task.letters.map((x) => (
+    <details class="fold tk-letter">
+      <summary><span>{t('tasks.letter')}</span></summary>
+      <div class="fold-in">
+        <pre>{x}</pre>
+        <button type="button" class="tk-copy" data-done={t('tasks.copied')}>{t('tasks.copy')}</button>
+      </div>
+    </details>
+  ))}
+</article>
+
+<script>
+  document.addEventListener('click', async (e) => {
+    const b = (e.target as Element | null)?.closest<HTMLButtonElement>('.tk-copy');
+    if (!b) return;
+    const pre = b.parentElement?.querySelector('pre');
+    if (!pre) return;
+    try {
+      await navigator.clipboard.writeText(pre.textContent ?? '');
+      const was = b.textContent;
+      b.textContent = b.dataset.done ?? was;
+      setTimeout(() => { b.textContent = was; }, 2000);
+    } catch { getSelection()?.selectAllChildren(pre); }   // no clipboard access: select the text for a manual copy
+  });
+</script>

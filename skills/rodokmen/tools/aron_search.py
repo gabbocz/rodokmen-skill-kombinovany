@@ -6,7 +6,7 @@ Použití: aron_search.py "<text v popisu, např. obec>" [filtr názvu fondu] [m
 Vypíše: apu_id | signatura, druh a roky | popis (obce, které svazek pokrývá).
 Vypisuje i svazky bez snímků (hlavně 20. století) – jestli je svazek online, ukáže `aron_img.py <apu_id> info` (scans: 0 = není)."""
 import json, re, sys, time, urllib.request
-if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):   # nápověda místo pádu
+if __name__ == "__main__" and (len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help")):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import slusne  # noqa: E402 – brzda proti zablokování archivem (společný limit dotazů, tools/slusne.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -15,8 +15,8 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 
 API = "https://aron.vychodoceskearchivy.cz/api/aron"
 
-def post(path, body, tries=3):
-    req = urllib.request.Request(API + path, data=json.dumps(body).encode(),
+def post(path, body, tries=3, api=API):
+    req = urllib.request.Request(api + path, data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     for attempt in range(tries):   # ARON občas neodpoví (timeout) – zkusit znovu s pauzou
         try:
@@ -26,6 +26,18 @@ def post(path, body, tries=3):
             if attempt == tries - 1:
                 raise
             time.sleep(5 * (attempt + 1))
+
+def detail(apu_id, tries=3, api=API):
+    """Detail jednoho záznamu (apu) ARONu; api= jiný ARON, např. Národní archivní portál (narp.py)."""
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(f"{api}/apu/{apu_id}", timeout=90) as r:
+                return json.load(r)
+        except OSError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(5 * (attempt + 1))
+
 
 def search(desc, name="Sbírka matrik Východočeského kraje", maxn=500):
     out, offset = [], 0

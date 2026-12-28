@@ -11,6 +11,8 @@ import FamilyBlock from '../components/person/FamilyBlock.astro';
 import PhotoPrints from '../components/person/PhotoPrints.astro';
 import RecordTemplate from '../components/person/RecordTemplate.astro';
 import PathNav from '../components/person/PathNav.astro';
+import TaskCard from '../components/TaskCard.astro';
+import { tasksOf } from '../lib/ukoly';
 import MentionItem from '../components/person/MentionItem.astro';
 import '../styles/person.css';
 import { DOPLNIT, site, type RecordEntry } from '../lib/site';
@@ -44,6 +46,7 @@ const grand = [father?.father, father?.mother, mother?.father, mother?.mother].m
 /* ---------- other sections */
 const mentions = mentionsOf(slug, lang);
 const issues = site.issues.filter((i) => i.people?.includes(slug) && !isResolved(i));
+const tasks = tasksOf(slug);
 const howKey = (`person.how_${p.st}`) as Key;
 // Kam dál: the story of the person's own line (a grandparent has no line of their own: the father's, else the
 // mother's), else the first story that mentions them; the place is the birth place, else the first place in the life
@@ -129,6 +132,13 @@ const templates = templateRecords(p);
         {issues.map((q) => (
           <article class="open-q" id={`q-${q.id}`}><h3 lang={dataLang} set:html={plainHtml(familyText(q.title), lang)} /><p lang={dataLang} set:html={plainHtml(familyText(q.text), lang)} /><a class="more" href={link.open(lang, q.id)}>{t('person.open_more')} <span class="arrow" aria-hidden="true"></span></a></article>
         ))}
+      </section>
+    )}
+
+    {tasks.length > 0 && (
+      <section class="sec" id="ukoly">
+        <div class="sec-h"><h2>{t('tasks.title')}</h2><a class="more" href={link.tasks(lang)}>{t('tasks.all')} <span class="arrow" aria-hidden="true"></span></a></div>
+        {tasks.map((x) => <TaskCard task={x} lang={lang} except={slug} />)}
       </section>
     )}
 

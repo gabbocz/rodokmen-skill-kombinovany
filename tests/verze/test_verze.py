@@ -40,7 +40,7 @@ ENV = dict(os.environ, RODOKMEN_VERZE_URL=f"http://127.0.0.1:{srv.server_address
 
 
 def falesny_skill(verze, plugin=False):
-    s = os.path.join(tmp, "plugins", "cache", "rodokmen-matrika", "rodokmen", verze, "skills", "rodokmen") if plugin \
+    s = os.path.join(tmp, "plugins", "cache", "rodokmen-kombinovany", "rodokmen", verze, "skills", "rodokmen") if plugin \
         else os.path.join(tmp, "skills", f"rodokmen_{verze}")
     os.makedirs(os.path.join(s, "tools"), exist_ok=True)
     shutil.copy(os.path.join(SKILL, "tools", "verze.py"), os.path.join(s, "tools", "verze.py"))
@@ -143,20 +143,20 @@ try:
     out = z_projektu()
     check("kopie v projektu, skill nenalezen: nehlásí AKTUALNI", "AKTUALNI" not in out and "SKILL_NEZJISTEN" in out, out)
     def plugin(verze, scope, projekt_path=None):
-        ip = os.path.join(cfg, "plugins", "cache", "rodokmen-matrika", "rodokmen", verze)
+        ip = os.path.join(cfg, "plugins", "cache", "rodokmen-kombinovany", "rodokmen", verze)
         os.makedirs(os.path.join(ip, "skills", "rodokmen"), exist_ok=True)
         open(os.path.join(ip, "skills", "rodokmen", "VERZE"), "w").write(verze + "\n")
         z = {"scope": scope, "installPath": ip, "version": verze}
         if projekt_path:
             z["projectPath"] = projekt_path
         return z
-    reg = {"version": 2, "plugins": {"rodokmen@rodokmen-matrika": [plugin("0.5.0", "local", "/jiny/projekt"),
+    reg = {"version": 2, "plugins": {"rodokmen@rodokmen-kombinovany": [plugin("0.5.0", "local", "/jiny/projekt"),
                                                                 plugin("0.8.2", "user")]}}
     json.dump(reg, open(os.path.join(cfg, "plugins", "installed_plugins.json"), "w"))
     out = z_projektu()
     check("kopie v projektu: najde plugin (rozsah user, ne cizí projekt) → 0.8.2 < GitHub",
           "0.8.2" in out and "NOVA_VERZE_SKILLU" in out and "claude plugin" in out, out)
-    reg["plugins"]["rodokmen@rodokmen-matrika"].append(plugin("0.9.0", "project", pr))
+    reg["plugins"]["rodokmen@rodokmen-kombinovany"].append(plugin("0.9.0", "project", pr))
     json.dump(reg, open(os.path.join(cfg, "plugins", "installed_plugins.json"), "w"))
     out = z_projektu()
     check("kopie v projektu: plugin pro tento projekt má přednost", "Skill (nainstalovaný): 0.9.0" in out and "AKTUALNI" in out, out)

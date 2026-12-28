@@ -12,6 +12,7 @@ import { lineVars } from '../lib/people';
 import { printSrc } from '../lib/clips';
 import { site } from '../lib/site';
 import { isResolved } from '../lib/issues';
+import { TASKS } from '../lib/ukoly';
 import { useT, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -22,6 +23,7 @@ const last = DAYS[0];
 const doors = [
   { href: link.news(lang), k: t('sub.archive_news'), n: last ? t('archive.last', { date: dayShort(last.date, lang) }) : '' },
   { href: link.open(lang), k: t('sub.archive_open'), n: t.n('n.questions', site.issues.filter((q) => !isResolved(q)).length) },
+  { href: link.tasks(lang), k: t('sub.archive_tasks'), n: t.n('n.tasks', TASKS.filter((x) => x.status !== 'vyrizeno').length) },
   { href: link.records(lang), k: t('sub.archive_records'), n: t.n('n.records', REC_ROWS.length) },
   { href: link.photos(lang), k: t('sub.archive_photos'), n: t.n('n.docs', PHOTOS.length) },
 ];

@@ -6,6 +6,11 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se – zkombinovaná verze (28. 12. 2026)
+- Základ Po předcích 1.15.0, k tomu nástroje z verzí borisbosiak, vzoha a micl79 a vlastní doplňky (`reference/doplnky.md`).
+- Web: stránka Úkoly a žádosti, rok dítěte ve středu vějíře, úklid kopií z iCloudu před sestavením.
+- `precteno.py` nebere „nepřečteno“ a plán za „Dál:“ jako přečtený snímek.
+
 ## Připravuje se
 
 ### Nové

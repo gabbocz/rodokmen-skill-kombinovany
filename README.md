@@ -1,3 +1,23 @@
+# Rodokmen – zkombinovaný skill
+
+Skill pro Claude Code, který spojuje několik verzí skillu Rodokmen do jedné. Základem je **Po předcích 1.15.0** od Luny Shirley.
+
+| Odkud | Co je tu od nich |
+|---|---|
+| [lunashirley/rodokmen-matrika](https://github.com/lunashirley/rodokmen-matrika) | celý základ: návody, web, kniha, brzda, většina nástrojů |
+| [sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) | původní skill, ze kterého všechny ostatní vycházejí |
+| [borisbosiak/rodokmen-skill](https://github.com/borisbosiak/rodokmen-skill) | slovenské hroby `hroby_sk.py` |
+| [vzoha/dejiny-domu-skill](https://github.com/vzoha/dejiny-domu-skill) | `hroby.py`, `valecne_hroby.py`, `narp.py`, `nazvy.py`, `zesil_snimek.py`, pravidla proti chybám ve čtení |
+| [micl79/rodokmen-skill](https://github.com/micl79/rodokmen-skill) | fronta hledání `fronta.py` |
+| vlastní | stránka Úkoly a žádosti, `porovnej_mh.py`, `overit_upravy.py`, drobné opravy webu a nástrojů |
+
+Co je navíc a jak se to používá: [reference/doplnky.md](skills/rodokmen/reference/doplnky.md). Autoři a licence: [NOTICE](NOTICE), [LICENSE](LICENSE) (MIT).
+Repozitář neobsahuje údaje žádné skutečné rodiny, ukázky jsou vymyšlené.
+
+Následuje README verze Po předcích. Živá ukázka, film a issues v něm patří jí.
+
+---
+
 <h1 align="center">Po předcích</h1>
 
 <p align="center"><b>Rodokmen z českých a slovenských matrik, rodinný web a tištěná kniha.</b><br>
@@ -214,8 +234,8 @@ Mluvte na něj klidně slovensky. Slovensky umí i web pro rodinu a tištěná k
 
 1. Nainstalujte skill v Claude Code a restartujte ho:
    ```
-   /plugin marketplace add lunashirley/rodokmen-matrika
-   /plugin install rodokmen@rodokmen-matrika
+   /plugin marketplace add gabbocz/rodokmen-skill-kombinovany
+   /plugin install rodokmen@rodokmen-kombinovany
    ```
 2. Napište „chci začít rodokmen“, nebo `/rodokmen`.
 3. Řekněte si nejdřív o ukázku. Claude založí rodinu Novákových a pustí její web, takže za pár minut uvidíte, kam to
@@ -230,8 +250,8 @@ pak ověřuje v matrikách. Hotový rodokmen umí do GEDCOM zase uložit.
 **Ručně:** stáhněte repozitář (**Code → Download ZIP**) a složku `skills/rodokmen` zkopírujte do `~/.claude/skills/`
 (Windows `C:\Users\<jméno>\.claude\skills\`). Máte-li nainstalovaný i původní skill, jeden z nich vypněte.
 
-**Aktualizace:** u pluginu `claude plugin marketplace update rodokmen-matrika` a
-`claude plugin update rodokmen@rodokmen-matrika`, ručně stáhněte novou verzi a složku nahraďte. Pak Claude Code
+**Aktualizace:** u pluginu `claude plugin marketplace update rodokmen-kombinovany` a
+`claude plugin update rodokmen@rodokmen-kombinovany`, ručně stáhněte novou verzi a složku nahraďte. Pak Claude Code
 restartujte. Claude na začátku práce sám řekne, když vyjde nová verze, a rozpracovaný projekt nabídne aktualizovat;
 data i vlastní úpravy zůstanou.
 

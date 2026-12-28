@@ -1,0 +1,20 @@
+---
+// One line of a task list: state, title (to its card on Úkoly a žádosti) and, if asked, the people it is about.
+import { who } from '../lib/people';
+import { link } from '../lib/links';
+import { plainHtml } from '../lib/plain';
+import type { Task } from '../lib/ukoly';
+import { useT, type Key, type Lang } from '../i18n';
+import '../styles/ukoly.css';
+
+interface Props { task: Task; lang: Lang; people?: boolean }
+const { task, lang, people } = Astro.props;
+const t = useT(lang);
+---
+<li class="tk-row">
+  <span class:list={['tk-st', `s-${task.status}`]}>{t(`tasks.st_${task.status}` as Key)}</span>
+  <span class="tk-row-t">
+    <a href={link.tasks(lang, task.id)} lang={lang === 'cs' ? undefined : 'cs'} set:html={plainHtml(task.title, lang)} />
+    {people && task.people.length > 0 && <span class="muted">{task.people.map((s) => who(s)?.name).filter(Boolean).join(', ')}</span>}
+  </span>
+</li>

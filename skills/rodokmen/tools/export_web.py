@@ -453,7 +453,9 @@ def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
     for x in sib_cfg.get("osoby", []):
         r = ref(x)
         e = people[r["s"]] if r["k"] == "a" else out[r["s"]]
-        sib_cards.append(dict(ref=r, name=e["name"], years=e["years"], sex=e["sex"]))
+        # „roky“ ve web.json doplní rok do středu vějíře u nezletilého, který ho jinde nemá
+        rok = (sib_cfg.get("roky") or {}).get(str(x))
+        sib_cards.append(dict(ref=r, name=e["name"], years=e["years"] or (f"* {rok}" if rok else ""), sex=e["sex"]))
     return out, branches, sib_cards
 
 
@@ -480,6 +482,15 @@ def add_dates(site, slugs):
         mod.pridej(site, slugs, ROOT)
     except Exception as e:   # noqa: BLE001 – web se postaví i bez dat přidání
         print(f"POZOR: data „Co přibylo“ selhala ({type(e).__name__}: {e}); web se postaví bez nich.")
+
+
+def add_tasks(site, slugs):
+    """Úkoly a žádosti z data/archivni_dotazy.md (tools/export_ukoly.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("export_ukoly", os.path.join(TOOLS, "export_ukoly.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.pridej(site, slugs, DATA)
 
 
 def add_partners(PARTNERI, slugs, living, docs_cfg, people=None, families=None):
@@ -783,6 +794,7 @@ def main():
     for i in site["issues"]:   # pracovní stav na web nesmí, ani když rozšířený export spadl
         i.pop("note", None)
     add_dates(site, slugs)
+    add_tasks(site, slugs)
 
     write(os.path.join(WEB, "src", "data", "site.json"), json.dumps(scrub(site), ensure_ascii=False, indent=1))
     gen_dir = os.path.join(WEB, "src", "generated")

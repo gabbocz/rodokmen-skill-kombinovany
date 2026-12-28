@@ -25,6 +25,13 @@ Výzkumné postupy forku rodokmen v2 zčásti přebírají z genealogy-research
   https://github.com/sliday/genealogy-research
   Copyright (c) 2026 Stas Kulesh – MIT License.
 
+Zkombinovaná verze (gabbocz) k tomu přidává:
+  tools/hroby_sk.py a tests/hroby_sk/ z https://github.com/borisbosiak/rodokmen-skill (MIT, Copyright (c) 2026 Jindřich Šaršon),
+  tools/hroby.py, valecne_hroby.py, narp.py, nazvy.py, zesil_snimek.py, jejich testy a pravidla proti chybám ve čtení
+    z https://github.com/vzoha/dejiny-domu-skill (MIT, Copyright (c) 2026 Vojtěch Žoha),
+  tools/fronta.py z https://github.com/micl79/rodokmen-skill (MIT, Copyright (c) 2026 Michal Kos).
+  Soubory jsou místy upravené. Ostatní doplňky popisuje skills/rodokmen/reference/doplnky.md.
+
 Seznam zaměnitelných písmen kurentu (reference/matriky.md) vychází z nástroje tools/quizgen/similarity.py projektu
   https://github.com/MarkusNeusinger/kurrentschrift
   (kód pod licencí MIT), doplněný o záměny už popsané v návodu.

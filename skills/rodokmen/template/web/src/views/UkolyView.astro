@@ -1,0 +1,49 @@
+---
+// Úkoly a žádosti (/archiv/ukoly/): what must be asked outside the online registers. First by person, then every task
+// with its full text (#<id>), grouped by state.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import SubNav from '../components/SubNav.astro';
+import TaskCard from '../components/TaskCard.astro';
+import TaskRow from '../components/TaskRow.astro';
+import '../styles/archiv.css';
+import { lineVars, who } from '../lib/people';
+import { link } from '../lib/links';
+import { byStatus, taskPeople, tasksOf } from '../lib/ukoly';
+import { useT, type Key, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+<Base lang={lang} path="/archiv/ukoly/" nav="archive" title={t('tasks.title')}>
+  <div class="wrap">
+    <PageHead lang={lang} crumb={[{ label: t('nav.archive'), href: link.archive(lang) }]} title={t('tasks.title')}></PageHead>
+    <SubNav lang={lang} section="archive" current="tasks" />
+    <p class="rec-lead">{t('tasks.lead')}</p>
+
+    {taskPeople.length > 0 && (
+      <section class="sec" aria-labelledby="h-ppl">
+        <div class="sec-h"><h2 id="h-ppl">{t('tasks.people')}</h2></div>
+        <div class="tk-people">
+          {taskPeople.map((s) => who(s)).filter((w) => !!w).map((w) => (
+            <div class="tk-person" style={lineVars(w.line)}>
+              <h3><a href={link.person(lang, w.slug)}><span class="line-dot" aria-hidden="true"></span>{w.name}</a></h3>
+              <ul class="tk-rows">{tasksOf(w.slug).map((x) => <TaskRow task={x} lang={lang} />)}</ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="sec" aria-labelledby="h-off" data-pagefind-body data-pagefind-meta="typ:question">
+      <div class="sec-h"><h2 id="h-off">{t('tasks.offline')}</h2></div>
+      {byStatus.map((g) => (
+        <div class="tk-group">
+          <p class="eyebrow">{t(`tasks.h_${g.status}` as Key)}</p>
+          {g.items.map((x) => <TaskCard task={x} lang={lang} anchor />)}
+        </div>
+      ))}
+    </section>
+  </div>
+</Base>

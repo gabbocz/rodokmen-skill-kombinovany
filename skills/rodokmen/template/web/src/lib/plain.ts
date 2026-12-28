@@ -29,7 +29,7 @@ export function plainHtml(text: string | null | undefined, lang: Lang): string {
     .replace(/(^|[^\p{L}])na\s+([\ue000-\uefff]?)čp\.\s*/giu, `$1na $2domě č.${NBSP}`)
     .replace(/čp\.\s*/g, `dům č.${NBSP}`)
     .replace(/†\s*/g, 'zemř. ')
-    .replace(/(^|\s)\*\s*(?=\d)/g, '$1nar. ')
+    .replace(/(^|[\s(])\*\s*(?=\d)/g, '$1nar. ')
     .replace(/\s×\s/g, ' a ')
     .replace(UNSURE_WORD, (_, w) => unsureHtml(w, lang))
     .replace(/\broz\.\s*/g, 'rozená ')
