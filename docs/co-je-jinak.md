@@ -195,6 +195,7 @@ jen bez Doplnit a odkazu pro rodinu.
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci a čtvrtině stromu, kde chybí rodič |
 | `dalsi.py` | co hledat dál: která nejistá vazba nese nejvíc předků, léta, jmenovci, tvary jména a dotazy do indexů |
 | `stopy.py` | kmotři a svědci, kteří se opakují, a kdo se vystřídal v domě; jen z dat projektu |
+| `misto.py` | kolik místa projekt zabírá, co jde vytvořit znovu a jak daleko je web od limitu hostingu; nic nemaže |
 | `cintoriny.py`, `pohrebiska.py` | hroby na slovenských hřbitovech; Slovensko má i vlastní návod `reference/slovensko.md` |
 | `kniha.py` | sestaví tištěnou knihu (HTML, pak PDF přes Chrome nebo Edge) |
 | `kniha_podklady.py` | stáhne do knihy staré mapy obcí, reliéf a řeky |

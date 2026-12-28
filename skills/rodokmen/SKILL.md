@@ -365,6 +365,7 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | `slusne.py` | brzda proti zablokování archivem (`stav`, `zastav`, `odblokuj`) |
 | `dalsi.py` | co hledat dál: nejisté vazby podle počtu předků nad nimi, konce větví; karta cíle s léty, jmenovci, tvary jména a dotazy do indexů |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci po čtvrtinách stromu, hranice a díry (`provoz.md`) |
+| `misto.py` | kolik místa projekt zabírá, co jde vytvořit znovu, které pracovní soubory data nejmenují, limit hostingu; nic nemaže (`provoz.md`) |
 | `dnes_domy.py`, `stara_mapa.py` | k domům z `domy.json` dnešní ortofoto ve stejném výřezu; stará mapa (II. vojenské mapování) pod obcí |
 | `export_struktura.py`, `export_pridano.py` | části exportu webu (strukturovaná data, „Co přibylo“ z gitu) – volá je `export_web.py` |
 | `export_web.py`, `fan_chart.py` | data → web (volá ho `npm run data`); vějíř jako plakát k tisku |

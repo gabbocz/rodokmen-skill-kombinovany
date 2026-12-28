@@ -51,6 +51,10 @@ otevřená rozhodnutí pro uživatele, otevřená práce, postup. Předává se 
 `OTEVRENE.md`: (1) rozhodni dnes, (2) otázky pro příbuzné, (3) zásoba výzkumu, (4) úklid, příloha
 „položka | čeká na | zdroj | datum“. Rozhodnuté řádky označ ROZHODNUTO / ODLOŽENO / ZRUŠENO / POSTAVENO s datem.
 
+**Místo na disku:** `python3 -I tools/misto.py` ukáže, co zabírá nejvíc, co jde vytvořit znovu a jak daleko je web od limitu hostingu;
+nic nemaže. Doklady (`zdroje/`, `vyrezy/`) kvůli místu nezmenšuj ani nemaž. Profil zkušebního prohlížeče (`--user-data-dir`, stovky MB)
+a kopie sestaveného webu zakládej v dočasné složce mimo projekt a po sobě je ukliď.
+
 ## Kola
 - **Druhy:** archiv do hloubky, archiv do šířky, validace (bez sítě), kontext (obce, řemesla, události), hroby a online
   zdroje, gruntovní knihy, staré mapy a domy, noviny, cizí stromy jako vodítka, dobové prameny, „Co hledáme“
