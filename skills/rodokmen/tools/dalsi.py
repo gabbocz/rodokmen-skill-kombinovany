@@ -468,10 +468,23 @@ def siroce(okno):
     return okno[0] and okno[0] - 2, okno[1] and okno[1] + 2
 
 
-def odkaz_fs(S, k, druh, okno, jm, sbirka=SBIRKA_CZ):
+def rodice_krestni(S, k):
+    """Úřední křestní jména rodičů, pokud je data znají. V indexu vytáhnou hledaný křest před otce stejného příjmení bez let."""
+    out = {}
+    for i, klic in ((0, "q.fatherGivenName"), (1, "q.motherGivenName")):
+        x = next((x for s in S.mista_ve_stromu(k) if (x := S.kanon(2 * s + i)) in S.P and not osoby_data.zastupny(S.P[x])), None)
+        if x and (jm := krestni_uredne(parse_name(S.P[x].get("n", "")).get("given"))):
+            out[klic] = jm
+    return out
+
+
+def odkaz_fs(S, k, druh, okno, jm, sbirka=SBIRKA_CZ, sourozenci=False):
+    """Dotaz do indexu. sourozenci=True: všechny děti rodičů osoby k, bez jejího křestního jména."""
     c = parse_name(S.P[k].get("n", ""))
-    q = {"count": 20, "f.collectionId": sbirka, "q.givenName": krestni_uredne(c.get("given")), "q.surname": jm}
-    okno = siroce(okno)
+    q = {"count": 20, "f.collectionId": sbirka, "q.givenName": "" if sourozenci else krestni_uredne(c.get("given")), "q.surname": jm}
+    if druh == "N":
+        q.update(rodice_krestni(S, k))
+    okno = tuple(o and o + d for o, d in zip(okno, (-20, 20))) if sourozenci else siroce(okno)
     udalost = {"N": "birthLikeDate", "O": "marriageLikeDate", "Z": "deathLikeDate"}[druh]
     if okno[0]:
         q[f"q.{udalost}.from"] = okno[0]
@@ -602,7 +615,10 @@ class Projekt:
             okno, tvary = OKNA[druh](S, kdo)[0], [w for w in psano(S, kdo, self.prepisy) if not w.endswith("in")]
             out.append(f"  {i}. {DRUH[druh]} {kdo} {S.P[kdo].get('n')}")
             if "FamilySearch" in idx:
-                out.append("     FamilySearch (přihlášený prohlížeč): " + odkaz_fs(S, kdo, druh, okno, (tvary or [nemecky(muzsky(S, kdo))])[0], sbirka))
+                tvar = (tvary or [nemecky(muzsky(S, kdo))])[0]
+                out.append("     FamilySearch (přihlášený prohlížeč): " + odkaz_fs(S, kdo, druh, okno, tvar, sbirka))
+                if druh == "N" and len(rodice_krestni(S, kdo)) == 2:
+                    out.append("     všechny děti těch rodičů: " + odkaz_fs(S, kdo, druh, okno, tvar, sbirka, sourozenci=True))
             if "PM Genealogie" in idx:
                 out.append("     PM Genealogie: " + odkaz_pm(S, kdo, druh, okno, ves))
             if ves and all(okno) and okno[1] - okno[0] <= 40:

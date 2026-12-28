@@ -548,8 +548,10 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   nehlásí chybou – ověř, že na stránce není „SIGN IN“.
 - **Jediný snímek s omezeným přístupem neobcházej:** ať ho uživatel stáhne tlačítkem Download, nebo ho přečti z obrazovky
   a výřez doplň později. Každé jiné 401, 403 nebo 429 při platném přihlášení je blokace: pro ten den skonči (výše).
-- **Index:** příjmení bývají silně zkomolená (Novák/Nowak/Nowacsek). Hledej přes rodiče (`q.motherSurname`,
-  `q.fatherGivenName`) bez příjmení dítěte, nebo se zástupným znakem (`q.surname=Nov*`), s rozsahem let a bez místa.
+- **Index:** příjmení bývají silně zkomolená (Novák/Nowak/Nowacsek). Hledej s křestními jmény rodičů
+  (`q.fatherGivenName`, `q.motherGivenName`): bez nich křest zapadne za otce téhož příjmení, kteří jsou v indexu bez let.
+  Bez jména dítěte dostaneš všechny sourozence. Příjmení je povinné, zkus i `Nov*`. Místo výsledky jen řadí a příjmení
+  partnera vrátí nulu, když je psané jinak. Dotazy s rodiči skládá `dalsi.py <číslo>` (ověřeno naživo 12/2026).
 - **Katalog přeceňuje roky a plete stejnojmenné obce:** nejdřív projdi film po desítkách snímků (karty „ITEM“) a na úvodním
   listu zkontroluj okres. Knihy po ~1910 online nejsou („Snímek s omezeným přístupem“).
 - **Sčítání lidu** z území ZA Opava: `scitani.md` → FamilySearch.

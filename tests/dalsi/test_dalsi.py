@@ -98,6 +98,17 @@ def test_tvary_jmena_a_odkazy(d):
     assert "Dubinna" in spust(d, "4").stdout
 
 
+def test_krest_se_hleda_i_podle_rodicu(d):
+    out = spust(d, "4").stdout                                          # křest dítěte 2 už je přečtený, hledá se křest 4, rodiče 8 a 9
+    krest = next(l for l in out.splitlines() if "FamilySearch (" in l and "birthLikeDate" in l)
+    assert "q.fatherGivenName=Mathias" in krest and "q.motherGivenName=Rosina" in krest
+    deti = next(l for l in out.splitlines() if "všechny děti těch rodičů" in l)
+    assert "q.givenName" not in deti and "q.surname" in deti
+    rok = lambda l: [int(x) for x in re.findall(r"birthLikeDate\.(?:from|to)=(\d+)", l)]
+    assert rok(deti)[0] < rok(krest)[0] and rok(deti)[1] > rok(krest)[1]
+    assert "všechny děti" not in spust(d, "10").stdout                  # jeho rodiče data neznají
+
+
 def test_index_podle_archivu(tmp_path):
     projekt(tmp_path, archiv="Moravský zemský archiv v Brně – Sbírka matrik")
     out = spust(tmp_path, "6").stdout

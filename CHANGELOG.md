@@ -14,7 +14,7 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 
 - **Co hledat dál** (`dalsi.py`): seřadí nejisté vazby podle toho, kolik předků na nich stojí, a místa, kde strom končí. Ke každému
   cíli řekne, který zápis rozhodne a v kterých letech, co už se hledalo, kdo se jmenoval stejně, jak se jméno psalo, a dá hotové dotazy
-  do jmenných indexů, než se otevře kniha. Bez sítě, v datech nic nemění.
+  do jmenných indexů, než se otevře kniha. Křty hledá i podle jmen rodičů, se všemi sourozenci najednou. Bez sítě, v datech nic nemění.
 
 ## 1.15.0 – 28. 12. 2026
 
