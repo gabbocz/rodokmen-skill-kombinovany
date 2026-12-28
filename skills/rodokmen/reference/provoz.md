@@ -42,7 +42,7 @@ Když přeroste ~300 řádků, starší odrážky přesuň do `data/STAV_archiv.
 a každé sezení ho četlo celý.
 
 **Mapa mezer** (pokrytí po generacích a čtvrtinách stromu, např. „otcův otec g8 11/32, g9 3/64“) je objektivní
-fronta; uváděj ji v každé odrážce. Vypíše ji `python3 -I tools/mezery.py`.
+fronta; uváděj ji v každé odrážce. Vypíše ji `python3 -I tools/mezery.py`, pořadí cílů na další kolo `python3 -I tools/dalsi.py`.
 
 **PŘEDÁNÍ** na roli (koordinace, integrace, kniha, fotky): kdo ji teď drží, co je hotové (commity), co čeká v dávce,
 otevřená rozhodnutí pro uživatele, otevřená práce, postup. Předává se v polovině kontextu, ne až na konci.

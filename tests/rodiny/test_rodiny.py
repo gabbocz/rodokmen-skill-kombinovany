@@ -17,6 +17,7 @@ BEHY = {
     "export_web": ["export_web.py"],
     "fan_chart": ["fan_chart.py", "pracovni/vejir.svg", "--web", "pracovni/odkazy.json"],
     "mezery": ["mezery.py"],
+    "dalsi": ["dalsi.py"],
     "napady": ["napady.py"],
     "ged": ["ged_export.py", "--bez-obrazku", "--vystup", "pracovni/verejny.ged"],
     "ged_zijici": ["ged_export.py", "--bez-obrazku", "--zijici", "--vystup", "pracovni/vse.ged"],

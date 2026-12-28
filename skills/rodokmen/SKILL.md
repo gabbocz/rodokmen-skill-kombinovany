@@ -97,7 +97,8 @@ prameny mimo ČR: `reference/metodika.md`. **Předek ze Slovenska:** nejdřív `
 i jazyk zápisů.
 
 Základní smyčka pro každou osobu:
-1. **Vyber cíl a začni od nejmladšího zápisu.** Vezmi nejmladšího předka bez dokladu a hledej jeho **nejmladší
+1. **Vyber cíl a začni od nejmladšího zápisu.** Pořadí cílů, léta a hotové dotazy do indexů dá bez sítě `python3 -I tools/dalsi.py`
+   (karta jednoho: `dalsi.py <číslo>`). Na začátku projektu vezmi nejmladšího předka bez dokladu a hledej jeho **nejmladší
    známou událost**: úmrtí (ve 20. století uvádí datum a místo narození i rodiče), pak sňatek (rodiče a bydliště obou
    snoubenců), a teprve z nich křest. **Nikdy nehledej křest naslepo** po stovkách snímků bez rejstříku, když je známé
    úmrtí nebo sňatek. Není-li nejmladší událost online, začni nejmladším svazkem, který online je (křty sourozenců,
@@ -362,6 +363,7 @@ celou stránku v plném rozlišení neotvírej (jde po dlaždicích, archiv by z
 | `napady.py` | náměty na zajímavosti z dat |
 | `kontrola.py` | kontrola dat; hlásí i citlivé údaje na webu, přerostlý `STAV.md`, záporné výsledky bez štítku a kdy psát příběh (`--vse` vypíše všechna upozornění) |
 | `slusne.py` | brzda proti zablokování archivem (`stav`, `zastav`, `odblokuj`) |
+| `dalsi.py` | co hledat dál: nejisté vazby podle počtu předků nad nimi, konce větví; karta cíle s léty, jmenovci, tvary jména a dotazy do indexů |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci po čtvrtinách stromu, hranice a díry (`provoz.md`) |
 | `dnes_domy.py`, `stara_mapa.py` | k domům z `domy.json` dnešní ortofoto ve stejném výřezu; stará mapa (II. vojenské mapování) pod obcí |
 | `export_struktura.py`, `export_pridano.py` | části exportu webu (strukturovaná data, „Co přibylo“ z gitu) – volá je `export_web.py` |

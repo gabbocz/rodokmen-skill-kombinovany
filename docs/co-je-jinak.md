@@ -193,6 +193,7 @@ jen bez Doplnit a odkazu pro rodinu.
 | `ke_cteni.py` | seznam ke čtení pro člověka: odkazy, čísla snímků a co hledat v archivech, které nástroje nepouštějí |
 | `sdileni.py` | Mapa matrik a index matrik: co už přečetli jiní (autor ondrnovy) |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci a čtvrtině stromu, kde chybí rodič |
+| `dalsi.py` | co hledat dál: která nejistá vazba nese nejvíc předků, léta, jmenovci, tvary jména a dotazy do indexů |
 | `stopy.py` | kmotři a svědci, kteří se opakují, a kdo se vystřídal v domě; jen z dat projektu |
 | `cintoriny.py`, `pohrebiska.py` | hroby na slovenských hřbitovech; Slovensko má i vlastní návod `reference/slovensko.md` |
 | `kniha.py` | sestaví tištěnou knihu (HTML, pak PDF přes Chrome nebo Edge) |
