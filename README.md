@@ -16,6 +16,7 @@ Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro
   <a href="#jak-začít"><b>Jak začít</b></a> ·
   <a href="#jak-z-jedné-věty-vznikne-rodokmen">Film</a> ·
   <a href="#každý-údaj-vede-k-zápisu-v-matrice">Zápisy</a> ·
+  <a href="#co-hledat-dál">Co hledat dál</a> ·
   <a href="#web-pro-rodinu">Web</a> ·
   <a href="#kniha-k-tisku">Kniha</a> ·
   <a href="#staré-fotky">Fotky</a> ·
@@ -69,6 +70,18 @@ než zápis otevřete.
 U každého předka je vidět, co je doložené, co pravděpodobné a co se v rodině jen vypráví. Za doloženého platí, až když Claude
 zápis sám přečte a najde dva nezávislé znaky, že je to opravdu váš člověk (rodiče, dům, manželka, přesné datum). Co se stát
 nemohlo, třeba svatbu po smrti nebo matku mladší než dítě, ohlásí kontrola dat jako chybu.
+
+## Co hledat dál
+Jak strom roste, přibývá míst, kde se dá pokračovat. Zeptejte se Clauda, co dál, a on je seřadí podle toho, kolik předků
+na nich stojí. U Novákových by začal tady:
+
+> *Josef Šimek, narozený 1865, je zatím jen pravděpodobný a stojí na něm dalších 14 předků. Rozhodnout může křest jeho
+> syna Josefa v Chrudimi z roku 1901.*
+
+Než otevře knihu, zkusí jmenné indexy FamilySearch a PM Genealogie. Křest hledá podle jmen rodičů, takže s ním najde
+i sourozence. Ke svatbě přidá křestní jméno partnera a vdanou ženu hledá mezi pohřby i pod příjmením muže. Co index
+najde, je jen stopa: Claude si pak otevře snímek matriky a zápis přečte sám. Indexy nejsou úplné, a když v nich předek
+chybí, hledá dál v knihách.
 
 ## Web pro rodinu
 
@@ -188,6 +201,8 @@ Matriky jsou zdarma online u osmi archivů a každý má jiný portál i jiná p
 - **Šetrně ke každému archivu.** Východní a západní Čechy čte rovnou svými nástroji. Praha, střední, jižní a severní Čechy, Morava
   a Slezsko chtějí prohlížeč, a tam se vás nejdřív zeptá.
 - **Kurent, latina a němčina.** Každý zápis přepíše a přeloží. Nejisté čtení označí otazníkem, místo aby si ho domyslel.
+- **Nejen farní matriky.** Sčítání lidu z let 1857 až 1921 ukáže celou domácnost. Claude umí i židovské matriky a databáze
+  obětí 2. světové války.
 - **Kde matriky končí.** Gruntovní knihy, soupis poddaných z roku 1651 a berní rula z roku 1654. U selských rodů se tak dá dojít
   zhruba k roku 1650.
 - **Když předek zmizí.** Vídeň, vojna, vystěhování do Ameriky nebo nemanželské dítě: na každou z těch situací má postup, kde
@@ -277,6 +292,8 @@ po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
   a Prahu (AHMP). Instalace Playwrightu: `/plugin install playwright@claude-plugins-official`, pak restart.
 - **Pro knihu:** Chrome nebo Edge a `pdftotext` (na Windows je součástí Git for Windows). Na mapy v knize
   a reliéf pod mapou webu Python balíky `numpy` a `Pillow`; Claude je nainstaluje, až je budete chtít.
+- **Účet na [FamilySearch](https://www.familysearch.org)** (zdarma, přihlásíte se sami). Na Slovensku se v něm čtou matriky,
+  v Česku pomáhá hledat podle jmen a obejdete se i bez něj.
 - Volitelně účet na [Cloudflare](https://www.cloudflare.com) (zdarma), pokud chcete web zveřejnit.
 - **Model:** staré písmo čte nejlépe **Claude Opus 5.6**, na pomocníky stačí **Sonnet 5.6**. Pomocníci hledají a čtou
   jako první, hlavní model každý jejich nález ověří na snímku. Se slabším modelem počítejte s víc chybami ve čtení.
@@ -289,7 +306,7 @@ stačí o to říct Claudovi.
 |---|---|---|
 | 0. Příprava | potvrdíte instalaci programů | založí projekt |
 | 1. Rozhovor | vyprávíte, dodáte dokumenty a fotky, zeptáte se příbuzných | zapisuje, čte dokumenty, chystá arch otázek pro příbuzné |
-| 2. Matriky | rozhodujete sporná místa | hledá od nejmladších k nejstarším, čte zápisy, dělá výřezy, přepisy a překlady |
+| 2. Matriky | rozhodujete sporná místa | hledá od nejmladších k nejstarším, čte zápisy, dělá výřezy, přepisy a překlady, radí, co hledat dál |
 | 3. Příběhy a souvislosti | doplníte historky, schválíte texty | píše příběhy rodů, hledá domy, kontext obcí a řemesel |
 | 4. Web | díváte se a říkáte, co upravit | staví web a ukazuje náhled u vás v počítači |
 | 5. Zveřejnění | založíte účet (Cloudflare zdarma), schválíte obsah | nasadí web za rodinnou otázkou |
@@ -297,6 +314,8 @@ stačí o to říct Claudovi.
 
 Počítejte s několika večery a s placeným tarifem Claude (oddíl [Co budete potřebovat](#co-budete-potřebovat)).
 Mladší matriky online nejsou, údaje se žádají na matričním úřadě; Claude řekne, kdy je to potřeba.
+Výřezů a snímků časem přibývá. Zeptejte se, kolik místa projekt zabírá: Claude ukáže, co se dá smazat a vytvořit znovu,
+a bez vás nesmaže nic.
 
 ## Soukromí
 - **Kde data jsou.** Projekt je na vašem počítači. Claude ho ale při práci čte a to, co čte, se posílá ke zpracování
@@ -378,7 +397,7 @@ pramenů, dat a nástrojů a to, co jde převzít samostatně, je v [docs/co-je-
 |---|---|
 | `skills/rodokmen/SKILL.md` | hlavní návod pro Clauda: fáze práce, pravidla kvality, šetrnost k archivům |
 | `skills/rodokmen/reference/` | podrobné návody: čtení matrik, archivy, metodika, data, rodina, velký projekt, příběhy, web, kniha, soukromí |
-| `skills/rodokmen/tools/` | nástroje v Pythonu: archivy přes brzdu, výřezy, zápis a kontrola dat, mapa mezer, export webu, GEDCOM, kniha |
+| `skills/rodokmen/tools/` | nástroje v Pythonu: archivy přes brzdu, výřezy, zápis a kontrola dat, mapa mezer a co hledat dál, export webu, GEDCOM, kniha |
 | `skills/rodokmen/template/web/` | rodinný web (Astro), brána, nasazení; `RUNBOOK.md` pro Clauda |
 | `skills/rodokmen/template/ukazka/` | vymyšlená rodina Novákových, na které jde všechno hned vyzkoušet |
 | `ukazka-web/` | skript a [postup](ukazka-web/README.md), kterými vznikla [živá ukázka](https://predci.lunashirley.work) |
