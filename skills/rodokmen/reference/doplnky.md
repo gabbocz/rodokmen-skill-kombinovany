@@ -1,6 +1,6 @@
 # Doplňky zkombinované verze
 
-Co je tu navíc proti verzi Po předcích 1.16.0. Síť i tady jen přes brzdu, nástroje ji mají samy.
+Co je tu navíc proti verzi Po předcích 1.16.0 (stav 29. 12. 2026). Síť i tady jen přes brzdu, nástroje ji mají samy.
 
 ## Hroby a padlí
 - `hroby_sk.py` – slovenské hřbitovy virtualnycintorin.sk, cemetery.sk a pohrebiska.sk (doplňuje `cintoriny.py` a `pohrebiska.py`).
@@ -14,9 +14,23 @@ Co je tu navíc proti verzi Po předcích 1.16.0. Síť i tady jen přes brzdu, 
 ## Archivy a čtení
 - `narp.py "<slovo>"` – fondy obce ve všech českých archivech (Národní archivní portál): podklad pro `archivni_dotazy.md`.
 - `zesil_snimek.py <snímek> [x0,y0,x1,y1]` – vybledlé písmo. Čti ze srovnání s originálem, zesílení zvýrazní i skvrny.
-- `fronta.py` – předci bez rodičů, seřazení od nejlevnějšího dalšího kroku.
+- `fronta.py` – předci bez rodičů, seřazení od nejlevnějšího dalšího kroku. Kde hledat dál, řekne nejdřív `dalsi.py` (nejisté
+  vazby, okna let, hotové dotazy); `fronta.py` k tomu dá celý seznam do `pracovni/fronta.md`.
 - `porovnej_mh.py <export.ged>` – porovná strom z MyHeritage s naším: konflikty, nové osoby, nesmysly. Bez sítě. Německé názvy obcí
   si doplň do `data/aliasy_obci.json` (`{"trautenau": "trutnov"}`).
+
+## Index matrik (`sdileni.py hledej`, `shody`)
+- Index vydává zápisy po částech (`data/precteno/<c>.json.gz`), `data/precteno.json` už neexistuje. Základní verze 1.16.0 proto
+  mlčky hlásí, že nic nenašla ([issue 12](https://github.com/lunashirley/rodokmen-matrika/issues/12)); tady je to opravené.
+- Místní kopie je v `~/.cache/rodokmen_sdileni/index.db` (SQLite, asi 200 MB). První stažení trvá asi 7 minut, hledání pak
+  zlomek sekundy. Obnoví se nejvýš jednou denně, a jen když má web jinou verzi.
+- Když se index nestáhne, hledá se v poslední kopii; bez ní nástroj skončí chybou. Chyba není „v indexu nic není“.
+- Zásah je stopa: zápis přečti na snímku, do té doby `prob`.
+
+## Kontroly
+- Malá kontrola naslepo po každé uzavřené větvi, nejpozději po asi 20 nových zápisech. U velkého auditu nejvýš 2–4 pomocníci
+  najednou a výsledky ukládat průběžně (`kontroly.md`).
+- `precteno.py` nebere „nepřečteno“, „nečteno“, „zbývá“ ani plán za „Dál:“ v deníku jako přečtený snímek.
 
 ## Pravidla proti chybám ve čtení
 - **Rozpor nejdřív znovu přečti, pak vysvětluj.** Než napíšeš „písař se spletl“, přečti znovu oba zápisy; do té doby `prob`.
@@ -45,3 +59,4 @@ je oddíl s řádkem pod nadpisem:
 
 ## Po aktualizaci projektu
 `python3 -I tools/overit_upravy.py` porovná `tools/` a `web/` s posledním uložením: konflikty, zmizelé funkce a ztracené vlastní úpravy.
+Novou verzi hledá `verze.py` v repozitáři `gabbocz/rodokmen-skill-kombinovany`, ne u původních autorů.
