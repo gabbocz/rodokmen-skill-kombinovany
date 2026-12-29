@@ -43,6 +43,8 @@ Ve smyčce Fáze 2, krok 3 (Najdi svazek), **před otevřením knihy**:
 - `python3 -I tools/sdileni.py hledej "Příjmení" [křestní nebo obec] [--vse]` – zápisy z indexu s tímto příjmením,
   i v ženském tvaru a starém pravopisu (Příhoda → Przihoda, Vick → Wick). Celé jen ty z knih a obcí projektu
   (`svazky.json`, `mista.json`), ostatní jako počty po knihách – na běžné příjmení asi 1 kB místo desítek kB.
+  Poprvé (a pak nejvýš jednou denně, když se index změnil) nástroj stáhne celý index do místní databáze, trvá to několik
+  minut; samotné hledání je pak hned. „Nejde“ znamená, že index není k dispozici, ne že v něm nic není.
 - `python3 -I tools/sdileni.py shody [číslo osoby]` – projde osoby z `osoby.py` (bez žijících) a hledá jejich
   příjmení v obcích, kde podle faktů žily. Vynechá zápisy, které projekt už má (`zaznamy.json`), a čtení uživatele.
   U knih z obcí projektu prohledá i **strojový text** (PERO apod.) a vypíše jen čísla snímků: je to vodítko,

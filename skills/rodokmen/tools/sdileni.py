@@ -23,7 +23,7 @@ bez výřezů, fotek a závěrů rodokmenu. Podporované archivy: SOA Plzeň (Po
 SOA Třeboň (digi.ceskearchivy.cz), SOA Zámrsk (ARON), ZA Opava (digi.archives.cz) a MZA Brno (Acta Publica) pro mapu
 i index, k tomu AHMP jen pro index; ostatní (SOA Litoměřice, knihovny) nástroj vynechá a řekne to.
 """
-import datetime, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.request
+import datetime, functools, gzip, json, os, re, shutil, sqlite3, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.request
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data, slusne  # noqa: E402 – brzda (tools/slusne.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows: -I ignoruje PYTHONIOENCODING a cp1250 neumí „→“
     if hasattr(_s, "reconfigure"):
@@ -41,6 +41,8 @@ REPO_MAPA, REPO_INDEX = "ondrnovy/mapa-matrik", "pe-pan/matriky-index"
 SCHRANKA = os.environ.get("SDILENI_SCHRANKA", "https://mapa-matrik-schranka.schranka.workers.dev")   # sběrná schránka (bez účtu GitHub)
 CACHE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~/.cache"), "rodokmen_sdileni")
 DEN = 24 * 3600
+INDEX_KOPIE = os.path.join(CACHE, "index.db")   # zápisy indexu v SQLite (stovky MB)
+INDEX_STARI = DEN
 LHUTA = {"N": 100, "O": 75, "Z": 75}   # lhůty indexu matrik (jeho kontrola.py); úmrtí přísněji než archivy (30 let)
 ROOT = os.getcwd()
 DATA = os.path.join(ROOT, "data")
@@ -77,6 +79,113 @@ def stahni(url, max_stari=DEN):
 def json_z(url):
     t = stahni(url)
     return json.loads(t) if t else None
+
+
+def _stahni_json(url):
+    """JSON z url (i zabalený gzipem) bez denní mezipaměti; chybu sítě nebo 404 nechá na volajícím."""
+    slusne.pockej(url, obrazek=False)
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": slusne.UA}), timeout=60) as r:
+        data = r.read()
+    if data[:2] == b"\x1f\x8b":
+        data = gzip.decompress(data)
+    return json.loads(data)
+
+
+def _uloz_json(path, data):
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
+
+
+def _nacti_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _stahni_index(cast, verze):
+    """Stáhne seznam knih a všechny části zápisů do CACHE/index_cast/ (hotové při dalším spuštění přeskočí), ověří, že jsou
+    ze stejného sestavení (počty zápisů knihu po knize), a uloží je do INDEX_KOPIE."""
+    slozka = os.path.join(CACHE, "index_cast")
+    os.makedirs(slozka, exist_ok=True)
+    if time.time() - os.path.getmtime(slozka) > DEN:   # zbytek starého přerušeného stahování
+        shutil.rmtree(slozka)
+        os.makedirs(slozka)
+
+    def dilek(jmeno, cesta):
+        path = os.path.join(slozka, jmeno + ".json")
+        if not os.path.exists(path):
+            _uloz_json(path, _stahni_json(f"{INDEX}/data/{cesta}"))
+        return _nacti_json(path)
+
+    knihy = dilek("knihy", "knihy.json")
+    pocet = sum(k.get("precteno") or 0 for k in knihy)
+    casti = -(-pocet // cast)
+    print(f"sdileni: stahuji index matrik ({pocet} zápisů, {casti} částí, několik minut) …", file=sys.stderr)
+    zapisy = [r for c in range(casti) for r in dilek(str(c), f"precteno/{c}.json.gz")]
+    pocty = [0] * len(knihy)
+    for r in zapisy:
+        if r[0] < len(pocty):
+            pocty[r[0]] += 1
+    shutil.rmtree(slozka)
+    if len(zapisy) != pocet or pocty != [k.get("precteno") or 0 for k in knihy]:
+        raise ValueError("index se během stahování změnil, části k sobě nepatří – zkus to za chvíli znovu")
+    _uloz_index(knihy, zapisy, verze)
+
+
+def _uloz_index(knihy, zapisy, verze):
+    """Uloží index do SQLite: knihy, zápisy a rejstřík slov (bez diakritiky, od 3 písmen) pro rychlé hledání podle začátku slova."""
+    tmp = INDEX_KOPIE + ".tmp"
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    db = sqlite3.connect(tmp)
+    db.executescript("""pragma journal_mode=off; pragma synchronous=off;
+        create table meta(verze text);
+        create table knihy(kniha integer primary key, data text);
+        create table zapisy(id integer primary key, kniha integer, snimek, datum, typ, obec, osoby, ostatni, jistota, cetl, odkaz);
+        create virtual table slova using fts5(t, content='', detail=none);""")
+    db.execute("insert into meta values(?)", (verze,))
+    db.executemany("insert into knihy values(?,?)", ((i, json.dumps(k, ensure_ascii=False)) for i, k in enumerate(knihy)))
+    platne = [(i, *(list(r) + [""] * 10)[:10]) for i, r in enumerate(zapisy) if isinstance(r, list) and r and r[0] < len(knihy)]
+    db.executemany("insert into zapisy values(?,?,?,?,?,?,?,?,?,?,?)", platne)
+    db.executemany("insert into slova(rowid, t) values(?,?)",
+                   ((r[0], " ".join(slova_textu(r[5], r[6], r[7]))) for r in platne))
+    db.execute("create index zapisy_obec on zapisy(obec)")
+    db.commit()
+    db.close()
+    os.replace(tmp, INDEX_KOPIE)
+
+
+def _verze_kopie():
+    db = sqlite3.connect(INDEX_KOPIE)
+    try:
+        return db.execute("select verze from meta").fetchone()[0]
+    except (sqlite3.Error, TypeError):
+        return None
+    finally:
+        db.close()
+
+
+def data_indexu():
+    """Otevřená databáze s kopií indexu. Web zápisy od konce prosince 2026 dává po částech
+    data/precteno/<c>.json.gz (velikost části: UVOD.cast na úvodní stránce). Kopie starší než
+    INDEX_STARI se při hledání obnoví, když má web jinou verzi. Když se nová nestáhne, hledá se v poslední; bez kopie nástroj
+    skončí, protože prázdný výsledek by vypadal jako „v indexu nic není“."""
+    if not os.path.exists(INDEX_KOPIE) or time.time() - os.path.getmtime(INDEX_KOPIE) > INDEX_STARI:
+        try:
+            m = re.search(r'const UVOD = \{"verze":"(\w+)","cast":(\d+)', stahni(INDEX + "/", 0) or "")
+            if not m:
+                raise ValueError("úvodní stránka indexu má jinou podobu, než nástroj zná")
+            if os.path.exists(INDEX_KOPIE) and _verze_kopie() == m.group(1):
+                os.utime(INDEX_KOPIE)   # index se nezměnil, kopie platí dál
+            else:
+                _stahni_index(int(m.group(2)), m.group(1))
+        except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as e:
+            print(f"sdileni: index se nepodařilo stáhnout ({e})", file=sys.stderr)
+            if not os.path.exists(INDEX_KOPIE):
+                sys.exit("sdileni: nemám ani starší kopii indexu – hledat nejde (neznamená to, že v indexu nic není)")
+    den = time.strftime("%d. %m. %Y", time.localtime(os.path.getmtime(INDEX_KOPIE)))
+    print(f"sdileni: hledám v kopii indexu z {den}", file=sys.stderr)
+    return sqlite3.connect(INDEX_KOPIE)
 
 
 def norm(text):
@@ -256,6 +365,10 @@ def hnorm(text):
     return norm((text or "").replace("ſ", "s").replace("ʃ", "s"))
 
 
+def slova_textu(*casti):
+    return re.findall(r"[a-z]{3,}", hnorm(" ".join(c or "" for c in casti)))
+
+
 def kmen(prijmeni):
     """Kmen příjmení pro oba rody: Červenková → červenk, Přibylová → přibyl, Veselá → vesel."""
     s = prijmeni.lower()
@@ -295,6 +408,10 @@ def shoduje(slova, cile, ocr=False):
     for w in slova:
         for c in cile:
             d = 1 if ocr and len(c) >= 6 else 0
+            if not d:
+                if w.startswith(c) and len(w) <= len(c) + 4:
+                    return w
+                continue
             if len(c) - d <= len(w) <= len(c) + 4 and lev(w[: len(c)], c, d) <= d:
                 return w
     return None
@@ -353,12 +470,21 @@ def cte_uzivatel(cetl):
     return bool(_JMENO[0]) and _JMENO[0] in hnorm(cetl)
 
 
-def zapisy_indexu():
-    """[(kniha z knihy.json, řádek precteno.tsv jako dict)] – precteno.json odkazuje na knihu pořadím v knihy.json."""
-    knihy = json_z(f"{INDEX}/data/knihy.json") or []
-    sloupce = ("snimek", "datum", "typ", "obec", "osoby", "ostatni", "jistota", "cetl", "odkaz")
-    return [(knihy[r[0]], dict(zip(sloupce, r[1:]))) for r in (json_z(f"{INDEX}/data/precteno.json") or [])
-            if isinstance(r, list) and r and r[0] < len(knihy)]
+SLOUPCE = ("snimek", "datum", "typ", "obec", "osoby", "ostatni", "jistota", "cetl", "odkaz")
+
+
+def najdi_slova(db, cile, kde="", hodnoty=()):
+    """[(číslo knihy, zápis jako dict)] v pořadí indexu, kde některé slovo začíná některým tvarem; kde = další podmínka SQL."""
+    dotaz = " OR ".join(f'"{c}"*' for c in cile if re.fullmatch(r"[a-z]{3,}", c))
+    if not dotaz:
+        return []
+    return [(r[0], dict(zip(SLOUPCE, r[1:]))) for r in db.execute(
+        f"select kniha, {', '.join(SLOUPCE)} from zapisy where id in (select rowid from slova where slova match ?) {kde} order by id",
+        (dotaz, *hodnoty))]
+
+
+def knihy_databaze(db):
+    return {i: json.loads(d) for i, d in db.execute("select kniha, data from knihy order by kniha")}
 
 
 def radek_zapisu(k, z):
@@ -371,10 +497,12 @@ def hledej(slova, vse=False, limit=15):
     dalsi = [hnorm(s) for s in slova[1:]]
     knihy, vzory = projekt()
     nase, jinde = [], {}
-    for k, z in zapisy_indexu():
-        text = " ".join(z.get(x) or "" for x in ("obec", "osoby", "ostatni"))
-        w = re.findall(r"[a-z]{3,}", hnorm(text))
-        if not shoduje(w, cile) or any(d not in hnorm(text) for d in dalsi):
+    db = data_indexu()
+    vsechny = knihy_databaze(db)
+    for i, z in najdi_slova(db, cile):
+        k = vsechny[i]
+        text = hnorm(" ".join(z.get(x) or "" for x in ("obec", "osoby", "ostatni")))
+        if not shoduje(re.findall(r"[a-z]{3,}", text), cile) or any(d not in text for d in dalsi):
             continue
         if k["id"] in knihy or obec_sedi(z["obec"], vzory):
             nase.append((k, z))
@@ -437,28 +565,34 @@ def shody(jen=None, limit=6):
     i strojový text (jen čísla snímků – vodítko ke čtení, ne doklad)."""
     knihy, vzory = projekt()
     vz = dict(vzory)
-    zapisy = zapisy_indexu()
-    knihy_indexu = {k["id"]: k for k in (json_z(f"{INDEX}/data/knihy.json") or [])}   # i knihy jen s OCR
+    db = data_indexu()
+    vsechny = knihy_databaze(db)
+    knihy_indexu = {k["id"]: k for k in vsechny.values()}   # i knihy jen s OCR
     popis = {i: " ".join((k["nazev"], k["farnost"], k["obsah"])) for i, k in knihy_indexu.items()}
     # velké město (Praha, Vídeň) má v indexu desítky knih: shody tam jen v knihách projektu, strojový text vůbec
     velke = {m for m, v in vzory if sum(1 for t in popis.values() if v.search(t)) > 10}
     mame = snimky_projektu()
     ocr_cache = {}
+    # obce a knihy indexu, které patří k místům projektu (velká města jen v knihách projektu)
+    db.execute("create temp table obce_mist(obec, misto)")
+    db.executemany("insert into obce_mist values(?,?)", [
+        (ob, m) for (ob,) in db.execute("select distinct obec from zapisy").fetchall()
+        for m, v in vzory if m not in velke and (v.search(ob or "") or v.search(hnorm(ob)))])
+    db.execute("create temp table knihy_mist(kniha, misto)")
+    db.executemany("insert into knihy_mist values(?,?)", [
+        (i, m) for i, k in vsechny.items() if k["id"] in knihy for m, v in vzory if v.search(popis[k["id"]])])
+    slova_ocr = functools.lru_cache(maxsize=None)(lambda text: re.findall(r"[a-z]{3,}", hnorm(text)))
     nic, vypsano = 0, {}
     for c, jm, prijmeni, mista in osoby_projektu():
         if jen and str(c) != str(jen):
             continue
         cile = sorted({t for p in prijmeni for t in tvary(p)})
-        nalez = []
-        for k, z in zapisy:
-            if cte_uzivatel(z["cetl"]) or (k["id"], str(z["snimek"])) in mame:
-                continue
-            v_obci = any(vz[m].search(z["obec"] or "") or vz[m].search(hnorm(z["obec"])) for m in mista - velke)
-            v_knize = k["id"] in knihy and any(vz[m].search(popis.get(k["id"], "")) for m in mista)
-            if not (v_obci or v_knize):
-                continue
-            if shoduje(re.findall(r"[a-z]{3,}", hnorm(" ".join((z["osoby"] or "", z["ostatni"] or "")))), cile):
-                nalez.append((k, z))
+        otazniky = ",".join("?" * len(mista))
+        nalez = [(vsechny[i], z) for i, z in najdi_slova(
+            db, cile, f"and (obec in (select obec from obce_mist where misto in ({otazniky})) "
+                      f"or kniha in (select kniha from knihy_mist where misto in ({otazniky})))", (*mista, *mista))
+                 if not cte_uzivatel(z["cetl"]) and (vsechny[i]["id"], str(z["snimek"])) not in mame
+                 and shoduje(slova_textu(z["osoby"], z["ostatni"]), cile)]
         ocr = {}
         for k in knihy_indexu.values():
             if not k.get("ocr_stran") or not any(vz[m].search(popis[k["id"]]) for m in mista - velke):
@@ -466,7 +600,7 @@ def shody(jen=None, limit=6):
             if k["id"] not in ocr_cache:
                 ocr_cache[k["id"]] = ocr_knihy(k)
             for r in ocr_cache[k["id"]]:
-                if shoduje(re.findall(r"[a-z]{3,}", hnorm(r.get("text"))), cile, ocr=True):
+                if shoduje(slova_ocr(r.get("text")), cile, ocr=True):
                     ocr.setdefault(k["id"], set()).add(str(r.get("snimek")))
         if not nalez and not ocr:
             nic += 1

@@ -5,7 +5,7 @@ teprve potom vidí data, a u každého předka se ptá, čím je vazba na rodič
 
 | | Malá kontrola | Velký audit |
 |---|---|---|
-| Kdy | po uzavřené větvi | u milníku (hotová velká větev, před zveřejněním webu) |
+| Kdy | po uzavřené větvi, nejpozději po asi 20 nových zápisech | u milníku (hotová velká větev, před zveřejněním webu) |
 | Kdo | 1 pomocník na silnějším modelu s vysokým úsilím | více pomocníků, viz Uspořádání velkého auditu |
 | Co | jen nové zápisy a vazby | výběr zápisů přímých předků, všechny vazby přímé linie, postup, vynechané cesty |
 | Příprava | `python3 -I tools/naslepo.py pracovni/kontrola_<datum>_<větev> --od <uložení před začátkem větve>` | `python3 -I tools/naslepo.py pracovni/kontrola_<datum>_audit --audit 40` |
@@ -15,6 +15,8 @@ Spotřeba (orientačně): malá kontrola 8 zápisů asi 350 tisíc tokenů a 7 m
 
 ## Uspořádání velkého auditu
 - **Zápisy:** jeden silný model, každý pomocník nejvýš 20 zápisů (dostane rozsah čísel z `seznam.md`), body 1–4.
+- **Najednou nejvýš 2–4 pomocníci**, výsledky ať ukládají průběžně: když dojde limit, ztratí se málo práce a navážou.
+- Když běží malé kontroly, auditu zbývají starší nezkontrolované zápisy a nové nebo změněné vazby.
 - **Vazby přímé linie:** dva pomocníci s různými modely, každý sám, body 5–7.
 - **Ověření:** nálezy projde na snímcích další pomocník – kontroloři se v jednotlivých čteních taky mýlí.
 - U každého zápisu zkontroluj, že všechny jmenované osoby jsou v datech.

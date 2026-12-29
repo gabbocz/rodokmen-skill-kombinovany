@@ -40,7 +40,7 @@ je oddíl s řádkem pod nadpisem:
 - Jde to na web: adresy, telefony ani e-maily sem nepiš.
 
 ## Web: drobnosti
-- `web.json` → `sourozenci.roky` (`{"eva": 2018}`) dá rok do středu vějíře dítěti, které ho jinde na webu nemá.
+- `web.json` → `sourozenci.roky` (`{"eva": 2010}`) dá rok do středu vějíře dítěti, které ho jinde na webu nemá.
 - Před každým sestavením `scripts/uklid_dist.mjs` smaže ze `dist/` kopie „en 2“, které tam přidává iCloud.
 
 ## Po aktualizaci projektu

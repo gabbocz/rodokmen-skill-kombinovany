@@ -10,8 +10,11 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - Základ Po předcích 1.15.0, k tomu nástroje z verzí borisbosiak, vzoha a micl79 a vlastní doplňky (`reference/doplnky.md`).
 - Web: stránka Úkoly a žádosti, rok dítěte ve středu vějíře, úklid kopií z iCloudu před sestavením.
 - `precteno.py` nebere „nepřečteno“ a plán za „Dál:“ jako přečtený snímek.
-
-## Připravuje se
+- **Oprava `sdileni.py hledej` a `shody`:** index matrik přesunul zápisy z `data/precteno.json` do částí `data/precteno/<c>.json.gz`
+  a nástroj mlčky hlásil „nic nenalezeno“. Teď čte části, ověří jejich počty a bez dat skončí chybou.
+- `sdileni.py`: místní kopie indexu je v SQLite s rejstříkem slov, hledání trvá zlomek sekundy místo asi 12 s. Obnoví se
+  nejvýš jednou denně, a jen když má web jinou verzi.
+- Kontroly: malá kontrola nejpozději po asi 20 zápisech, u velkého auditu nejvýš 2–4 pomocníci najednou.
 
 ### Nové
 - **Živá ukázka** rodinného webu na [predci.lunashirley.work](https://predci.lunashirley.work): celý web vymyšlených Novákových, bez přihlášení.

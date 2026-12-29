@@ -87,8 +87,26 @@ PRECTENO = [[0, "300", "1755-01-27", "N", "Choceň", "dítě: Alžběta; otec: T
             [0, "321", "1759-01-17", "N", "Choceň", "dítě: Dorota; otec: Jan Walach", "", "vysoká", "Jiný 2026-11-02", ""],
             [1, "5", "1800-01-01", "N", "Jinde", "dítě: Jan; otec: Josef Příhoda", "", "vysoká", "X 2026-11-03", ""]]
 OCR = "snimek\tsoubor\tstrana\tradek\ttext\n319\tf\tL\t11\tbarne, Przihöda\n320\tf\tL\t12\tnic tu není\n"
-sdileni.json_z = lambda url: KNIHY if url.endswith("knihy.json") else PRECTENO if url.endswith("precteno.json") else None
-sdileni.stahni = lambda url, max_stari=0: OCR if url.endswith("ocr-pero.tsv") else None
+CAST = 2
+UVOD = 'const UVOD = {"verze":"1","cast":2,"zapisu":3};\n'
+
+
+def cast_indexu(url):
+    """Podstrčený web indexu: seznam knih a zápisy po částech."""
+    if url.endswith("knihy.json"):
+        return KNIHY
+    c = int(url.rsplit("/", 1)[1].split(".")[0])
+    return PRECTENO[c * CAST:(c + 1) * CAST]
+
+
+for i, k in enumerate(KNIHY):
+    k["precteno"] = sum(r[0] == i for r in PRECTENO)
+sdileni.CACHE = os.path.join(projekt, "cache")
+sdileni.INDEX_KOPIE = os.path.join(sdileni.CACHE, "index.db")
+os.makedirs(sdileni.CACHE)
+sdileni._stahni_json = cast_indexu
+sdileni.json_z = lambda url: KNIHY if url.endswith("knihy.json") else None
+sdileni.stahni = lambda url, max_stari=0: OCR if url.endswith("ocr-pero.tsv") else UVOD if url == sdileni.INDEX + "/" else None
 json.dump({"ch": {"url": "https://aron.vychodoceskearchivy.cz/apu/1a6d0b5c-5f05"}}, open("data/svazky.json", "w"))
 json.dump([{"klic": "a1755", "svazek": "ch", "snimek": 300, "druh": "N", "datum": "27. 1. 1755"}], open("data/zaznamy.json", "w"))
 json.dump({"Choceň": {"re": "Choc(eň|ni|ně)", "lat": 50, "lon": 16}}, open("data/mista.json", "w", encoding="utf-8"), ensure_ascii=False)
@@ -106,6 +124,37 @@ with contextlib.redirect_stdout(out):
 t = out.getvalue()
 ok("4 Tomáš Příhoda" in t and "sn. 300" not in t and "OCR vca/1a6d0b5c: sn. 319" in t and "Novák" not in t,
    "shody: bez zápisu projektu a žijících, OCR jen snímek\n" + t)
+
+# ---------- kopie indexu: obnova, výpadek, změna během stahování ----------
+def konec():
+    """Text, se kterým nástroj skončil, nebo None."""
+    try:
+        sdileni.data_indexu().close()
+    except SystemExit as e:
+        return str(e.code)
+    return None
+
+
+def nic(url):
+    raise urllib.error.HTTPError(url, 404, "nic", None, None)
+
+
+import time, urllib.error  # noqa: E402
+db = sdileni.data_indexu()
+ok(len(sdileni.knihy_databaze(db)) == 2 and db.execute("select count(*) from zapisy").fetchone()[0] == 3, "kopie: všechny části")
+db.close()
+sdileni._stahni_json = nic
+os.utime(sdileni.INDEX_KOPIE, (time.time() - 2 * sdileni.DEN,) * 2)
+ok(konec() is None and time.time() - os.path.getmtime(sdileni.INDEX_KOPIE) < 60, "stejná verze: nic se nestahuje, kopie platí dál")
+UVOD = UVOD.replace('"verze":"1"', '"verze":"2"')
+os.utime(sdileni.INDEX_KOPIE, (time.time() - 2 * sdileni.DEN,) * 2)
+ok(konec() is None, "nová verze nejde stáhnout: hledá se v poslední kopii")
+os.remove(sdileni.INDEX_KOPIE)
+ok("nejde" in (konec() or ""), "bez kopie nástroj skončí, nehlásí prázdný výsledek")
+sdileni._stahni_json = cast_indexu
+PRECTENO.append([1, "6", "", "N", "", "", "", "", "", ""])
+KNIHY[0]["precteno"] += 1
+ok("nejde" in (konec() or ""), "části z různých sestavení se odmítnou")
 
 r = ["74", "1918-01-17", "Z", "", "x", "", "vysoká", "claude-opus-5-5/high 2026-11-11 (Ondra)", ""]
 ok(sdileni.stejne_cteni(r, ["74", "1918-01-17", "Z"], "claude-opus-5-5/high 2026-11-16 (Ondra)"), "totéž čtení jiný den se nepřidá")
