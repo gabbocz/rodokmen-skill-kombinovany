@@ -2,7 +2,7 @@
 
     python3 -I tests/sdileni/test_sdileni.py
 """
-import json, os, sys, tempfile
+import contextlib, gzip, io, json, os, sys, tempfile, time, urllib.error
 
 TOOLS = os.environ.get("SDILENI_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "rodokmen", "tools")
 # slusne.py (brzda) bere z adresáře nástrojů skillu, je-li sdileni.py mimo něj: SKILL_TOOLS=…/skills/rodokmen/tools
@@ -80,21 +80,46 @@ ok(sdileni.shoduje(["przihoga"], sdileni.tvary("příhod"), ocr=True) == "prziho
 ok(sdileni.kniha_indexu_jinde("https://aron.vychodoceskearchivy.cz/apu/1A6D0B5C-5f05-41fe") == "vca/1a6d0b5c", "ARON klíč indexu")
 ok(sdileni.kniha_indexu_jinde("https://www.mza.cz/actapublica/matrika/detail/7122") == "mza/7122", "MZA klíč indexu")
 
-KNIHY = [{"id": "vca/1a6d0b5c", "nazev": "Choceň N 1725–1785", "farnost": "Choceň", "obsah": "", "url": "u1", "ocr_stran": 2,
+KNIHY = [{"id": "vca/1a6d0b5c", "nazev": "Choceň N 1725–1785", "farnost": "Choceň", "obsah": "", "url": "u1", "ocr_stran": 2, "precteno": 2,
           "ocr_cteni": [{"soubor": "ocr-pero.tsv"}]},
-         {"id": "portafontium/x-01", "nazev": "Jinde 01", "farnost": "Jinde", "obsah": "", "url": "u2", "ocr_stran": 0}]
+         {"id": "portafontium/x-01", "nazev": "Jinde 01", "farnost": "Jinde", "obsah": "", "url": "u2", "ocr_stran": 0, "precteno": 1}]
 PRECTENO = [[0, "300", "1755-01-27", "N", "Choceň", "dítě: Alžběta; otec: Tomáš Przihoda", "", "vysoká", "Někdo 2026-11-01", ""],
             [0, "321", "1759-01-17", "N", "Choceň", "dítě: Dorota; otec: Jan Walach", "", "vysoká", "Jiný 2026-11-02", ""],
             [1, "5", "1800-01-01", "N", "Jinde", "dítě: Jan; otec: Josef Příhoda", "", "vysoká", "X 2026-11-03", ""]]
 OCR = "snimek\tsoubor\tstrana\tradek\ttext\n319\tf\tL\t11\tbarne, Przihöda\n320\tf\tL\t12\tnic tu není\n"
-sdileni.json_z = lambda url: KNIHY if url.endswith("knihy.json") else PRECTENO if url.endswith("precteno.json") else None
-sdileni.stahni = lambda url, max_stari=0: OCR if url.endswith("ocr-pero.tsv") else None
+SIT = {"/data/knihy.json": json.dumps(KNIHY).encode(), "/data/precteno.json.gz": gzip.compress(json.dumps(PRECTENO).encode()),
+       "/knihy/vca/1a6d0b5c/ocr-pero.tsv.gz": gzip.compress(OCR.encode())}
+stazeno = []
+
+
+def urlopen(pozadavek, timeout=0):
+    """Index podstrčený místo sítě; co v něm není, je 404."""
+    cesta = pozadavek.full_url.removeprefix(sdileni.INDEX)
+    stazeno.append(cesta)
+    if cesta not in SIT:
+        raise urllib.error.HTTPError(pozadavek.full_url, 404, "Not Found", {}, None)
+    if isinstance(SIT[cesta], Exception):
+        raise SIT[cesta]
+    return io.BytesIO(SIT[cesta])
+
+
+sdileni.CACHE = tempfile.mkdtemp(prefix="sdileni_cache_")
+sdileni.slusne.pockej = lambda *a, **k: None
+sdileni.urllib.request.urlopen = urlopen
+
+
+def spust(*a):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        kod = sdileni.main(list(a))
+    return kod, out.getvalue(), err.getvalue()
+
+
 json.dump({"ch": {"url": "https://aron.vychodoceskearchivy.cz/apu/1a6d0b5c-5f05"}}, open("data/svazky.json", "w"))
 json.dump([{"klic": "a1755", "svazek": "ch", "snimek": 300, "druh": "N", "datum": "27. 1. 1755"}], open("data/zaznamy.json", "w"))
 json.dump({"Choceň": {"re": "Choc(eň|ni|ně)", "lat": 50, "lon": 16}}, open("data/mista.json", "w", encoding="utf-8"), ensure_ascii=False)
 open("data/osoby.py", "w", encoding="utf-8").write('P = {1: dict(n="Petr Novák", note="Žijící – údaje jen základní."), '
                                                     '4: dict(n="Tomáš Příhoda", f=["* 1731 Choceň"])}\nSIDE = []\n')
-import io, contextlib  # noqa: E402
 out = io.StringIO()
 with contextlib.redirect_stdout(out):
     sdileni.hledej(["Příhoda"])
@@ -106,6 +131,38 @@ with contextlib.redirect_stdout(out):
 t = out.getvalue()
 ok("4 Tomáš Příhoda" in t and "sn. 300" not in t and "OCR vca/1a6d0b5c: sn. 319" in t and "Novák" not in t,
    "shody: bez zápisu projektu a žijících, OCR jen snímek\n" + t)
+CHOCEN = "https://aron.vychodoceskearchivy.cz/apu/1a6d0b5c-a97f-4fa1-a438-ab74ff84c186"
+kod, t, _ = spust("kniha", CHOCEN)
+ok(kod == 0 and "2 přečtených zápisů:" in t and "sn. 321" in t and "Josef Příhoda" not in t, "kniha: zápisy jen z ní\n" + t)
+ok(stazeno.count("/data/precteno.json.gz") == 1, "přečtené zápisy se stahují jednou za den")
+
+
+def zestarni():
+    for f in os.listdir(sdileni.CACHE):
+        os.utime(os.path.join(sdileni.CACHE, f), (time.time() - 2 * sdileni.DEN,) * 2)
+
+
+cele = dict(SIT)
+zestarni()
+SIT["/data/precteno.json.gz"] = cele["/data/precteno.json.gz"][:-20]   # nedotažené stažení
+kod, t, e = spust("hledej", "Příhoda")
+ok(kod == 0 and "sn. 300" in t and "neodpovídá" in e, "nedotažený soubor: poslouží starší kopie\n" + t + e)
+zestarni()
+SIT["/data/precteno.json.gz"] = gzip.compress(json.dumps(PRECTENO[1:]).encode())   # jiné vydání než knihy.json
+kod, t, e = spust("hledej", "Příhoda")
+ok(kod == 1 and "zápisů" not in t and "nesedí" in e, "knihy a zápisy z různých vydání: chyba\n" + t + e)
+SIT["/data/precteno.json.gz"] = cele["/data/precteno.json.gz"]
+ok(spust("hledej", "Příhoda")[0] == 0, "po obnově indexu se stáhne znovu, i když je kopie čerstvá")
+del SIT["/knihy/vca/1a6d0b5c/ocr-pero.tsv.gz"]
+zestarni()
+kod, t, e = spust("shody")
+ok(kod == 0 and "vca/1a6d0b5c (ocr-pero.tsv) se nepodařilo stáhnout" in e, "shody: chybějící strojový text ohlásí\n" + e)
+del SIT["/data/precteno.json.gz"]
+zestarni()
+for prikaz in (("hledej", "Příhoda"), ("shody",), ("kniha", CHOCEN)):
+    kod, t, e = spust(*prikaz)
+    ok(kod == 1 and "není k dispozici" in t + e and "0 přečtených" not in t and "v indexu 0" not in t,
+       f"{prikaz[0]}: přesunutá data indexu jsou chyba, ne prázdný výsledek\n" + t + e)
 
 r = ["74", "1918-01-17", "Z", "", "x", "", "vysoká", "claude-opus-5-5/high 2026-11-11 (Ondra)", ""]
 ok(sdileni.stejne_cteni(r, ["74", "1918-01-17", "Z"], "claude-opus-5-5/high 2026-11-16 (Ondra)"), "totéž čtení jiný den se nepřidá")

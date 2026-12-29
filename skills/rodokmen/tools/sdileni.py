@@ -23,7 +23,7 @@ bez výřezů, fotek a závěrů rodokmenu. Podporované archivy: SOA Plzeň (Po
 SOA Třeboň (digi.ceskearchivy.cz), SOA Zámrsk (ARON), ZA Opava (digi.archives.cz) a MZA Brno (Acta Publica) pro mapu
 i index, k tomu AHMP jen pro index; ostatní (SOA Litoměřice, knihovny) nástroj vynechá a řekne to.
 """
-import datetime, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.request
+import collections, datetime, gzip, http.client, json, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.request, zlib
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data, slusne  # noqa: E402 – brzda (tools/slusne.py)
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows: -I ignoruje PYTHONIOENCODING a cp1250 neumí „→“
     if hasattr(_s, "reconfigure"):
@@ -52,30 +52,39 @@ NAVRH = os.path.join(ROOT, "pracovni", "sdileni")
 # ---------- síť (přes brzdu) a mezipaměť ----------
 
 def stahni(url, max_stari=DEN):
-    """Text z url; uloží se na den. Bez sítě vrátí starší uloženou kopii, jinak None (404 = None)."""
+    """Text z url (.gz rozbalí); uloží se na den. Bez sítě vrátí starší uloženou kopii, jinak None (404 = None)."""
     os.makedirs(CACHE, exist_ok=True)
     path = os.path.join(CACHE, re.sub(r"[^A-Za-z0-9._-]+", "_", url.split("://", 1)[-1])[-180:])
+
+    def text(data):
+        return (gzip.decompress(data) if url.endswith(".gz") else data).decode("utf-8")
+
+    def ulozene():
+        return text(open(path, "rb").read()) if os.path.exists(path) else None
+
     if os.path.exists(path) and time.time() - os.path.getmtime(path) < max_stari:
-        return open(path, encoding="utf-8").read()
+        return ulozene()
     try:
         slusne.pockej(url, obrazek=False)
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": slusne.UA}), timeout=60) as r:
-            text = r.read().decode("utf-8")
+            data = r.read()
+        t = text(data)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
         print(f"sdileni: {url} odpověděl {e.code}", file=sys.stderr)
-        return open(path, encoding="utf-8").read() if os.path.exists(path) else None
-    except OSError as e:
+        return ulozene()
+    except (OSError, EOFError, zlib.error, http.client.HTTPException) as e:   # i nedotažený nebo poškozený .gz
         print(f"sdileni: {url} neodpovídá ({e})", file=sys.stderr)
-        return open(path, encoding="utf-8").read() if os.path.exists(path) else None
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
-    return text
+        return ulozene()
+    with open(path + ".cast", "wb") as f:
+        f.write(data)
+    os.replace(path + ".cast", path)
+    return t
 
 
-def json_z(url):
-    t = stahni(url)
+def json_z(url, max_stari=DEN):
+    t = stahni(url, max_stari)
     return json.loads(t) if t else None
 
 
@@ -142,12 +151,22 @@ def index_knihy():
     return {k["id"]: k for k in (json_z(f"{INDEX}/data/knihy.json") or [])}
 
 
-def precteno_knihy(archiv, kniha):
-    t = stahni(f"{INDEX}/knihy/{archiv}/{kniha}/precteno.tsv")
-    if not t:
-        return []
-    radky = [r.split("\t") for r in t.splitlines() if r.strip()]
-    return [dict(zip(radky[0], r)) for r in radky[1:]]
+class IndexNedostupny(Exception):
+    """Data indexu nejsou: „nevím“, ne „nic tam není“."""
+
+
+def data_indexu():
+    """(knihy.json, řádky precteno.json.gz). Řádek odkazuje na knihu pořadím v knihy.json, soubory proto musí být
+    ze stejného vydání: nesedí-li počty zápisů po knihách, stáhnou se oba znovu."""
+    for stari in (DEN, 0):
+        knihy = json_z(f"{INDEX}/data/knihy.json", stari)
+        radky = json_z(f"{INDEX}/data/precteno.json.gz", stari)
+        if not knihy or not radky:
+            raise IndexNedostupny("přečtené zápisy se nepodařilo stáhnout")
+        pocty = collections.Counter(r[0] for r in radky)
+        if all(pocty.pop(i, 0) == (k.get("precteno") or 0) for i, k in enumerate(knihy)) and not pocty:
+            return knihy, radky
+    raise IndexNedostupny("seznam knih a přečtené zápisy k sobě nesedí, index se asi právě obnovuje")
 
 
 # ---------- čtení ----------
@@ -237,7 +256,11 @@ def kniha(klic_nebo_url):
             print(f"  sn. {b['scan']}: {co}")
     else:
         print("Mapa matrik knihu zatím nemá.")
-    radky = precteno_knihy(archiv_idx, id_indexu(k))
+    try:
+        radky = [z for _, z in zapisy_indexu(f"{archiv_idx}/{id_indexu(k)}")]
+    except IndexNedostupny as e:
+        print(f"Index matrik teď není k dispozici ({e}). Neznamená to, že knihu nikdo nečetl.")
+        return 1
     print(f"Index matrik: {len(radky)} přečtených zápisů" + (":" if radky else " – po přečtení je nasdílej (sdileni.py prehled)."))
     for r in radky:
         print(f"  sn. {r.get('snimek')}: {r.get('typ')} {r.get('datum')} {r.get('obec')} – {r.get('osoby')}")
@@ -295,7 +318,7 @@ def shoduje(slova, cile, ocr=False):
     for w in slova:
         for c in cile:
             d = 1 if ocr and len(c) >= 6 else 0
-            if len(c) - d <= len(w) <= len(c) + 4 and lev(w[: len(c)], c, d) <= d:
+            if len(c) - d <= len(w) <= len(c) + 4 and (w.startswith(c) or d and lev(w[: len(c)], c, d) <= d):
                 return w
     return None
 
@@ -353,12 +376,11 @@ def cte_uzivatel(cetl):
     return bool(_JMENO[0]) and _JMENO[0] in hnorm(cetl)
 
 
-def zapisy_indexu():
-    """[(kniha z knihy.json, řádek precteno.tsv jako dict)] – precteno.json odkazuje na knihu pořadím v knihy.json."""
-    knihy = json_z(f"{INDEX}/data/knihy.json") or []
+def zapisy_indexu(jen=None):
+    """[(kniha z knihy.json, zápis jako dict)], s `jen` jen z knihy s tímto id."""
+    knihy, radky = data_indexu()
     sloupce = ("snimek", "datum", "typ", "obec", "osoby", "ostatni", "jistota", "cetl", "odkaz")
-    return [(knihy[r[0]], dict(zip(sloupce, r[1:]))) for r in (json_z(f"{INDEX}/data/precteno.json") or [])
-            if isinstance(r, list) and r and r[0] < len(knihy)]
+    return [(knihy[r[0]], dict(zip(sloupce, r[1:]))) for r in radky if jen is None or knihy[r[0]]["id"] == jen]
 
 
 def radek_zapisu(k, z):
@@ -421,11 +443,13 @@ def osoby_projektu():
 
 
 def ocr_knihy(k):
-    """Řádky strojového čtení knihy z indexu (ocr-*.tsv), stažené přes brzdu a uložené na den."""
+    """Řádky strojového čtení knihy z indexu (ocr-*.tsv.gz), stažené přes brzdu a uložené na den."""
     radky = []
     for c in k.get("ocr_cteni") or []:
-        t = stahni(f"{INDEX}/knihy/{k['id']}/{c['soubor']}")
-        if t:
+        t = stahni(f"{INDEX}/knihy/{k['id']}/{c['soubor']}.gz")
+        if not t:
+            print(f"sdileni: strojový text {k['id']} ({c['soubor']}) se nepodařilo stáhnout, neprohledán", file=sys.stderr)
+        else:
             rr = t.splitlines()
             hl = rr[0].split("\t")
             radky += [dict(zip(hl, r.split("\t"))) for r in rr[1:] if r.strip()]
@@ -443,6 +467,16 @@ def shody(jen=None, limit=6):
     # velké město (Praha, Vídeň) má v indexu desítky knih: shody tam jen v knihách projektu, strojový text vůbec
     velke = {m for m, v in vzory if sum(1 for t in popis.values() if v.search(t)) > 10}
     mame = snimky_projektu()
+    podle_obce, podle_knihy = {}, {}   # index má statisíce zápisů: místa se porovnají jednou, ne u každé osoby
+    for i, (k, z) in enumerate(zapisy):
+        if cte_uzivatel(z["cetl"]) or (k["id"], str(z["snimek"])) in mame:
+            continue
+        podle_obce.setdefault(z["obec"] or "", []).append(i)
+        if k["id"] in knihy:
+            podle_knihy.setdefault(k["id"], []).append(i)
+    obce = [(o, hnorm(o), ii) for o, ii in podle_obce.items()]
+    v_obci = {m: {i for o, h, ii in obce if v.search(o) or v.search(h) for i in ii} for m, v in vzory if m not in velke}
+    v_knize = {m: {i for kn, ii in podle_knihy.items() if v.search(popis.get(kn, "")) for i in ii} for m, v in vzory}
     ocr_cache = {}
     nic, vypsano = 0, {}
     for c, jm, prijmeni, mista in osoby_projektu():
@@ -450,13 +484,8 @@ def shody(jen=None, limit=6):
             continue
         cile = sorted({t for p in prijmeni for t in tvary(p)})
         nalez = []
-        for k, z in zapisy:
-            if cte_uzivatel(z["cetl"]) or (k["id"], str(z["snimek"])) in mame:
-                continue
-            v_obci = any(vz[m].search(z["obec"] or "") or vz[m].search(hnorm(z["obec"])) for m in mista - velke)
-            v_knize = k["id"] in knihy and any(vz[m].search(popis.get(k["id"], "")) for m in mista)
-            if not (v_obci or v_knize):
-                continue
+        for i in sorted(set().union(*(v_obci.get(m, set()) | v_knize[m] for m in mista))):
+            k, z = zapisy[i]
             if shoduje(re.findall(r"[a-z]{3,}", hnorm(" ".join((z["osoby"] or "", z["ostatni"] or "")))), cile):
                 nalez.append((k, z))
         ocr = {}
@@ -942,6 +971,9 @@ def main(a):
             return odeslat(args[0] if args else None)
     except slusne.Zastaveno:
         return slusne.KOD
+    except IndexNedostupny as e:
+        print(f"Index matrik teď není k dispozici ({e}). Neznamená to, že v něm nic není, zkus to později.", file=sys.stderr)
+        return 1
     print(__doc__)
     return 2
 

@@ -38,6 +38,7 @@ Ve smyčce Fáze 2, krok 3 (Najdi svazek), **před otevřením knihy**:
   (posuny stránkování, oddíly po vsích) a kolik zápisů z knihy už je v indexu.
 - `python3 -I tools/sdileni.py kniha <klíč svazku | adresa knihy>` – všechny orientační body knihy a zápisy, které už
   někdo přečetl. Je-li hledaný zápis v indexu, **ověř ho na snímku** (odkaz ze snímku) – ušetříš hledání, ne čtení.
+  Hláška „index teď není k dispozici“ znamená nevím, ne že knihu nikdo nečetl.
 
 **Podle jména** (dřív než se vybere svazek, #194):
 - `python3 -I tools/sdileni.py hledej "Příjmení" [křestní nebo obec] [--vse]` – zápisy z indexu s tímto příjmením,

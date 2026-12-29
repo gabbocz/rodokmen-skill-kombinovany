@@ -12,6 +12,11 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - Řádek „Od tvé poslední návštěvy“ na úvodní stránce webu zmizí, jakmile návštěvník otevře Co přibylo. Dřív tam zůstal
   ještě šest hodin.
 - Tentýž řádek nově počítá i to, co na web přibylo později v den, kdy tam návštěvník už byl. Dřív se o tom nedozvěděl.
+- **Hledání v indexu matrik zase nachází.** Index 29. 12. 2026 přesunul svá data a `hledej`, `shody` i `kniha` od té doby
+  tvrdily, že v něm nic není. Všechny tři teď čtou nové soubory včetně strojových přepisů. Když se data nepodaří
+  stáhnout nebo k sobě nesedí, řeknou to a nevydávají to za prázdný výsledek. **Díky: gabbocz** za hlášení s rozborem
+  i vlastní řešení (#12).
+- Hledání v indexu je rychlejší: příjmení asi čtyřikrát, `shody` pro celý rodokmen trvají minutu místo mnoha.
 
 ## 1.16.0 – 28. 12. 2026
 
