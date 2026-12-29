@@ -28,6 +28,8 @@ Co je tu navíc proti verzi Po předcích 1.16.0 (stav 29. 12. 2026). Síť i ta
 - Zásah je stopa: zápis přečti na snímku, do té doby `prob`.
 
 ## Kontroly
+- `naslepo.py` a `kontroly.md` jsou naše (gabbocz, [PR 316](https://github.com/sarsonj/rodokmen-skill/pull/316)), Po předcích je má od verze 1.9.0.
+  `naslepo.py <složka> --od <commit>` připraví malou kontrolu, `--audit <počet>` velký audit; pomocník čte výřezy bez našeho přepisu.
 - Malá kontrola naslepo po každé uzavřené větvi, nejpozději po asi 20 nových zápisech. U velkého auditu nejvýš 2–4 pomocníci
   najednou a výsledky ukládat průběžně (`kontroly.md`).
 - `precteno.py` nebere „nepřečteno“, „nečteno“, „zbývá“ ani plán za „Dál:“ v deníku jako přečtený snímek.

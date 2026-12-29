@@ -9,7 +9,7 @@ Skill pro Claude Code, který spojuje několik verzí skillu Rodokmen do jedné.
 | [borisbosiak/rodokmen-skill](https://github.com/borisbosiak/rodokmen-skill) | slovenské hroby `hroby_sk.py` |
 | [vzoha/dejiny-domu-skill](https://github.com/vzoha/dejiny-domu-skill) | `hroby.py`, `valecne_hroby.py`, `narp.py`, `nazvy.py`, `zesil_snimek.py`, pravidla proti chybám ve čtení |
 | [micl79/rodokmen-skill](https://github.com/micl79/rodokmen-skill) | fronta hledání `fronta.py` |
-| vlastní | stránka Úkoly a žádosti, `porovnej_mh.py`, `overit_upravy.py`, drobné opravy webu a nástrojů |
+| vlastní | nezávislá kontrola: čtení naslepo `naslepo.py`, malé kontroly a velké audity ([kontroly.md](skills/rodokmen/reference/kontroly.md)), v základu od verze 1.9.0; oprava a zrychlení hledání v indexu matrik (`sdileni.py`), stránka Úkoly a žádosti, `porovnej_mh.py`, `overit_upravy.py`, drobné opravy webu a nástrojů |
 
 Co je navíc a jak se to používá: [reference/doplnky.md](skills/rodokmen/reference/doplnky.md). Autoři a licence: [NOTICE](NOTICE), [LICENSE](LICENSE) (MIT).
 Repozitář neobsahuje údaje žádné skutečné rodiny, ukázky jsou vymyšlené.
