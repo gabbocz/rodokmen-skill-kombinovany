@@ -6,8 +6,8 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se – zkombinovaná verze (28. 12. 2026)
-- Základ Po předcích 1.15.0, k tomu nástroje z verzí borisbosiak, vzoha a micl79 a vlastní doplňky (`reference/doplnky.md`).
+## Připravuje se – zkombinovaná verze (29. 12. 2026)
+- Základ Po předcích 1.16.0 (nově `dalsi.py` – co hledat dál, `misto.py` – kolik místa projekt zabírá), k tomu nástroje z verzí borisbosiak, vzoha a micl79 a vlastní doplňky (`reference/doplnky.md`).
 - Web: stránka Úkoly a žádosti, rok dítěte ve středu vějíře, úklid kopií z iCloudu před sestavením.
 - `precteno.py` nebere „nepřečteno“ a plán za „Dál:“ jako přečtený snímek.
 - **Oprava `sdileni.py hledej` a `shody`:** index matrik přesunul zápisy z `data/precteno.json` do částí `data/precteno/<c>.json.gz`
@@ -16,9 +16,31 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
   nejvýš jednou denně, a jen když má web jinou verzi.
 - Kontroly: malá kontrola nejpozději po asi 20 zápisech, u velkého auditu nejvýš 2–4 pomocníci najednou.
 
+### Opravy
+- Řádek „Od tvé poslední návštěvy“ na úvodní stránce webu zmizí, jakmile návštěvník otevře Co přibylo. Dřív tam zůstal
+  ještě šest hodin.
+- Tentýž řádek nově počítá i to, co na web přibylo později v den, kdy tam návštěvník už byl. Dřív se o tom nedozvěděl.
+
+## 1.16.0 – 28. 12. 2026
+
 ### Nové
-- **Živá ukázka** rodinného webu na [predci.lunashirley.work](https://predci.lunashirley.work): celý web vymyšlených Novákových, bez přihlášení.
-  Staví ji `ukazka-web/postav.py`. Rodinných webů se to netýká, ty zůstávají za přihlášením a mimo vyhledávače.
+**Co hledat dál**
+- Zeptejte se, kde hledat dál, a Claude najde nejistou vazbu, na které stojí nejvíc předků, i zápis, který o ní rozhodne. Na
+  skutečném rodokmenu asi 24 hledání ve FamilySearch za jediný den potvrdilo tři nejisté předky a přidalo dva nové.
+- `dalsi.py` k tomu seřadí i místa, kde strom končí. U každého cíle řekne, z kterých let a kde zápis hledat, co už se
+  hledalo, kdo se jmenoval stejně a jak se jméno psalo.
+- Dá hotové dotazy do FamilySearch a PM Genealogie, než se otevře kniha. Křty hledá podle jmen rodičů i se sourozenci, sňatky
+  podle křestního jména partnera, úmrtí jen mezi pohřby a vdané ženy i pod příjmením muže. Sám na síť nechodí a data nemění.
+- Nový návod v `portaly.md`: jak zásah z indexu FamilySearch ověřit na snímku a jak ho uložit, aby se číslo obrázku nepletlo
+  s číslem snímku v archivu.
+
+**Kolik místa projekt zabírá**
+- `misto.py` ukáže, kolik zabírají doklady, pracovní soubory a sestavený web a jak daleko je limit hostingu. Řekne, co jde
+  vytvořit znovu a které pracovní soubory data nejmenují. Nic nemaže.
+
+**Živá ukázka**
+- Celý web vymyšlených Novákových bez přihlášení: [predci.lunashirley.work](https://predci.lunashirley.work). Staví ho
+  `ukazka-web/postav.py`. Rodinných webů se to netýká, ty zůstávají za rodinnou otázkou a mimo vyhledávače.
 
 ## 1.15.0 – 28. 12. 2026
 

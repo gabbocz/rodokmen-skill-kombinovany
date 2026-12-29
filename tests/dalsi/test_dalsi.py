@@ -1,0 +1,307 @@
+"""Co hledat dál (tools/dalsi.py): pořadí cílů, okna let, tvary jmen a dotazy do indexů. Vymyšlená rodina."""
+import copy, json, os, re, shutil, subprocess, sys
+
+import pytest
+
+TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "rodokmen", "tools")
+
+P = {1: dict(n="Eva Dubinová", y="* 1985", st="fam", sex="F", f=[], note="Žijící – údaje jen základní."),
+     2: dict(n="Karel Dubina", y="1890–1960", st="doc", f=["* 3. 5. 1890 Lhota čp. 12", "× 1915 Lhota, Anna Vaňková"], r=["n2"]),
+     3: dict(n="Anna Vaňková", y="1894–1970", st="doc", f=["* 1. 2. 1894 Lhota"], r=["n3"]),
+     4: dict(n="Josef Dubina", y="", st="prob", f=["sedlák ve Lhotě čp. 12 (1888)"], note="Psáno „Dubinna“ (?)."),
+     5: dict(n="Marie Děcká", y="1868–1920", st="doc", f=["* 1868 Lhota", "× 1889 Lhota, Josef Dubina"], r=["n5", "o5"]),
+     6: dict(n="Václav Vaněk", y="", st="doc", f=[], r=["n3"]),
+     7: dict(n="matka neuvedena", y="", st="unk", f=[]),
+     8: dict(n="Matěj Dubina", y="", st="doc", f=[], r=[]),
+     9: dict(n="Rozina Malá", y="", st="doc", f=[]),
+     10: dict(n="Jiří Děcký", y="", st="doc", f=[], r=["n5"])}
+ZAZNAMY = [dict(klic="n2", druh="N", datum="3. 5. 1890", svazek="a"), dict(klic="n3", druh="N", datum="1. 2. 1894", svazek="a"),
+           dict(klic="n5", druh="N", datum="1868", svazek="a"), dict(klic="o5", druh="O", datum="1889", svazek="a")]
+PREPISY = {"n5": {"orig": "[Otec] Georg Dietzky, Bauer; [Matka] Maria Kahanek"}}
+DENIK = ("| # | datum | zdroj | rozsah | hledáno | výsledek | citace |\n|---|---|---|---|---|---|---|\n"
+         "| 1 | 2026-12-01 | N Lhota, sn. 4 | 1860–1870 | křest 4 Josefa | NENALEZENO-DOKLAD: nic | — |\n"
+         "| 2 | 2026-12-02 | N Lhota, sn. 10 | 4. 10. 1868 | 10 | NALEZENO: otec | — |\n"
+         "| 3 | 2026-12-03 | O Lhota | 1850 | Matěj Dubina | STOPA: kmotr | — |\n")
+
+
+def projekt(tmp_path, osoby=P, same=None, side=(), archiv="Zemský archiv v Opavě"):
+    if not (tmp_path / "tools").exists():
+        shutil.copytree(TOOLS, tmp_path / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+        (tmp_path / "data").mkdir()
+    zapis = lambda jm, x: (tmp_path / "data" / jm).write_text(x if isinstance(x, str) else json.dumps(x, ensure_ascii=False), encoding="utf-8")
+    zapis("osoby.py", f"P = {osoby!r}\nSIDE = {list(side)!r}\nSAME = {same or {}!r}\n")
+    zapis("zaznamy.json", ZAZNAMY)
+    zapis("prepisy.json", PREPISY)
+    zapis("svazky.json", {"a": {"archiv": archiv, "svazek": "N Lhota"}})
+    zapis("mista.json", {"Lhota": {"re": "Lhot", "lat": 49, "lon": 15}})
+    zapis("research_log.md", DENIK)
+
+
+def spust(tmp_path, *a):
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(tmp_path / "tools" / "dalsi.py"), *a],
+                       capture_output=True, text=True, encoding="utf-8", cwd=tmp_path)
+    assert "Traceback" not in r.stderr, r.stderr
+    return r
+
+
+@pytest.fixture
+def d(tmp_path):
+    projekt(tmp_path)
+    return tmp_path
+
+
+def test_nejista_vazba_je_prvni_a_nad_ni_se_nehleda(d):
+    out = spust(d).stdout
+    slabe, konce = out.split("Kde strom končí")
+    assert "1 nejistých vazeb, stojí na nich 3 " in slabe          # 4 a nad ním 8 a 9
+    assert "1. 4 Josef Dubina [prob]: padlo by s ním i 2 předků" in slabe
+    assert "8 Matěj" not in konce and "9 Rozina" not in konce and "Dalším 2 předkům" in konce
+    assert "1. 5 Marie Děcká (1868–1920) [doc]: chybí matka" in konce and "2. 6 Václav Vaněk" in konce and "10 Jiří Děcký" in konce
+    assert "Karel Dubina (1890–1960) [doc]: chybí" not in out        # má oba rodiče
+    assert "7 matka neuvedena" not in out and "Eva" not in out       # zástupná a žijící osoba nejsou cíl
+
+
+def test_vetev_a_pocet(d):
+    out = spust(d, "--vetev", "3").stdout
+    assert "Václav Vaněk" in out and "Josef Dubina" not in out
+    assert "(a dalších 2; --pocet N)" in spust(d, "--pocet", "1").stdout
+
+
+def test_pevna_cesta_pres_same_staci(tmp_path):
+    """Předek, ke kterému vede i pevná cesta, není zmrazený nejistou vazbou na té druhé."""
+    osoby = copy.deepcopy(P)
+    osoby[12] = dict(n="Matěj Dubina", y="", st="doc", f=[])
+    projekt(tmp_path, osoby, same={12: 8})
+    konce = spust(tmp_path).stdout.split("Kde strom končí")[1]
+    assert "8 Matěj Dubina" in konce
+
+
+def test_okna_let_a_uz_precteny_zapis(d):
+    out = spust(d, "4").stdout
+    kroky = out.split("v tomto pořadí:")[1].split("Příjmení")[0]
+    assert "křest dítěte 2" not in kroky                              # n2 je jeho vlastní křest
+    assert "1. sňatek dítěte 2 Karel Dubina 1915 (datum znáš, zápis v datech není)" in kroky
+    assert re.search(r"křest 1839–1873 \(podle sňatku a dítěte \(2\) a řemesla\)", kroky)  # otec 16–65 let, sedlák už 1888
+    assert "sňatek 1889" not in out                                   # o5 cituje jeho žena
+
+
+def test_zapis_ditete_neni_zapis_rodice(d):
+    """Václav cituje jen křest dcery: jeho vlastní křest a sňatek se dál hledají."""
+    kroky = spust(d, "6").stdout
+    assert "sňatek 1859–1909" in kroky and "křest 1829–1878" in kroky
+
+
+def test_tvary_jmena_a_odkazy(d):
+    out = spust(d, "10").stdout
+    assert "Příjmení v zápisech rodiny: Dietzky" in out and "Kahanek" not in out.split("Dřívější")[0]
+    assert "f.collectionId=1804263&q.givenName=Georg&q.surname=Dietzky" in out and "pmgenealogie" not in out
+    assert "Dubinna" in spust(d, "4").stdout
+
+
+def test_krest_se_hleda_i_podle_rodicu(d):
+    out = spust(d, "4").stdout                                          # křest dítěte 2 už je přečtený, hledá se křest 4, rodiče 8 a 9
+    krest = next(l for l in out.splitlines() if "FamilySearch (" in l and "birthLikeDate" in l)
+    assert "q.fatherGivenName=Mathias" in krest and "q.motherGivenName=Rosina" in krest
+    deti = next(l for l in out.splitlines() if "všechny děti těch rodičů" in l)
+    assert "q.givenName" not in deti and "q.surname" in deti
+    rok = lambda l: [int(x) for x in re.findall(r"birthLikeDate\.(?:from|to)=(\d+)", l)]
+    assert rok(deti)[0] < rok(krest)[0] and rok(deti)[1] > rok(krest)[1]
+    assert "všechny děti" not in spust(d, "10").stdout                  # jeho rodiče data neznají
+
+
+def test_snatek_podle_partnera_a_deti_otce(d):
+    """Bez typu zápisu vrací index u sňatku křty dětí; děti otce se hledají bez jména matky, ať je vidět i jiná manželka."""
+    odkaz = lambda osoba, co: next((l for l in spust(d, osoba).stdout.splitlines() if co in l and "familysearch" in l), "")
+    snatek = odkaz("8", "marriageLikeDate")
+    assert "q.givenName=Mathias&q.surname=Dubina" in snatek and "f.recordType=1" in snatek and "q.spouseGivenName=Rosina" in snatek
+    assert "recordType" not in odkaz("8", "birthLikeDate") and "spouse" not in odkaz("8", "birthLikeDate")
+    muz, zena = odkaz("8", "děti otce"), odkaz("9", "děti otce")
+    for l in (muz, zena):                                               # z karty muže i ženy tentýž otec
+        assert "q.surname=Dubina&q.fatherGivenName=Mathias" in l and "motherGivenName" not in l and "q.givenName" not in l
+    assert "q.givenName=Rosina" in odkaz("9", "marriageLikeDate") and "q.spouseGivenName=Mathias" in odkaz("9", "marriageLikeDate")
+    assert "děti otce" not in spust(d, "4").stdout                      # sňatek dítěte 2 je zapsaný rokem
+    assert "spouseGivenName" not in odkaz("6", "marriageLikeDate")      # 7 „matka neuvedena“ jméno nemá
+
+
+def test_umrti_jen_mezi_pohrby_a_hlavni_osoba(d, tmp_path):
+    """Bez typu vrací index u úmrtí samé křty; „hlavní osoba“ u sňatku by skryla nevěsty."""
+    osoby = copy.deepcopy(P)
+    osoby[8]["y"] = "1800–1867"
+    projekt(tmp_path, osoby)
+    radky = [l for k in ("8", "9", "4") for l in spust(tmp_path, k).stdout.splitlines() if "familysearch" in l]
+    umrti, snatky = [l for l in radky if "deathLikeDate" in l], [l for l in radky if "marriageLikeDate" in l]
+    ostatni = [l for l in radky if "birthLikeDate" in l]
+    assert umrti and snatky and any("děti" in l for l in ostatni)
+    assert all("f.recordType=2" in l and "q.isPrincipal=true" in l for l in umrti)
+    assert all("isPrincipal" not in l and "f.recordType=1" in l for l in snatky)
+    assert all("q.isPrincipal=true" in l and "recordType" not in l for l in ostatni)
+
+
+def test_vdana_zena_je_mezi_pohrby_pod_prijmenim_muze(tmp_path):
+    umrti = lambda k: [l.strip() for l in spust(tmp_path, k).stdout.splitlines() if "deathLikeDate" in l or "/Death?" in l]
+    osoby = copy.deepcopy(P)
+    osoby[9]["y"] = "1805–1870"
+    projekt(tmp_path, osoby)
+    muz, rodne = umrti("9")
+    assert "pod příjmením muže" in muz and "q.givenName=Rosina&q.surname=Dubina" in muz
+    assert "pod rodným" in rodne and "q.surname=Maly" in rodne
+    projekt(tmp_path, osoby, archiv="Moravský zemský archiv v Brně – Sbírka matrik")
+    muz, rodne = umrti("9")
+    assert "SearchString=Dubin%25" in muz and "SearchString2=Rozina" in muz and "SearchString=Mal%25" in rodne
+    for manzel in ("otec neuveden", "?", "Matěj N.", "N. N.", "neznámý otec"):
+        osoby[8] = dict(n=manzel, y="", st="unk", f=[])
+        projekt(tmp_path, osoby)
+        assert len(umrti("9")) == 1 and "q.surname=Maly" in umrti("9")[0]
+    osoby[9]["y"], osoby[8] = "1940–2010", dict(n="Matěj Dubina", y="* 1938", st="doc", f=[], note="Žijící")
+    projekt(tmp_path, osoby)
+    assert all("Dubina" not in l for l in umrti("9"))
+
+
+def test_zijici_a_neznama_jmena_nejdou_do_dotazu(tmp_path):
+    osoby = copy.deepcopy(P)
+    osoby[4] = dict(n="Josef Dubina", y="* 1935", st="doc", f=[], note="Žijící")
+    osoby[5] = dict(n="Marie Děcká", y="1937–2015", st="doc", f=[])
+    projekt(tmp_path, osoby)
+    out = spust(tmp_path, "5").stdout
+    assert "marriageLikeDate" in out and "Joseph" not in out and "děti otce" not in out
+    osoby[4] = dict(n="Josef Dubina", y="1935–2010", st="doc", f=[])       # zemřel, děti ale můžou žít
+    projekt(tmp_path, osoby)
+    assert "děti otce" not in spust(tmp_path, "4").stdout
+    for jmeno in ("N. Malá", "? Malá", "Malíková", "neznámá", "N. N."):
+        osoby = copy.deepcopy(P)
+        osoby[9]["n"] = jmeno
+        projekt(tmp_path, osoby)
+        assert "spouseGivenName" not in spust(tmp_path, "8").stdout, jmeno
+
+
+@pytest.mark.parametrize("snatky, s_partnerem", [
+    ([], True), (["× před 1860 Lhota, Rozina Malá"], True), (["× před 1860 Lhota, Anna Horká"], False),
+    (["× před 1850 Lhota, Anna Horká", "× před 1860 Lhota, Rozina Malá"], False)])
+def test_partner_nesmi_zakryt_jiny_snatek(tmp_path, snatky, s_partnerem):
+    osoby = copy.deepcopy(P)
+    osoby[8]["f"] = snatky
+    projekt(tmp_path, osoby)
+    snatek = next(l for l in spust(tmp_path, "8").stdout.splitlines() if "marriageLikeDate" in l)
+    assert ("q.spouseGivenName=Rosina" in snatek) is s_partnerem and "f.recordType=1" in snatek
+
+
+def test_index_podle_archivu(tmp_path):
+    projekt(tmp_path, archiv="Moravský zemský archiv v Brně – Sbírka matrik")
+    out = spust(tmp_path, "6").stdout
+    assert "https://pmgenealogie.cz/Marriage?SearchString=Van%C4%9Bk%25" in out and "familysearch" not in out
+    projekt(tmp_path, archiv="Štátny archív v Žiline")
+    assert "f.collectionId=1554443" in spust(tmp_path, "6").stdout
+
+
+def test_denik_jen_podle_sloupce_hledano(d):
+    assert "1× v deníku, naposledy č. 1 (2026-12-01, NENALEZENO-DOKLAD)" in spust(d, "4").stdout
+    assert "1× v deníku, naposledy č. 2 (" in spust(d, "10").stdout    # ne datum 4. 10. ani snímek 10
+    assert "naposledy č. 3 (2026-12-03, STOPA)" in spust(d, "8").stdout
+
+
+def test_jmenovci_jen_soucasnici(tmp_path):
+    side = [dict(k=8, n="Josef Dubina (1850–1910)", t="Bratr."), dict(k=8, n="Josef Dubina (1700–1760)", t="Dávný."),
+            dict(k=2, n="Josef Dubina (* 1990)", t="Žijící.")]
+    projekt(tmp_path, side=side)
+    out = spust(tmp_path, "4").stdout
+    assert "Josef Dubina (1850–1910) (u předka 8)" in out and "1700" not in out and "1990" not in out
+
+
+def test_zijici_s_nejistym_stavem_neni_cil(tmp_path):
+    osoby = copy.deepcopy(P)
+    osoby[3] = dict(n="Anna Vaňková", y="* 1968", st="mh", f=[])
+    osoby[6]["y"] = "1935–1999"                                        # jinak by po dceři mohl žít i on
+    projekt(tmp_path, osoby)
+    out = spust(tmp_path).stdout
+    assert "Anna Vaňková" not in out and "6 Václav Vaněk" in out
+
+
+def test_prijmeni_zeny_podle_otce_a_ne_krestni_jmeno(tmp_path):
+    osoby = copy.deepcopy(P)
+    osoby[10] = dict(n="Jiří Král", y="", st="doc", f=[], r=["n5"])
+    projekt(tmp_path, osoby)
+    (tmp_path / "data" / "prepisy.json").write_text(json.dumps({"n5": {"orig": "Vater Karl, Karl Kral, manž. Královi, Jiříku Králu"}}), encoding="utf-8")
+    sys.path.insert(0, str(tmp_path / "tools"))
+    try:
+        import dalsi
+        pr = dalsi.Projekt()
+        pr.S = dalsi.Strom({"P": osoby})
+        assert dalsi.muzsky(pr.S, 3) == "Vaněk"
+        assert dalsi.psano(pr.S, 10, pr.prepisy) == ["Kral"]
+        bez_otce = dalsi.Strom({"P": {2: P[2], 3: P[3], 5: dict(n="Eva Němcová", y="", st="doc", f=[])}})
+        assert dalsi.muzsky(bez_otce, 3) == "Vaň*k*" and dalsi.muzsky(bez_otce, 5) == "Něm*c*"
+        cizi = dalsi.Strom({"P": {2: dict(n="Jan Mužík", y="", st="doc", f=[]), 5: dict(n="Eva Mašková", y="", st="doc", f=[]),
+                                  6: dict(n="Petr Němec", y="", st="doc", f=[]), 9: dict(n="Ida Němcová", y="", st="doc", f=[])}})
+        assert dalsi.muzsky(cizi, 5) == "Maš*k*" and dalsi.muzsky(cizi, 9) == "Němec"
+        assert "SearchString=Va%C5%88%25" in dalsi.odkaz_pm(bez_otce, 3, "N", (1890, 1895), "Lhota")
+    finally:
+        sys.path.pop(0)
+
+
+@pytest.mark.parametrize("hledano, koho", [
+    ("snímek 4", set()), ("sn. 3, 4, 5", set()), ("č. 4", set()), ("3 roky", set()), ("4. 5. 1868", set()), ("čp. 4", set()),
+    ("rodiče 4/5", {4, 5}), ("rodiče (4 × 5)", {4, 5}), ("křest Marie Děcké (5)", {5}), ("4, 5, 6", {4, 5, 6}),
+    ("rodiče 8, 9.", {8, 9}), ("sňatek osoby 5. Nic.", {5}), ("5. května 1868", set()), ("4. generace", set()), ("Anna Vaňkovánek", set())])
+def test_denik_cisla(d, hledano, koho):
+    sys.path.insert(0, str(d / "tools"))
+    try:
+        import dalsi
+        radek = ["", "9", "2026-12-01", "N Lhota", "", hledano, "NENALEZENO", ""]
+        assert {k for k in range(2, 11) if dalsi.denik(k, P[k]["n"], [radek])} == koho
+    finally:
+        sys.path.pop(0)
+
+
+def test_remeslo_dokazuje_dospelost_jen_vlastnim_rokem(d):
+    sys.path.insert(0, str(d / "tools"))
+    try:
+        import dalsi
+        rok = lambda *f: dalsi.prvni_zminka({"f": list(f)})
+        assert rok("sedlák v Lhotě čp. 7 (1860), grunt rod drží od 1654") == 1860 and rok("1869 hospodář v čp. 16") == 1869
+        assert rok("syn sedláka (1850)") is None and rok("sedlák, grunt od 1654") is None and rok("kovář (1863, 1867)") == 1863
+    finally:
+        sys.path.pop(0)
+
+
+def test_vetev_pres_same(tmp_path):
+    osoby = copy.deepcopy(P)
+    osoby[16] = dict(n="Tomáš Dubina", y="", st="doc", f=[])
+    osoby[4]["st"] = "doc"
+    projekt(tmp_path, osoby, same={12: 8})
+    assert "16 Tomáš Dubina" in spust(tmp_path, "--vetev", "3").stdout
+
+
+def test_snatek_zapsany_jen_u_partnera(tmp_path):
+    """Sňatek 5 × 4 je u ženy i se zápisem: u muže se podruhé nehledá."""
+    osoby = copy.deepcopy(P)
+    osoby[4]["st"] = "doc"
+    osoby[4]["r"] = ["o5"]
+    projekt(tmp_path, osoby)
+    assert "sňatek" not in spust(tmp_path, "5").stdout.split("v tomto pořadí:")[1].split("Příjmení")[0]
+    out = spust(tmp_path, "8").stdout + "\n".join(spust(tmp_path, "4").stdout.split("v tomto pořadí:")[1:]).split("Příjmení")[0]
+    assert "sňatek 1889" not in out
+
+
+def test_snatek_vdovy_s_jinym_neni_jeho(tmp_path):
+    projekt(tmp_path)
+    sys.path.insert(0, str(tmp_path / "tools"))
+    try:
+        import dalsi
+        lide = {4: dict(n="Jan Dubina", y="* 1880", st="doc", f=["* 1880 Lhota"]), 8: dict(n="Matěj Dubina", y="† 1898", st="doc", f=["† 1898 Lhota"]),
+                9: dict(n="Anna Horká", y="", st="doc", f=["× 1900 Lhota, Karel Jiný, vdova"], r=["o1"])}
+        zaznamy = {"o1": {"druh": "O", "datum": "1900"}}
+        S = dalsi.Strom({"P": lide})
+        assert dalsi.snatky_osoby(S, 8) == [] and not dalsi.ma_zapis(S, 8, "O", zaznamy)
+        lide[9]["f"] = ["× 1879 Lhota, Matěj Dubina"]
+        zaznamy["o1"]["datum"] = "1879"
+        S = dalsi.Strom({"P": lide})
+        assert dalsi.snatky_osoby(S, 8) and dalsi.ma_zapis(S, 8, "O", zaznamy)
+    finally:
+        sys.path.pop(0)
+
+
+def test_spatne_pouziti_a_zijici(d):
+    assert "může žít" in spust(d, "1").stderr
+    for a in (["99"], ["7"], ["--vetev"], ["--vetev", "99"], ["cokoli"]):
+        assert spust(d, *a).returncode == 1
+    assert "Co hledat dál" in spust(d, "--help").stdout

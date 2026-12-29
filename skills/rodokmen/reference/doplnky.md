@@ -1,6 +1,6 @@
 # Doplňky zkombinované verze
 
-Co je tu navíc proti verzi Po předcích 1.15.0. Síť i tady jen přes brzdu, nástroje ji mají samy.
+Co je tu navíc proti verzi Po předcích 1.16.0. Síť i tady jen přes brzdu, nástroje ji mají samy.
 
 ## Hroby a padlí
 - `hroby_sk.py` – slovenské hřbitovy virtualnycintorin.sk, cemetery.sk a pohrebiska.sk (doplňuje `cintoriny.py` a `pohrebiska.py`).

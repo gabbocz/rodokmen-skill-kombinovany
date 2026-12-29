@@ -548,8 +548,24 @@ takže vede rovnou ke knize a straně. U MZA (10–15 snímků denně) se vyplat
   nehlásí chybou – ověř, že na stránce není „SIGN IN“.
 - **Jediný snímek s omezeným přístupem neobcházej:** ať ho uživatel stáhne tlačítkem Download, nebo ho přečti z obrazovky
   a výřez doplň později. Každé jiné 401, 403 nebo 429 při platném přihlášení je blokace: pro ten den skonči (výše).
-- **Index:** příjmení bývají silně zkomolená (Novák/Nowak/Nowacsek). Hledej přes rodiče (`q.motherSurname`,
-  `q.fatherGivenName`) bez příjmení dítěte, nebo se zástupným znakem (`q.surname=Nov*`), s rozsahem let a bez místa.
+- **Index:** příjmení bývají silně zkomolená (Novák/Nowak/Nowacsek). Hledej s křestními jmény rodičů
+  (`q.fatherGivenName`, `q.motherGivenName`): bez nich křest zapadne za otce téhož příjmení, kteří jsou v indexu bez let.
+  Bez jména dítěte dostaneš všechny sourozence. Příjmení je povinné, zkus i `Nov*`. Místo výsledky hlavně řadí a místo, které
+  index nezná („Schlesien“), vrátí nulu; příjmení partnera taky, když je psané jinak. Dotazy s rodiči skládá `dalsi.py <číslo>` (ověřeno naživo 12/2026).
+- **Sňatky** hledej s typem zápisu (`f.recordType=1`, ve formuláři Type → Marriage). Bez něj index roky nebere v úvahu a vrátí
+  křty, kde je hledaný otcem. Partnera přidej jen křestním jménem (`q.spouseGivenName`), a jen když nevíš o jiném sňatku: ostatní manželství dotaz skryje. Když sňatek v indexu není, projdi
+  děti otce bez jména matky: data křtů zúží rok sňatku a jiné jméno matky ukáže další manželství. Že jde o téhož otce, rozhodne
+  dům, řemeslo a kmotři na snímku. Oba dotazy skládá `dalsi.py <číslo>`.
+- **Jen hlavní osoba** (`q.isPrincipal=true`, ve formuláři Principal on Record) u křtu a úmrtí odstraní otce, vdovce a kmotry, kteří
+  jsou v indexu bez let a zaplní první stránky. U sňatku ho nepoužívej: nevěsta je v indexu „Spouse“ a zmizí.
+- **Úmrtí** hledej s typem `f.recordType=2` a jen hlavní osobu; bez typu zaplní první stránku křty a otcové. Křestní jméno stačí jedno, „Johann“ najde i „Jan“.
+  Vdaná žena bývá pod příjmením (posledního) muže, někdy pod rodným: zkus obojí. Pohřby v indexu jsou třeba z Hradecka, Litoměřic, Českých Budějovic
+  a ze Slovenska, ale pět známých ze dvou farností na Frýdecku (1832–1867) v něm nebylo (12/2026): tam prázdný výsledek nic neznamená,
+  jdi do knihy. Dotazy skládá `dalsi.py <číslo>`.
+- **Od zásahu k zápisu:** otevři snímek a přečti ho celý, index se mýlí i ve dnech a nemá dům, kmotry ani prarodiče. Nesedí-li
+  příjmení matky, projdi v indexu všechny děti těch rodičů: když se liší jen u jednoho, je to spíš omyl písaře než jiná matka.
+  Knihu dej do `svazky.json` jako vlastní svazek `fs_<DGS>` s archivní signaturou v názvu, u zápisu `snimek` = číslo obrázku
+  FamilySearch a `odkaz` = adresa snímku (`/ark:/61903/3:1:…`). `precteno.py` ho pak ukáže zvlášť od čísel archivu.
 - **Katalog přeceňuje roky a plete stejnojmenné obce:** nejdřív projdi film po desítkách snímků (karty „ITEM“) a na úvodním
   listu zkontroluj okres. Knihy po ~1910 online nejsou („Snímek s omezeným přístupem“).
 - **Sčítání lidu** z území ZA Opava: `scitani.md` → FamilySearch.

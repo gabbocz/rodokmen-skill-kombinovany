@@ -42,7 +42,7 @@ Když přeroste ~300 řádků, starší odrážky přesuň do `data/STAV_archiv.
 a každé sezení ho četlo celý.
 
 **Mapa mezer** (pokrytí po generacích a čtvrtinách stromu, např. „otcův otec g8 11/32, g9 3/64“) je objektivní
-fronta; uváděj ji v každé odrážce. Vypíše ji `python3 -I tools/mezery.py`.
+fronta; uváděj ji v každé odrážce. Vypíše ji `python3 -I tools/mezery.py`, pořadí cílů na další kolo `python3 -I tools/dalsi.py`.
 
 **PŘEDÁNÍ** na roli (koordinace, integrace, kniha, fotky): kdo ji teď drží, co je hotové (commity), co čeká v dávce,
 otevřená rozhodnutí pro uživatele, otevřená práce, postup. Předává se v polovině kontextu, ne až na konci.
@@ -50,6 +50,10 @@ otevřená rozhodnutí pro uživatele, otevřená práce, postup. Předává se 
 **Závěrečný úklid** (než uživatel sezení archivuje): přečti závěrečné zprávy, PŘEDÁNÍ, STAV a poznámky kol a napiš
 `OTEVRENE.md`: (1) rozhodni dnes, (2) otázky pro příbuzné, (3) zásoba výzkumu, (4) úklid, příloha
 „položka | čeká na | zdroj | datum“. Rozhodnuté řádky označ ROZHODNUTO / ODLOŽENO / ZRUŠENO / POSTAVENO s datem.
+
+**Místo na disku:** `python3 -I tools/misto.py` ukáže, co zabírá nejvíc, co jde vytvořit znovu a jak daleko je web od limitu hostingu;
+nic nemaže. Doklady (`zdroje/`, `vyrezy/`) kvůli místu nezmenšuj ani nemaž. Profil zkušebního prohlížeče (`--user-data-dir`, stovky MB)
+a kopie sestaveného webu zakládej v dočasné složce mimo projekt a po sobě je ukliď.
 
 ## Kola
 - **Druhy:** archiv do hloubky, archiv do šířky, validace (bez sítě), kontext (obce, řemesla, události), hroby a online
