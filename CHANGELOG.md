@@ -16,7 +16,7 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
   tvrdily, že v něm nic není. Všechny tři teď čtou nové soubory včetně strojových přepisů. Když se data nepodaří
   stáhnout nebo k sobě nesedí, řeknou to a nevydávají to za prázdný výsledek. **Díky: gabbocz** za hlášení s rozborem
   i vlastní řešení (#12).
-- Hledání v indexu je rychlejší: příjmení asi čtyřikrát, `shody` pro celý rodokmen trvají minutu místo mnoha.
+- Hledání v indexu je rychlejší: příjmení asi čtyřikrát, `shody` pro celý rodokmen trvají minutu místo čtyř.
 
 ## 1.16.0 – 28. 12. 2026
 
