@@ -8,56 +8,54 @@ příbuzné, kteří web neotevřou, a jako dárek, který zůstane v rodině. P
 Kniha vypráví, data jsou až vzadu. Čtyři části, každou otevírá tmavě modrý předěl s vějířem, ve kterém je zlatě
 vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v polích, III všichni známí předkové, IV jen čtenář).
 
+Každá věc je v knize řečená jednou a příběhem; data (čísla, značky, kódy archivů) patří jen dozadu do rejstříku a pramenů.
+Kniha sama sebe nevysvětluje: žádné úvody o tom, co na straně je.
+
 1. **Obálka** (tmavě modrá; bez fotky ji zdobí zlatá kresba vějíře předků čtenáře), krémová předsádka
    s vějířem, titulní strana, tiráž s věnováním, obsah na jednu stranu.
-2. **Část I. Tvoji nejbližší**: úvod (`kniha/texty/uvod.md`, jinak krátký text pro čtenáře), rodiče a dvojice prarodičů
-   jako lidé: fotka (viz Fotky), vztah ke čtenáři, roky a místa, povolání a život ve větách („Živil se jako zámečník…“),
-   svatba („Vzali se v roce 1948 v Holicích.“), vzpomínky z `data/vzpominky.json`. Pak
+2. **Část I. Tvoji nejbližší**: rodiče a dvojice prarodičů jako lidé: fotka (viz Fotky), vztah ke čtenáři, život ve větách
+   a vzpomínky z `data/vzpominky.json`; před nimi `kniha/texty/uvod.md`, když je. Pak
    *Rodokmen*: jedna strana pro tátovy předky, jedna pro máminy, na každé dole čtenář. Šest pokolení má jména, starší jen
    větvičky; pod předkem jsou jeho zemřelí sourozenci ze `SOUROZENCI` (od 5. pokolení jen počet, děti sourozenců ne),
    nedoložené spojení je čárkovaně.
 3. **Část II. Rody**: předěl s větou „Neseš v sobě osm rodů. Byli mezi nimi…“ a kapitola na každý rod z `LINES`
    (bez `LINES` čtyři prarodiče), v pořadí:
    - *otvírák* na celou stranu: stará mapa domovské obce rodu (II. vojenské mapování) v horních 55 % strany, bez
-     spadávky u vazby; dvouřádkový popisek (co a kde; proč je to důležité: dům z `domy.json`); rodové jméno
+     spadávky u vazby; rodové jméno
      („Novákovi“: tvar „-ové“ z `LINES` se mění na rodinné „-ovi“); věta o tom, čí je to rod („Tohle je rod tvého
      pradědečka Jana, tatínka tvého dědečka Františka. Nejstarší, koho po otcích známe, je…“); jeden hlas rodiny:
-     vzpomínka s podpisem „Vyprávěl tvůj táta Josef, 2026“, jinak řádek zápisu z matriky;
+     vzpomínka s podpisem „Vyprávěl tvůj táta Josef“, jinak řádek zápisu z matriky. Víc vzpomínek téhož
+     člověka za sebou má jeden podpis, čtenářovy vlastní žádný;
    - *linie* od čtenáře k rodu a dál po otcích jako řada pokolení s roky (ty, táta Josef, děda František, …, Jakub);
-   - *úvodní věta* (popis z `LINES`, jinak `lead` příběhu) a *příběh* (`data/pribeh*.md` s `rod:` v hlavičce, nebo
-     `kniha/texty/rody/<číslo>.md`); bez příběhu jeden odstavec po mužské linii a jeden lidský detail ze `SIDE`;
-   - *dům* z `data/domy.json` (lidé z rodu v `lidi`): text a majitelé jako věta, vedle nich výřez staré mapy se
+   - *příběh* (`data/pribeh*.md` s `rod:` v hlavičce, nebo `kniha/texty/rody/<číslo>.md`); bez příběhu popis z `LINES`,
+     odstavec po mužské linii a jeden lidský detail ze `SIDE`;
+   - *dům* z `data/domy.json` (lidé z rodu v `lidi`): text (majitelé jen tam, kde není příběh) a vedle něj výřez staré mapy se
      zlatým kroužkem, když má dům `lat`/`lon`; druhý rod ze stejné obce má otvírák se středem na svém domě;
-   - jeden *zápis z matriky* jako doklad (výřez z `vyrezy/`, zlatá svorka u řádku, shrnutí jako čtení);
-   - jak se rod dostal ke čtenáři („Jan Novák a Josefa Pokorná se vzali v roce 1919. Jejich syn František je tvůj
-     dědeček.“). Žádné tabulky ani počty předků.
+   - jeden *zápis z matriky* (výřez z `vyrezy/`, zlatá svorka u řádku, shrnutí); odkud je, stojí ve zdrojích obrázků.
    Rod bez mapy, domu, zápisu, příběhu a vlastního textu nemá otvírák ani vlastní stranu: takové rody jdou za sebou.
    Příběhy bez `rod:` a vzpomínky, které nepatří žádnému rodu, jdou za rody.
    Část uzavírá *Co se u nás opakuje* (počítá `tools/opakuje.py` stejně jako web): jména, povolání, rodiště, kdo se dožil
-   osmdesáti a na co se umíralo. U každého svítí ve vějíři předkové, o které jde, a pod ním je nejdelší řada rodič → dítě.
+   osmdesáti a na co se umíralo. U každého svítí ve vějíři předkové, o které jde, a vedle je odstavec: co je nejčastější
+   (slovo má barvu svých polí) a kde se to drželo nejdéle po sobě.
    Téma s málem údajů vypadne (příčiny úmrtí pod šest), méně než tři témata = kapitola není. Příčiny se tisknou všechny
    bez ohledu na `priciny_umrti` ve `web.json`; bere je z faktu „příčina: …“ nebo ze zápisu o úmrtí.
 4. **Část III. Kraj a doba**: mapa na celou stranu (světlý reliéf, řeky se jmény, okolní města, obce rodu velké
    podle počtu pokolení, barvy rodů, čáry mezi obcemi ženicha a nevěsty, popisky s odkazovou čarou, kde se nevejdou),
-   časová osa z `data/casova_osa.json` (v rodině / ve světě / z kroniky) a místa a řemesla z `data/kontext.json`.
+   časová osa z `data/casova_osa.json`: nejvýš asi 12 událostí s krátkým textem se vejde na jednu stranu.
 5. **Část IV. Teď je řada na tobě**: kapitola pro čtenáře.
-   - *Co ještě nevíme*: nejvýš tři otevřené otázky z `ISSUES` (přednost mají ty s poznámkou „Otevřené…“) a jedna věta
-     o mezerách ve 4. pokolení. Záměrně krátké: dlouhý seznam neznámých čtenáře odradí.
-   - *Otázky pro rodinu*, seřazené podle času: co blízcí předkové (rodiče až praprarodiče) zažili při velkých
-     událostech (1914, 1918, 1929, 1939, 1945, 1948, 1968, 1989; slovensky 1939 Slovenský štát a 1944 SNP), s jejich
-     věkem v tu chvíli, každý předek nejvýš jednou; svatby rodičů a prarodičů; stěhování mezi obcemi; nejčastější
-     jméno a řemeslo. U žijícího předka „Zeptej se ho.“ Pod každou otázkou řádky na odpověď.
-   - *Otázky k zamyšlení*: pět otázek, na které čtenář odpovídá sám sobě.
-   - *Tvůj příběh*: předěl a osm otázek v pořadí života, každá na půl strany řádků.
+   - *Zeptej se*: nejvýš pět otázek s řádky na odpověď. Napřed až dvě z `ISSUES` s poznámkou „Otevřené…“, pak
+     nejmladší z těch, které kniha skládá sama: co blízcí předkové zažili při velkých událostech (slovensky i 1939
+     a 1944) a kolik jim bylo, svatby rodičů a prarodičů, stěhování; jméno a řemeslo jen při málu jiných.
+   - *Tvůj příběh*: čtyři otázky na dvou stranách.
    - *Fotografie* (čtyři rámečky) a *Ti, kdo přijdou po mně* (prázdný strom: já, děti, vnoučata).
    Otevřené otázky z `ISSUES` piš lidsky („Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.“).
-6. **Životy předků** (vzadu, světlé): značky jistoty (✓ ≈ ? ◆) a číslování, pak rodiče až praprarodiče v párech. Život
-   skládá z faktů `tools/zivot.py` („Narodil se 14. února 1890 v Holicích čp. 112.“), svatba stojí jednou pod párem. Fakt,
-   který neumí říct větou, vytiskne tak, jak je: zní-li divně, uprav fakt. Nad životem je *proužek rukopisu* se jménem
+6. **Životy předků** (vzadu, světlé): praprarodiče a jejich rodiče, každá dvojice jako jeden odstavec od narození po
+   smrt; nejisté spojení řekne větou. Skládá ho z faktů `tools/zivot.py`. Fakt, který neumí říct větou, vytiskne tak,
+   jak je: zní-li divně, uprav fakt. Nad životem je *proužek rukopisu* se jménem
    předka v zlatém rámečku. Bere se z pole `zenich`, `nevesta`, `dite` nebo `jmeno` v `pole_zapisu.json` (u sčítání z pole
    s celým jménem), sedí-li rok zápisu s faktem, a potřebuje ImageMagick. Bez proužku je tu celý výřez zápisu, pokud už
    není v kapitole rodu.
-7. **Přílohy**: rejstřík předků podle české abecedy (č po c, ch po h…) s číslem, roky, obcí a povoláním; je v něm každý
+7. **Přílohy**: vysvětlivky k číslům a značkám jistoty (✓ ≈ ? ◆) a rejstřík předků podle české abecedy (č po c, ch po h…) s číslem, roky, obcí a povoláním; je v něm každý
    známý předek, od 5. pokolení jen tady, a kdo má život popsaný, má i stranu. Dál prameny po archivech, zdroje obrázků
    a map. Na sudý počet stran doplní kniha stránku *Poznámky* s řádky, poslední je tmavá zadní strana se zlatým vějířem.
 
@@ -147,7 +145,7 @@ na začátku: projdi to s uživatelem před tiskem.
 
 ## Vlastní texty: `kniha/texty/`
 
-- `uvod.md`: úvod místo textu z `web.json`. `{genitiv}`, `{pocet}`, `{jmeno}` se dosadí.
+- `uvod.md`: úvod před rodiči, jinak kniha začíná rovnou jimi. `{genitiv}`, `{pocet}`, `{jmeno}` se dosadí.
 - `rody/<klíč LINES>.md`: text o rodu, přidá se pod rod v číslech.
 - `pribehy/*.md`: další příběhy. Hlavička `title:`, `lead:`, `osoby: 8, 17` (příběh jen ve variantách, kde je
   někdo z nich), `rod: 13` (příběh patří k rodu).

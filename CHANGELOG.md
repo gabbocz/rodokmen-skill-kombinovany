@@ -11,17 +11,23 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 ### Nové
 **Tištěná kniha: Co se u nás opakuje**
 - Nová kapitola na konci části Rody: nejčastější jména, povolání a rodiště, kdo se dožil osmdesáti a na co se umíralo.
-- U každého tématu svítí ve vějíři předci, o kterých je řeč, a pod ním stojí nejdelší řada rodičů a dětí, třeba osm pokolení kovářů.
+- U každého tématu svítí ve vějíři předci, o kterých je řeč, a odstavec vypráví, co se opakovalo a jak dlouho, třeba osm pokolení kovářů.
 - Má nejvýš pár stran a u malého rodokmenu se sama vynechá.
 
 **Tištěná kniha: životy ve větách a rukopis**
-- Z Rodinných listů jsou Životy předků: místo seznamu dat krátké vyprávění, svatba jednou u obou manželů.
+- Z Rodinných listů jsou Životy předků: každá dvojice má jeden souvislý příběh od narození po smrt.
 - U předka je proužek z matriky s jeho jménem v zlatém rámečku, pokud je v zápisu jméno označené.
 - Vzdálení předkové a rejstřík jmen jsou jeden Rejstřík předků podle abecedy.
 
 **Tištěná kniha: rodokmen**
 - Místo kruhového vějíře je strom: jedna strana pro tátovy předky, jedna pro máminy, šest pokolení se jmény a barvami rodů.
 - Pod předky jsou i jejich zemřelí sourozenci. Domněnky jsou čárkovaně.
+
+**Tištěná kniha: méně, ale souvisle**
+- Kniha nic neříká dvakrát: u rodů zmizely závěrečné věty o příbuzenství, řady majitelů a kódy archivů pod obrázky. Prameny najdeš vzadu.
+- Číslování a značky jistoty jsou jen u rejstříku, v textu je místo nich slovo.
+- Doby a události mají jednu stranu. Strana Místa a řemesla v knize není, texty zůstávají na webu.
+- Část pro čtenáře je kratší: pět otázek do rodiny, čtyři k vlastnímu příběhu, fotky a potomci. Otázky k zamyšlení zmizely.
 
 ## 2.0.0 – 30. 12. 2026
 

@@ -180,10 +180,15 @@ try:
     rod8 = h[h.index("QQr8QQ"):h.index("QQr9QQ")]
     ok("příběh s rod: 8 je v kapitole Nováků", re.search(r"Kovář\sJakub\sa\sdům", rod8))
     ok("kontext rodu: vztah ke čtenáři", re.search(r"Tohle\sje\srod\stvého\spradědečka\sJana,\statínka\stvého\sdědečka\sFrantiška", rod8))
-    ok("hlas rodiny na otvíráku", "Vyprávěl tvůj táta Josef" in rod8)
+    ok("hlas rodiny na otvíráku; víc vzpomínek za sebou má jeden podpis", "Vyprávěl tvůj táta Josef" in rod8
+       and rod8.count('class="vzpominka') > rod8.count('class="vz-kdo"') == 2 and "Josef, 20" not in rod8)
+    ok("kapitola rodu se neopakuje: bez kódů archivu, řady majitelů a závěrečného vztahu",
+       "SOA" not in rod8 and "Jejich" not in rod8 and 'class="lede"' not in rod8 and "snímek" not in rod8)
     ok("stará mapa a dům se zlatým kroužkem", 'class="otv-img"' in rod8 and 'class="kruh' in rod8)
     opak = h[h.index("QQk-opakujeQQ"):h.index("QQc-3QQ")]
     ok("co se opakuje: jména, práce, rodiště a věk; bez příčin, známe jen dvě", re.findall(r'class="op op-\w+ op-(\w+)"', opak) == ["jmena", "prace", "mista", "vek"])
+    ok("co se opakuje: odstavec, ne tabulka; slovo v barvě polí", "<ul" not in opak and re.search(r'<b class="op-b0">Jan</b>', opak)
+       and re.search(r"První\sbyl\sJakub\sNovák,\snarozený\skolem\sroku\s1665,\sposlední\sJan\sNovák", opak))
     ok("co se opakuje: osm pokolení kovářů", re.search(r"Kováři\sbyli\sv\srodině\sosm\spokolení\spo\ssobě", opak))
     ok("co se opakuje: žádný rok žijících", not re.search(r"19(52|55|80)", re.sub(r"<svg.*?</svg>", "", opak, flags=re.S)))
     ok("rodinné jméno Novákovi, bez Po meči a V číslech", "Novákovi" in h and "Po meči" not in h and "V číslech" not in h)
@@ -195,7 +200,6 @@ try:
     ok("statická písma z kniha/pisma (ne variabilní: Type3 v PDF)", "Newsreader-Regular.ttf" in h and "font-variation-settings" not in h)
     ok("zápis z kapitoly rodu se v rodinných listech neopakuje", len(re.findall(r"img/z_ukazka_krest_jan_novak_1890[\w-]*\.jpg", h)) == 1)
     ok("prameny po archivech", h.count('class="pr-arch"') >= 1 and h.count("SOA Zámrsk") == 1)
-    ok("číslo předka není pod značkou strany", ".rl-hl .kotva { right: 0;" in h)
     ok("společná fotka prarodičů místo rámečku", 'class="par-foto"' in nejbl and "foto_ukazka_svatba" in nejbl
        and nejbl.count('class="ram-foto"') == 3, nejbl.count('class="ram-foto"'))
     strany_stromu = re.findall(r'<section class="strana mapa-str strom-str.*?</section>', h, re.S)
@@ -210,28 +214,28 @@ try:
     ok("zápatí s názvem rodu", re.search(r'@page pata\d+ \{ @bottom-right \{ content: "Novákovi"', h) and "page:pata" in rod8)
     ok("dlouhé rody mají otvírák", "rod-kratky" not in h[h.index("<body>"):])
     ok("obálka bez fotky má kresbu vějíře", 'class="ob-kresba"' in h)
-    nevime = h[h.index("QQx-nevimeQQ"):h.index("QQx-otazkyQQ")]
-    ok("co ještě nevíme: nejvýš tři otázky", 1 <= nevime.count('class="otazka') <= 3, nevime.count('class="otazka'))
-    otazky = h[h.index("QQx-otazkyQQ"):h.index("QQx-hloubkaQQ")]
-    n_ot = otazky.count('class="otazka cislovana"')
-    ok("otázky pro rodinu: 3 až 9", 3 <= n_ot <= 9, n_ot)
-    ok("otázka s věkem předka", re.search(r"tehdy měla?\s\d+\s(let|roky)", otazky))
-    roky = [int(x) for x in re.findall(r"V\s\w+\s(19\d\d)", otazky)]
-    ok("rok v otázkách roste", len(roky) >= 2 and roky == sorted(roky), roky)
+    otazky = h[h.index("QQx-otazkyQQ"):h.index("QQx-pribehQQ")]
+    n_ot = otazky.count('class="otazka"')
+    ok("zeptej se: nejvýš pět otázek", 3 <= n_ot <= 5, n_ot)
+    ok("otázka s věkem předka", re.search(r"tehdy měla?\s(asi\s)?\d+\s(let|roky)", otazky))
     ok("tvar podle čtenáře (rod m)", "chtěl být" in h and "chtěl(a)" not in h)
-    ok("tvůj příběh: osm stran s řádky", h[h.index("QQx-pribehQQ"):].count('class="psani') == 8)
+    ok("tvůj příběh: čtyři otázky s řádky", h[h.index("QQx-pribehQQ"):].count('class="psani') == 4)
     ok("žijící bez faktů", "1980 Pardubice" not in h)
     ns = {}
     exec(open(os.path.join(proj, "data", "osoby.py"), encoding="utf-8").read(), ns)
     zijici = [x["n"] for x in ns["P"].values() if kniha_mod.zije(x)]
     vety = re.findall(r"[^.?]*se\svzali[^.?]*", otazky)
+    ok("svatba v otázce větou", re.search(r"se\svzali\sv\sroce\s1948\sv\sHolicích\.", otazky))
     ok("svatby jen zemřelých", zijici and not any(z in v for z in zijici for v in vety), vety)
-    ok("bez žargonu (Ukázka) z faktů", "(Ukázka" not in h[h.index("QQk-predkoveQQ"):h.index("QQk-konecQQ")])
+    ok("bez žargonu (Ukázka) z faktů", "(Ukázka" not in h[h.index("QQk-predkoveQQ"):h.index("QQk-prilohyQQ")])
     ok("rejstřík jmen", "QQk-seznamQQ" in h and 'class="lr rj"' in h)
     listy, rejst = h[h.index("QQk-predkoveQQ"):h.index("QQk-prilohyQQ")], h[h.index("QQk-seznamQQ"):h.index("QQk-prameneQQ")]
-    ok("životy ve větách, svatba jednou u páru", re.search(r"Narodil\sse\s14\.\súnora\s1890\sv\sHolicích\sčp\.\s112\.", listy)
+    ok("životy ve větách, svatba jednou u páru", re.search(r"Jan\sse\snarodil\s14\.\súnora\s1890\sv\sHolicích\sčp\.\s112\sa\sživil\sse\sjako\skovář\.", listy)
        and len(re.findall(r"Vzali\sse\s20\.\sčervna\s1919\sv\sHolicích\.", listy)) == 1 and "nevěsta Josefa" not in listy)
-    ok("každý předek má kotvu právě jednou: do 4. pokolení v životech, dál v rejstříku", all(h.count(f"QQo{n}QQ") == 1 for n in (8, 31, 32, 1024))
+    ok("příběh dvojice: kdo koho přežil, příčina smrti zůstává", re.search(r"Josefa\sho\spřežila\so\s28\slet\sa\szemřela\sv\sroce\s1972\stamtéž\.", listy)
+       and re.search(r"Příčina\ssmrti:\szápal\splic", listy))
+    ok("životy začínají praprarodiči, značky a čísla jsou jen v rejstříku", "František Novák" not in listy and 'class="zn' not in listy and 'class="legenda' in rejst)
+    ok("každý předek má kotvu právě jednou: do 4. pokolení v životech, dál v rejstříku", all(h.count(f"QQo{n}QQ") == 1 for n in (2, 5, 8, 31, 32, 1024))
        and "QQo31QQ" in listy and "QQo32QQ" in rejst)
     if K_.MAGICK:
         ok("proužky rukopisu: ženich a nevěsta z téže svatby, otec ze sčítání", len(re.findall(r'src="img/p_(?:8|9)_ukazka_snatek', listy)) == 2
@@ -240,7 +244,7 @@ try:
     r = subprocess.run(kniha + ["sk", "--bez-pdf"], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", cwd=proj)
     hs = open(os.path.join(proj, "kniha", "vystup", "sk", "kniha.html"), encoding="utf-8").read()
-    ok("slovenská varianta", r.returncode == 0 and "Teraz je rad na tebe" in hs and "Otázky pre rodinu" in hs, r.stderr[-400:])
+    ok("slovenská varianta", r.returncode == 0 and "Teraz je rad na tebe" in hs and "Opýtaj sa" in hs, r.stderr[-400:])
 
     # malý strom bez nastavení, příběhů a map
     maly = os.path.join(tmp, "maly")

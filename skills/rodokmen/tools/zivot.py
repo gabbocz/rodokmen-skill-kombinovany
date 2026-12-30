@@ -3,7 +3,7 @@
 v Holicích čp. 112.“ jako stránka předka na webu (web/src/lib/moments.ts). Nic nevynechá: co neumí říct větou, napíše
 tak, jak to ve faktu stojí. Sám nic nespouští.
 """
-import re
+import collections, re
 import export_struktura as X
 import opakuje, priciny, sazba
 
@@ -13,11 +13,11 @@ SLOVA = {
     "cs": dict(roce="v roce", pred="před rokem", pred_dnem="před", po="po roce", po_dni="po", asi="asi ", mezi="v letech {a} až {b}", obec="v obci",
                narozen="Narodil{a} se", krest="Pokřtěn{a} byl{a}", zemrel="Zemřel{a}", vek="ve věku {v} let", pohreb=("Pohřbili ho", "Pohřbili ji"),
                prace="Živil{a} se jako", prace2="V zápisech stojí i jako", byl="byl{a}", snatek=("Oženil se", "Vdala se"), partner=("nevěsta", "ženich"),
-               vzali="Vzali se", pochazi="Pocházel{a}", zil="Žil{a}", bydliste="Bydliště: ", pricina="Příčina smrti: ", provd="Provdaná", poradi=" ({n}. sňatek)", nejiste="datum není jisté", cp="čp."),
+               vzali="Vzali se", pochazi="Pocházel{a}", zil="Žil{a}", bydliste="Bydliště: ", pricina="Příčina smrti: ", provd="Provdaná", poradi=" ({n}. sňatek)", tamtez="tamtéž", prezil=("ji přežil", "ho přežila"), nejiste="datum není jisté", cp="čp."),
     "sk": dict(roce="v roku", pred="pred rokom", pred_dnem="pred", po="po roku", po_dni="po", asi="asi ", mezi="v rokoch {a} až {b}", obec="v obci",
                narozen="Narodil{a} sa", krest="Pokrsten{y} bol{a}", zemrel="Zomrel{a}", vek="vo veku {v} rokov", pohreb=("Pochovali ho", "Pochovali ju"),
                prace="Živil{a} sa ako", prace2="V zápisoch stojí aj ako", byl="bol{a}", snatek=("Oženil sa", "Vydala sa"), partner=("nevesta", "ženích"),
-               vzali="Zobrali sa", pochazi="Pochádzal{a}", zil="Žil{a}", bydliste="Bydlisko: ", pricina="Príčina smrti: ", provd="Vydatá", poradi=" ({n}. sobáš)", nejiste="dátum nie je istý", cp=f"č.{sazba.NBSP}d."),
+               vzali="Zobrali sa", pochazi="Pochádzal{a}", zil="Žil{a}", bydliste="Bydlisko: ", pricina="Príčina smrti: ", provd="Vydatá", poradi=" ({n}. sobáš)", tamtez="tamtiež", prezil=("ju prežil", "ho prežila"), nejiste="dátum nie je istý", cp=f"č.{sazba.NBSP}d."),
 }
 _SLOVESO = re.compile(r"(?!\w*(?:tel|král|kráľ|manžel|sokol|orel)\b)\w+(?:l|la)\b")
 _TRPNY = re.compile(r"(?!(?:člen|syn|jelen|kmen)\b)\w+(?:en|ena|[lv]án|[lv]ána|jat|jata|ený|ená|[lv]aný|[lv]aná)\b")
@@ -109,6 +109,11 @@ def spolecna_svatba(fakty_o, fakty_m, mista, j):
 
 def vety(fakty, muz, mista, j="cs", bez_svatby=None):
     """Věty života v pořadí, jak šel. `bez_svatby` = rok sňatku, který už stojí u páru."""
+    return [v for *_, v in udalosti(fakty, muz, mista, j, bez_svatby)]
+
+
+def udalosti(fakty, muz, mista, j="cs", bez_svatby=None):
+    """[((část života 0 narození, 1 život, 3 smrt; rok), pořadí faktu, věta)]"""
     s, a = SLOVA[j], "" if muz else "a"
     tvar = lambda k: s[k].format(a=a, y="ý" if muz else "á", v="{v}")
     obce = X.Places(mista)
@@ -145,8 +150,8 @@ def vety(fakty, muz, mista, j="cs", bez_svatby=None):
             par = (e.get("partner") or {}).get("name")
             v = _veta(s["snatek"][0 if muz else 1], kdy(d, j) if d else "", kde(e, mista, j) + (f', {s["partner"][0 if muz else 1]} {par}' if par else "") + _zbytek(e) + (s["poradi"].format(n=e["nth"]) if e.get("nth", 1) > 1 else ""))
         elif typ == "occupation" and not d:
-            poradi = (1, rok or 0)
-            v = _veta(tvar("prace") if i == prvni else s["prace2"], raw)
+            poradi = (1, 0 if i == prvni else rok or 0)
+            v = _veta(tvar("prace"), re.sub(r"\s*\((?:\d{4}[,;–\s]*)+\)", "", raw)) if i == prvni else _veta(s["prace2"], raw)
         elif typ == "origin" and re.match(r"(?:z|ze|zo)\s", raw):
             poradi, v = (1, 0), _veta(tvar("pochazi"), raw)
         elif typ == "residence" and not d and not raw[0].islower():
@@ -156,4 +161,70 @@ def vety(fakty, muz, mista, j="cs", bez_svatby=None):
         else:
             poradi, v = (1, rok or 0), _ostatni(raw, muz, j)
         out.append((poradi, i, v))
-    return [v for *_, v in sorted(out) if v]
+    return sorted(x for x in out if x[2])
+
+
+Clovek = collections.namedtuple("Clovek", "jmeno muz fakty")
+_CAS = re.compile(r"((?:(?:[Vv] (?:roce|roku|letech|rokoch)|[Pp]řed|[Pp]red|[Pp]o|[Aa]si|rokem|rokom|roce|roku|a|až|\d{1,2}\.|[^\W\d]+(?= \d{4})|\d{4}) )+)((?:se|si|sa) )?(?=[^\W\d])")
+
+
+def _se_jmenem(veta, jmeno):
+    """„Narodil se v roce 1893.“ → „Václav se narodil v roce 1893.“; „V roce 1914 narukoval.“ → „V roce 1914 Václav narukoval.“"""
+    if m := re.match(r"(\w+(?:l|la)) (se|sa) ", veta):
+        return f"{jmeno} {m[2]} {m[1].lower()} {veta[m.end():]}"
+    if m := re.match(r"(Pokřtěna?|Pokrsten[ýá]) (byla?|bola?) ", veta):
+        return f"{jmeno} {m[2]} {m[1].lower()} {veta[m.end():]}"
+    if _SLOVESO.match(veta.lower()):
+        return f"{jmeno} {veta[:1].lower()}{veta[1:]}"
+    if m := _CAS.match(veta):
+        return f"{m[0]}{jmeno} {veta[m.end():]}"
+    return f"{jmeno}: {veta}"
+
+
+def _odstavec(vety_, jmeno):
+    """Věty jednoho člověka za sebou: jméno v první, narození a práce v jedné větě."""
+    if not vety_:
+        return []
+    v = [_se_jmenem(vety_[0], jmeno), *vety_[1:]]
+    if len(v) > 1 and re.match(r"(Narodil|Pokřt|Pokrst)", vety_[0]) and re.match(r"(Živila? (se jako|sa ako) |(Byla?|Bola?) \w+\.$)", v[1]):
+        misto = re.search(r" (?:v|ve|vo) [^,]+(?=\.$)", v[1])   # kde se narodil, tam i pracoval: místo jednou
+        if misto and misto[0] in v[0]:
+            v[1] = v[1].replace(misto[0], "")
+        v[:2] = [f"{v[0][:-1]} a {v[1][:1].lower()}{v[1][1:]}"]
+    return v
+
+
+def pribeh(lide, mista, j="cs"):
+    """Život dvojice (nebo jednoho z ní) jako jedno vyprávění: on, ona, svatba, co přišlo potom, a kdo koho přežil."""
+    sv, rok = spolecna_svatba(lide[0].fakty, lide[1].fakty, mista, j) if len(lide) == 2 else ("", None)
+    ud = [udalosti(c.fakty, c.muz, mista, j, rok) for c in lide]
+    out, konec = [], []
+    for c, u in zip(lide, ud):
+        out += _odstavec([v for (cast, r), _, v in u if cast == 0 or cast == 1 and not (rok and rok < r < 9999)], c.jmeno)
+    if sv:
+        out.append(sv)
+    for c, u in zip(lide, ud):
+        out += _odstavec([v for (cast, r), _, v in u if cast == 1 and rok and rok < r < 9999], c.jmeno)
+    obce = X.Places(mista)
+    for c, u in zip(lide, ud):
+        smrt = [v for (cast, _), _, v in u if cast == 3]
+        d = next((e["date"] for e in (X.parse_fact(f, obce) for f in c.fakty if f.strip()[:1] == "†") if e.get("date")), {})
+        konec.append((d.get("y") or 9999, d.get("q") == "exact", c, smrt))
+    minule = None
+    konec.sort(key=lambda x: x[0])
+    for i, (r, presne, c, smrt) in enumerate(konec):
+        v = _odstavec(smrt, c.jmeno)
+        o = r - konec[0][0]
+        if v and i and presne and konec[0][1] and o >= 2 and (m := re.match(r"(Zemřela?|Zomrela?) ", smrt[0])):
+            koho = SLOVA[j]["prezil"][0 if c.muz else 1]
+            v[0] = f"{c.jmeno} {koho} o {o} {_let(o, j)} a {m[1].lower()} {smrt[0][m.end():]}"
+        misto = v and re.search(r" (?:v|ve|vo) (?!rok|roc|věku|veku)[^\d,.]+?(?= čp\.| ve věku| vo veku|\.$|,)", v[0])
+        if misto and misto[0] == minule:
+            v[0] = v[0].replace(misto[0], " " + SLOVA[j]["tamtez"], 1)
+        minule = misto and misto[0]
+        out += v
+    return out
+
+
+def _let(n, j):
+    return ("roky" if n < 5 else "let") if j == "cs" else ("roky" if n < 5 else "rokov")
