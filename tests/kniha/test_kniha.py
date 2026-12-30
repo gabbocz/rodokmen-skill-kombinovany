@@ -46,6 +46,20 @@ ok("české řazení (č, ch, ř, š, ž)", sorted(jmena, key=kniha_mod.sazba_kl
 ok("písmeno rejstříku Ch", kniha_mod.pismeno_abecedy("Chalupa") == "Ch" and kniha_mod.pismeno_abecedy("Ábel") == "A")
 K_ = kniha_mod
 
+# Život ve větách
+Z_ = kniha_mod.zivot
+OBCE = {"Holice": {"lat": 50.0, "lon": 16.0, "v": "v Holicích"}, "Býšť": {"lat": 50.1, "lon": 15.9}}
+zivot = lambda f, muz=True, j="cs", **k: Z_.vety(f, muz, OBCE, j, **k)
+ok("narození a křest", zivot(["* asi 1720 Býšť čp. 5", "pokřtěn 3. 4. 1720 Holice"]) == ["Narodil se asi v roce 1720 v obci Býšť čp. 5.", "Pokřtěn byl 3. dubna 1720 v Holicích."])
+ok("úmrtí s věkem a příčinou", zivot(["* 5. 3. 1800 Holice", "† 4. 3. 1850 Holice, příčina: tyfus"], False)[1] == "Zemřela 4. března 1850 v Holicích ve věku 49 let. Příčina smrti: tyfus.")
+ok("neurčité datum úmrtí", zivot(["† před 10/1787 Holice"]) == ["Zemřel před 10/1787 v Holicích."])
+ok("povolání první a další", zivot(["kovář", "domkář (1748)"]) == ["Živil se jako kovář.", "V zápisech stojí i jako domkář (1748)."])
+ok("rok a sloveso, trpný rod, cizí tvar", zivot(["1907 vyučil se u otce", "1911 odveden k pluku", "1920 člen rady", "vojenská služba: útvar 2100"]) ==
+   ["Vojenská služba: útvar 2100.", "V roce 1907 se vyučil u otce.", "V roce 1911 byl odveden k pluku.", "V roce 1920: člen rady."])
+ok("svatba u páru se u osoby neopakuje, druhá ano", zivot(["× 1800 Holice, Anna Malá", "× 1810 Holice, Eva Nová"], bez_svatby=1800) == ["Oženil se v roce 1810 v Holicích, nevěsta Eva Nová."])
+ok("společná svatba jen z téhož roku", Z_.spolecna_svatba(["× 1800 Holice"], ["× 5. 6. 1800 Holice"], OBCE, "cs") == ("Vzali se 5. června 1800 v Holicích.", 1800)
+   and Z_.spolecna_svatba(["× 1800 Holice"], ["× 1810 Holice"], OBCE, "cs") == ("", None))
+
 # Co se u nás opakuje: výpočet nad smyšlenými lidmi
 O_ = kniha_mod.opakuje
 stejne = lambda n: n
@@ -208,7 +222,15 @@ try:
     vety = re.findall(r"[^.?]*se\svzali[^.?]*", otazky)
     ok("svatby jen zemřelých", zijici and not any(z in v for z in zijici for v in vety), vety)
     ok("bez žargonu (Ukázka) z faktů", "(Ukázka" not in h[h.index("QQk-predkoveQQ"):h.index("QQk-konecQQ")])
-    ok("rejstřík jmen", "QQk-seznamQQ" in h and 'class="rj"' in h)
+    ok("rejstřík jmen", "QQk-seznamQQ" in h and 'class="lr rj"' in h)
+    listy, rejst = h[h.index("QQk-predkoveQQ"):h.index("QQk-prilohyQQ")], h[h.index("QQk-seznamQQ"):h.index("QQk-prameneQQ")]
+    ok("životy ve větách, svatba jednou u páru", re.search(r"Narodil\sse\s14\.\súnora\s1890\sv\sHolicích\sčp\.\s112\.", listy)
+       and len(re.findall(r"Vzali\sse\s20\.\sčervna\s1919\sv\sHolicích\.", listy)) == 1 and "nevěsta Josefa" not in listy)
+    ok("každý předek má kotvu právě jednou: do 4. pokolení v životech, dál v rejstříku", all(h.count(f"QQo{n}QQ") == 1 for n in (8, 31, 32, 1024))
+       and "QQo31QQ" in listy and "QQo32QQ" in rejst)
+    if K_.MAGICK:
+        ok("proužky rukopisu: ženich a nevěsta z téže svatby, otec ze sčítání", len(re.findall(r'src="img/p_(?:8|9)_ukazka_snatek', listy)) == 2
+           and "img/p_16_ukazka_scitani" in listy and listy.count('class="pj"') == 3, listy.count('class="pj"'))
     ok("pevná mezera v textu", NBSP in h)
     r = subprocess.run(kniha + ["sk", "--bez-pdf"], capture_output=True, text=True, encoding="utf-8",
                        errors="replace", cwd=proj)

@@ -14,6 +14,11 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - U každého tématu svítí ve vějíři předci, o kterých je řeč, a pod ním stojí nejdelší řada rodičů a dětí, třeba osm pokolení kovářů.
 - Má nejvýš pár stran a u malého rodokmenu se sama vynechá.
 
+**Tištěná kniha: životy ve větách a rukopis**
+- Z Rodinných listů jsou Životy předků: místo seznamu dat krátké vyprávění, svatba jednou u obou manželů.
+- U předka je proužek z matriky s jeho jménem v zlatém rámečku, pokud je v zápisu jméno označené.
+- Vzdálení předkové a rejstřík jmen jsou jeden Rejstřík předků podle abecedy.
+
 ## 2.0.0 – 30. 12. 2026
 
 Web je teď hlavně o lidech. Data projektu zůstávají, jak jsou, a aktualizaci Claude nabídne sám. Staré adresy fungují dál.

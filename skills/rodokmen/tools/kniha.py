@@ -14,7 +14,7 @@ Kniha = všichni předkové osoby `ego` (Kekulého číslo) z data/osoby.py ve �
 (rodiče a prarodiče jako lidé, vzpomínky, vějíř), II. Rody (kapitola na každý rod z LINES: stará mapa domovské
 obce, linie ke čtenáři, příběh z data/pribeh*.md s `rod:`, dům z data/domy.json, zápis z matriky), III. Kraj a doba
 (mapa s reliéfem a řekami, časová osa, kontext), IV. Teď je řada na tobě (otázky a stránky na vlastní příběh).
-Vzadu rodinné listy, rejstřík a prameny. Mapové podklady stáhne tools/kniha_podklady.py do kniha/podklady/.
+Vzadu životy předků ve větách, rejstřík předků a prameny. Mapové podklady stáhne tools/kniha_podklady.py do kniha/podklady/.
 Ručně psané texty v kniha/texty/ mají přednost. PDF tiskne Chrome, Chromium nebo Edge v několika průchodech, aby seděla čísla stran
 v obsahu, v seznamu předků a v odkazech „(s. N)“.
 
@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
-import opakuje, osoby_data, sazba  # noqa: E402
+import opakuje, osoby_data, priciny_web, sazba, zivot  # noqa: E402
 from osoby_data import side_zije, zije  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
@@ -82,7 +82,7 @@ T = {
            "fam": "podle rodinných dokladů a vzpomínek."},
   symboly="* narození · × sňatek · † úmrtí · čp. číslo popisné domu",
   k_vejir="Vějíř předků", k_mapa="Kde žili", k_rody="Rody", k_pribehy="Příběhy",
-  k_predkove="Rodinné listy", k_konec="Teď je řada na tobě", k_prilohy="Přílohy", obsah="Obsah",
+  k_predkove="Životy předků", k_konec="Teď je řada na tobě", k_prilohy="Přílohy", obsah="Obsah",
   p_zoznam="Seznam předků", p_pramene="Prameny", p_obrazky="Zdroje obrázků",
   obalka_pre="Předkové {genitiv}",
   tiraz=("Sestaveno {datum} z farních matrik, sčítání lidu, pozemkových knih a rodinných dokladů a vzpomínek. "
@@ -95,9 +95,10 @@ T = {
               "v rejstříku na konci knihy, i se stranou, kde o něm píšeme."),
   vejir_pop="Zatím neznámé předky ukazují prázdná pole. Barva pole říká, jak jistý je předek.",
   vzpominky="Co se v rodině vypráví",
-  predkove_lead=("Všichni předkové, které známe, pokolení po pokolení. Nejbližší rodiny mají celý list s údaji "
-                 "ze zápisů, ti nejvzdálenější jeden řádek: jméno, roky, obec a řemeslo."),
-  p_rejstrik="Rejstřík jmen",
+  predkove_lead=("Rodiče, prarodiče a dvě pokolení před nimi, jak o nich mluví zápisy. Všichni ostatní předkové, "
+                 "které známe, jsou v rejstříku na konci knihy."),
+  rejstrik_lead="Všichni známí předkové podle příjmení. Číslo strany mají ti, jejichž život je v knize popsaný.",
+  p_rejstrik="Rejstřík předků",
   gen={1: "Rodiče", 2: "Prarodiče", 3: "Praprarodiče", 4: "Prapraprarodiče"}, gen_n="{g}. pokolení",
   gen_pod="{n} {slovo}, narozeni zhruba {a}–{b}",
   rodice="Rodiče: {x}", nezn_o="otec neznámý", nezn_m="matka neznámá",
@@ -138,7 +139,7 @@ T = {
            "fam": "podľa rodinných dokladov a spomienok."},
   symboly="* narodenie · × sobáš · † úmrtie · č. d. číslo domu",
   k_vejir="Vejár predkov", k_mapa="Kde žili", k_rody="Rody", k_pribehy="Príbehy",
-  k_predkove="Rodinné listy", k_konec="Teraz je rad na tebe", k_prilohy="Prílohy", obsah="Obsah",
+  k_predkove="Životy predkov", k_konec="Teraz je rad na tebe", k_prilohy="Prílohy", obsah="Obsah",
   p_zoznam="Zoznam predkov", p_pramene="Pramene", p_obrazky="Zdroje obrázkov",
   obalka_pre="Predkovia {genitiv}",
   tiraz=("Zostavené {datum} z farských matrík, sčítaní ľudu, pozemkových kníh a rodinných dokladov a spomienok. "
@@ -151,9 +152,10 @@ T = {
               "nájdete v registri na konci knihy, aj so stranou, kde o ňom píšeme."),
   vejir_pop="Zatiaľ neznámych predkov ukazujú prázdne polia. Farba poľa hovorí, aký istý je predok.",
   vzpominky="Čo sa v rodine rozpráva",
-  predkove_lead=("Všetci predkovia, ktorých poznáme, pokolenie po pokolení. Najbližšie rodiny majú celý list s údajmi "
-                 "zo zápisov, tí najvzdialenejší jeden riadok: meno, roky, obec a remeslo."),
-  p_rejstrik="Register mien",
+  predkove_lead=("Rodičia, starí rodičia a dve pokolenia pred nimi, ako o nich hovoria zápisy. Všetci ostatní predkovia, "
+                 "ktorých poznáme, sú v registri na konci knihy."),
+  rejstrik_lead="Všetci známi predkovia podľa priezviska. Číslo strany majú tí, ktorých život je v knihe opísaný.",
+  p_rejstrik="Register predkov",
   gen={1: "Rodičia", 2: "Starí rodičia", 3: "Prastarí rodičia", 4: "Praprastarí rodičia"}, gen_n="{g}. pokolenie",
   gen_pod="{n} {slovo}, narodení zhruba {a}–{b}",
   rodice="Rodičia: {x}", nezn_o="otec neznámy", nezn_m="matka neznáma",
@@ -547,6 +549,7 @@ class Kniha:
         self.obrazky = []
         self.pouzite_dok = set()
         self.pouzite_vzp = set()
+        self.pole = None
         pohl = (self.v.get("rod") or P.get(self.ego, {}).get("sex") or ("M" if self.ego > 1 and self.ego % 2 == 0
                 else "F" if self.ego > 1 else "")).upper()[:1]
         self.ctenar = {"M": "m", "F": "z", "Z": "z", "Ž": "z"}.get(pohl, "")
@@ -2210,10 +2213,57 @@ def kapitola_doba(kn):
 
 
 # ── předkové: rodinné listy ──
-def fakty(kn, n):
-    p = kn.d["P"][n]
-    fs = [kn.L.cisti(kn.L.preloz(f)) for f in p.get("f", [])]
-    return "".join(f'<li>{inline(f, kn)}</li>' for f in fs if f)
+def fakty_ciste(kn, n):
+    return [f for x in kn.d["P"][n].get("f", []) if (f := kn.L.cisti(kn.L.preloz(x)))]
+
+
+def prouzek_jmena(kn, n):
+    """Jméno předka vlastní rukou zapisovatele: proužek z matriky kolem pole označeného v pole_zapisu.json. Jen ze zápisu,
+    který je o něm (rok sedí s jeho událostí a jméno s polem); jinak nic."""
+    if not MAGICK:
+        return ""
+    muz, p = muz_osoba(kn, n), kn.d["P"][n]
+    if kn.pole is None:
+        kn.pole = jload(os.path.join(ROOT, "data", "pole_zapisu.json"), {})
+    jm = bez_otazniku(p["n"]).split()
+    roky = {"N": rok_nar(p), "Z": rok_umr(p)}
+    svatby_ = {(e.get("date") or {}).get("y") for e, _ in zivot.svatby(p.get("f", []), kn.d["MISTA"])}
+
+    def pole_osoby(r):
+        z, pl = kn.d["Z"][r], (kn.pole.get(r) or {}).get("fields") or []
+        rok = next((int(x) for x in re.findall(r"\d{4}", str(z.get("datum", "")))), None)
+        druh = z.get("druh")
+        if druh == "O" and rok in svatby_ or druh in roky and rok and rok == roky[druh]:
+            if druh != "O" and not priciny_web._je_o_nem(dict(name=p["n"]), z):
+                return None
+            hledane = {"O": "zenich" if muz else "nevesta", "N": "dite", "Z": "jmeno"}[druh]
+            return next((f for f in pl if f.get("id") == hledane and f.get("boxes")), None)
+        if druh in ("S", "J") and len(jm) > 1:   # sčítání: celé jméno i s příjmením
+            return next((f for f in pl if f.get("boxes") and " ".join(map(str, f.get("orig") or [])).strip() == " ".join(jm)), None)
+        return None
+    for r in sorted(zaznamy_osoby(kn, n), key=lambda r: "ONZ".find(kn.d["Z"][r].get("druh") or "?") % 9):
+        src = os.path.join(ROOT, "vyrezy", r + ".jpg")
+        f = pole_osoby(r) if os.path.exists(src) else None
+        w, h = ((kn.pole.get(r) or {}).get(k) for k in "wh")
+        if not f or not w or not h:
+            continue
+        x0, y0, x1, y1 = f["boxes"][0]
+        vys = max((y1 - y0) * h * 1.45, (x1 - x0) * w * 1.25 / PROUZEK)
+        sir = vys * PROUZEK
+        if sir > w or vys > h:
+            continue
+        cx = min(max((x0 + x1) / 2 * w - sir / 2, 0), w - sir)
+        cy = min(max((y0 + y1) / 2 * h - vys / 2, 0), h - vys)
+        rel = priprav(kn, src, f"p_{n}_{r}.jpg", crop=(cx / w, cy / h, (cx + sir) / w, (cy + vys) / h), sirka=1000)
+        ram = (f'left:{(x0 * w - cx) / sir * 100 - 1:.1f}%;top:{(y0 * h - cy) / vys * 100 - 4:.1f}%;'
+               f'width:{(x1 - x0) * w / sir * 100 + 2:.1f}%;height:{(y1 - y0) * h / vys * 100 + 8:.1f}%')
+        z = kn.d["Z"][r]
+        return (f'<figure class="pj"><div class="pj-o"><img src="{rel}" alt=""><span style="{ram}"></span></div>'
+                f'<figcaption>{E(kn.t["druh"].get(z.get("druh"), kn.t["zaznam"]))}, {E(typo(str(z.get("datum", ""))))}</figcaption></figure>')
+    return ""
+
+
+PROUZEK = 5.2   # poměr stran proužku s rukopisem
 
 
 def zaznamy_osoby(kn, n):
@@ -2244,7 +2294,7 @@ def zaznam_fig(kn, r, maly=False):
             f'<span class="z-pramen">{E(pram)}{E(sn)}</span></figcaption></figure>')
 
 
-def osoba_sloupec(kn, n, rodic, kompakt=False):
+def osoba_sloupec(kn, n, rodic, kompakt=False, bez_svatby=None):
     """Jedna polovina rodinného listu. n = None → neznámý rodič."""
     t = kn.t
     if n is None:
@@ -2260,19 +2310,16 @@ def osoba_sloupec(kn, n, rodic, kompakt=False):
     roky = f'<div class="rl-roky">{E(typo(kn.roky(n)))}</div>' if kn.roky(n) else ""
     bio = kn.d["BIO"].get(n)
     bio = f'<p class="rl-bio">{inline(bio, kn)}</p>' if bio else ""
-    if kompakt:
-        fs = [kn.L.cisti(kn.L.preloz(f)) for f in p.get("f", [])]
-        fk = f'<p class="rl-inline">{" · ".join(inline(f, kn) for f in fs if f)}</p>' if fs else ""
-    else:
-        fk = fakty(kn, n)
-        fk = f'<ul class="rl-fakty">{fk}</ul>' if fk else ""
+    fk = " ".join(zivot.vety(fakty_ciste(kn, n), muz_osoba(kn, n), kn.d["MISTA"], kn.L.j, bez_svatby))
+    fk = f'<p class="rl-zivot">{inline(fk, kn)}</p>' if fk else ""
+    pr = prouzek_jmena(kn, n)
     side = ""
     if not kompakt:
         sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, kn.d["P"], kn.d["SAME"])]
         if sd:
             side = (f'<div class="rl-side"><span class="mini">{E(t["side"])}</span> '
                     + "; ".join(inline(kn.L.cisti(kn.L.preloz(x["n"])), kn) for x in sd[:5]) + "</div>")
-    return f'<div class="rl-os">{hl}{roky}{bio}{fk}{side}</div>'
+    return f'<div class="rl-os">{hl}{roky}{pr}{bio}{fk}{side}</div>'
 
 
 def rodinny_list(kn, dite, g, pouzite):
@@ -2284,8 +2331,12 @@ def rodinny_list(kn, dite, g, pouzite):
         return ""
     kompakt = g >= 4
     hlav = f'<div class="rl-dite">{t["rodice"].format(x=odkaz(kn, dite))}</div>' if dite != kn.ego else ""
-    h = [f'<article class="rl{" rl-kompakt" if kompakt else ""}">{hlav}<div class="rl-par">',
-         osoba_sloupec(kn, o, "o", kompakt), osoba_sloupec(kn, m, "m", kompakt), "</div>"]
+    sv, rok = "", None
+    if o and m and not zije(kn.d["P"][o]) and not zije(kn.d["P"][m]):
+        sv, rok = zivot.spolecna_svatba(fakty_ciste(kn, o), fakty_ciste(kn, m), kn.d["MISTA"], kn.L.j)
+    sloupce = osoba_sloupec(kn, o, "o", kompakt, rok) + osoba_sloupec(kn, m, "m", kompakt, rok)
+    sv = f'<p class="rl-svatba">{E(typo(sv))}</p>' if sv else ""
+    h = [f'<article class="rl{" rl-kompakt" if kompakt else ""}">{hlav}<div class="rl-par">{sloupce}</div>{sv}']
     figs = []
     for n in (o, m):
         if n is None or zije(kn.d["P"][n]):
@@ -2293,7 +2344,7 @@ def rodinny_list(kn, dite, g, pouzite):
         nove = [r for r in zaznamy_osoby(kn, n) if r not in pouzite]
         for r in nove:
             pouzite[r] = n
-        s_obr = [r for r in nove if os.path.exists(os.path.join(ROOT, "vyrezy", r + ".jpg"))]
+        s_obr = [] if f'p_{n}_' in sloupce else [r for r in nove if os.path.exists(os.path.join(ROOT, "vyrezy", r + ".jpg"))]
         figs += s_obr[:1]
     if kompakt:
         figs = figs[:1]
@@ -2304,19 +2355,25 @@ def rodinny_list(kn, dite, g, pouzite):
     return "\n".join(h)
 
 
-def radek_predka(kn, n):
+def radek_predka(kn, n, prij, jm):
+    """Položka rejstříku předků: číslo, značka, příjmení a jméno, pod tím roky, obec a povolání. Blízcí mají stranu života."""
     p, t = kn.d["P"][n], kn.t
     s = stav(p)
     det = [typo(kn.roky(n))] if kn.roky(n) else []
-    ob = obce_osoby(kn, n)
+    ob = [] if zije(p) else [misto_nar(p)] if misto_nar(p) else obce_osoby(kn, n)
     if ob:
         det.append(ob[0])
-    pv = povolani(p)
+    pv = None if zije(p) else povolani(p)
     if pv:
         det.append(pv)
-    return (f'<div class="lr">{kotva("o%d" % n)}<span class="lr-c">{kn.cislo(n)}</span>'
-            f'<span class="zn {s}">{znacka(s)}</span><span class="lr-jm">{E(p["n"])}</span>'
+    blizky = kn.rel_gen(n) <= GEN_ZIVOTY
+    strana = f'<span class="toc-bod"></span><span class="cs" data-o="o{n}">{kn.strany.get("o%d" % n, "000")}</span>' if blizky else ""
+    return (f'<div class="lr rj">{"" if blizky else kotva("o%d" % n)}<span class="lr-c">{kn.cislo(n)}</span>'
+            f'<span class="zn {s}">{znacka(s)}</span><span class="lr-jm"><b>{E(prij)}</b> {E(jm)}{strana}</span>'
             f'<span class="lr-d">{E(" · ".join(det))}</span></div>')
+
+
+GEN_ZIVOTY = 4
 
 
 def kapitola_predkove(kn, c):
@@ -2329,7 +2386,7 @@ def kapitola_predkove(kn, c):
            f'<p class="symboly">{E(t["symboly"])}</p><p>{cisla_t}</p></div>']
     kap, pouzite = [], {r: None for r in getattr(kn, "pouzite_z", ())}
     maxg = max(kn.rel_gen(n) for n in kn.osoby)
-    for g in range(1, maxg + 1):
+    for g in range(1, min(maxg, GEN_ZIVOTY) + 1):   # vzdálenější pokolení jsou v rejstříku předků
         lide = [n for n in kn.osoby if kn.rel_gen(n) == g]
         if not lide:
             continue
@@ -2339,11 +2396,6 @@ def kapitola_predkove(kn, c):
         roky = [rok_nar(kn.d["P"][n]) for n in lide if rok_nar(kn.d["P"][n])]
         pod = (f'<p class="gen-pod">{E(t["gen_pod"].format(n=len(lide), slovo=sklon(len(lide), PREDCI[kn.L.j]), a=min(roky), b=max(roky)).replace(f"{min(roky)}–{min(roky)}", str(min(roky))))}</p>'
                if roky and g >= 3 else "")
-        if g >= 5:   # nejvzdálenější pokolení: jeden řádek na předka, bez nového listu pro každé pokolení
-            out.append(f'<div class="pokoleni radky">{kotva(k)}'
-                       f'<h3 class="gen mensi">{E(nz)}</h3>{pod}<div class="lr-sloupce">'
-                       + "".join(radek_predka(kn, n) for n in sorted(lide, key=kn.cislo)) + "</div></div>")
-            continue
         out.append(f'<div class="pokoleni">{kotva(k)}<h3 class="gen">{E(nz)}</h3>{pod}')
         deti = sorted({n // 2 for n in lide} | ({kn.ego} if g == 1 else set()))
         deti = [d_ for d_ in deti if d_ == kn.ego or d_ in kn.mnoz or kn.kanon(d_) in kn.mnoz]
@@ -2609,6 +2661,8 @@ def kapitola_prilohy(kn):
     polozky, pis = [], None
     for n in sorted(kn.osoby, key=klic):
         if stav(P[n]) == "unk":
+            if kn.rel_gen(n) > GEN_ZIVOTY:   # odkaz na něj musí někam vést
+                polozky.append(kotva("o%d" % n))
             continue
         cast = bez_otazniku(P[n]["n"]).split()
         prij, jm = (cast[-1], " ".join(cast[:-1])) if len(cast) > 1 else (P[n]["n"], "")
@@ -2616,12 +2670,9 @@ def kapitola_prilohy(kn):
         if p1 != pis:
             polozky.append(f'<div class="rj-pismeno">{E(p1)}</div>')
             pis = p1
-        roky = typo(kn.roky(n))
-        polozky.append(f'<div class="rj"><span class="rj-jm"><b>{E(prij)}</b> {E(jm)}</span>'
-                       f'<span class="rj-r">{E(roky)}</span><span class="toc-bod"></span>'
-                       f'<span class="cs" data-o="o{n}">{kn.strany.get("o%d" % n, "000")}</span></div>')
+        polozky.append(radek_predka(kn, n, prij, jm))
     seznam = (f'<div class="priloha">{kotva("k-seznam")}<h3>{E(t["p_rejstrik"])}</h3>'
-              f'<div class="rejstrik">{"".join(polozky)}</div></div>')
+              f'<p class="gen-pod">{E(t["rejstrik_lead"])}</p><div class="rejstrik">{"".join(polozky)}</div></div>')
     sv = {}
     for n in kn.osoby:
         if zije(P[n]):
@@ -2715,7 +2766,7 @@ ul { margin: 2mm 0 3mm; padding-left: 4.5mm; } li { margin-bottom: .8mm; }
 .nova-strana { break-before: page; }
 /* háček velkého písmene nad řádkem by bez odsazení zůstal na konci předchozí strany */
 .nova-strana, .pokoleni, .priloha, .poznamky { padding-top: 1.5mm; }
-.ot-lead, .pc-lead, .uvod-t p, .lede, .otv-ctx, .predel-lead, .konec-lead, .rl-jm, .rl-fakty, .rl-inline { hyphens: manual; }
+.ot-lead, .pc-lead, .uvod-t p, .lede, .otv-ctx, .predel-lead, .konec-lead, .rl-jm { hyphens: manual; }
 .mira p, .mira h3, .mira h4, .rj-pismeno { position: relative; top: 1.5pt; }
 .kick, .mini { font: 600 7.5pt/1.6 KSans, "Segoe UI", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase;
   color: var(--zlato-t); }
@@ -3025,8 +3076,13 @@ h3.gen { font: 300 30pt/1.2 KText, serif; color: var(--ink); margin: 0 0 2mm; }
 .rl-jm { font: 400 13pt/16.4pt KText, serif; color: var(--ink); }
 .rl-roky { font: 400 9pt/1.4 KSans, sans-serif; color: var(--mut); margin: .6mm 0 1.8mm; font-variant-numeric: lining-nums; }
 .rl-bio { text-indent: 0; font-size: 9.8pt; line-height: 13.8pt; margin-bottom: 1.8mm; }
-.rl-fakty { list-style: none; padding: 0; margin: 0; font-size: 9.6pt; line-height: 13.2pt; color: #2B2F34; }
-.rl-fakty li { margin: 0 0 .7mm; padding-left: 3.4mm; text-indent: -3.4mm; }
+.rl-zivot { text-indent: 0; font-size: 10.5pt; line-height: 15pt; hyphens: manual; }
+.rl-kompakt .rl-zivot { font-size: 9.6pt; line-height: 13.4pt; }
+.rl-svatba { text-indent: 0; margin-top: 2.6mm; text-align: center; font: italic 400 11pt/15pt KText, serif; color: var(--acc); }
+.pj { margin: 0 0 3mm; } .pj-o { position: relative; }
+.pj-o img { display: block; width: 100%; aspect-ratio: 5.2; object-fit: cover; }
+.pj-o span { position: absolute; border: .8pt solid var(--zlato); border-radius: .6mm; }
+.pj figcaption { margin-top: 1mm; font-size: 8pt; }
 .rl-side { font: 400 8.8pt/1.4 KSans, sans-serif; color: var(--mut); margin-top: 2mm; }
 .rl-nezn .rl-jm { font-style: italic; color: #767C84; font-size: 11pt; padding-top: 5.6mm; }
 .rl-zaznamy { margin-top: 3.5mm; display: grid; grid-template-columns: 1fr; gap: 5mm; }
@@ -3037,16 +3093,12 @@ h3.gen { font: 300 30pt/1.2 KText, serif; color: var(--ink); margin: 0 0 2mm; }
 .z-druh { font-weight: 600; color: var(--acc); }
 .listy.kompakt .rl { padding: 2.6mm 0 3mm; }
 .listy.kompakt .rl-jm { font-size: 11pt; line-height: 14pt; }
-.listy.kompakt .rl-fakty { font-size: 9.2pt; line-height: 12.6pt; }
 .listy.kompakt .zaznam img { max-height: 36mm; }
-h3.gen.mensi { font-size: 18pt; margin: 0 0 1.5mm; }
-.lr-sloupce { columns: 2; column-gap: 8mm; margin-top: 2mm; }
 .lr { position: relative; break-inside: avoid; display: grid; grid-template-columns: 10mm 4mm 1fr; padding: .9mm 0 1mm;
   border-bottom: .3pt solid #E7EAEE; }
 .lr-c { font: 500 8.6pt/1.45 KSans, sans-serif; color: #5E6369; font-variant-numeric: lining-nums tabular-nums; }
 .lr-jm { font-size: 9.6pt; line-height: 12.6pt; }
 .lr-d { grid-column: 3; font: 400 8.8pt/1.35 KSans, sans-serif; color: var(--mut); font-variant-numeric: lining-nums; }
-.rl-inline { text-indent: 0; font-size: 9.4pt; line-height: 13pt; color: #2B2F34; }
 
 /* část IV: teď je řada na tobě */
 .konec-blok { position: relative; }
@@ -3087,10 +3139,7 @@ h3.gen.mensi { font-size: 18pt; margin: 0 0 1.5mm; }
 .rejstrik { columns: 2; column-gap: 10mm; }
 .rj-pismeno { font: 300 14pt/1.3 KText, serif; color: var(--zlato-t); margin: 2mm 0 .6mm; break-after: avoid; }
 .rj-pismeno:first-child { margin-top: 0; }
-.rj { display: flex; align-items: baseline; font: 400 9pt/1.3 KSans, sans-serif; break-inside: avoid; }
-.rj-jm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56mm; }
-.rj-jm b { font-weight: 600; }
-.rj-r { color: #5E6369; margin-left: 1.5mm; font-size: 8.4pt; white-space: nowrap; }
+.lr-jm { display: flex; align-items: baseline; gap: 1.2mm; } .lr-jm b { font-weight: 600; }
 .rj .toc-bod { transform: translateY(-.8mm); margin: 0 1mm; }
 .priloha { position: relative; margin-bottom: 8mm; }
 .priloha + .priloha { break-before: page; }

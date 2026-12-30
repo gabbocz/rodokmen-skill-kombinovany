@@ -49,13 +49,15 @@ vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v pol
    - *Tvůj příběh*: předěl a osm otázek v pořadí života, každá na půl strany řádků.
    - *Fotografie* (čtyři rámečky) a *Ti, kdo přijdou po mně* (prázdný strom: já, děti, vnoučata).
    Otevřené otázky z `ISSUES` piš lidsky („Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.“).
-6. **Rodinné listy** (vzadu, světlé): značky jistoty a číslování předků, pak všichni předkové po pokoleních. Rodiče
-   až praprarodiče mají list otce a matky vedle sebe, od 5. pokolení jeden řádek na předka.
-7. **Přílohy**: rejstřík jmen podle české abecedy (č po c, ch po h, ř po r, š po s, ž po z; ch má vlastní písmeno),
-   prameny po archivech, zdroje obrázků a map. Na sudý počet stran doplní kniha stránku *Poznámky* s řádky, poslední
-   je tmavá zadní strana se zlatým vějířem.
-   Značky jistoty jsou v rodinných listech na okraji (✓ ≈ ? ◆). Zápis, který už je v kapitole rodu, se v listech
-   neopakuje.
+6. **Životy předků** (vzadu, světlé): značky jistoty (✓ ≈ ? ◆) a číslování, pak rodiče až praprarodiče v párech. Život
+   skládá z faktů `tools/zivot.py` („Narodil se 14. února 1890 v Holicích čp. 112.“), svatba stojí jednou pod párem. Fakt,
+   který neumí říct větou, vytiskne tak, jak je: zní-li divně, uprav fakt. Nad životem je *proužek rukopisu* se jménem
+   předka v zlatém rámečku. Bere se z pole `zenich`, `nevesta`, `dite` nebo `jmeno` v `pole_zapisu.json` (u sčítání z pole
+   s celým jménem), sedí-li rok zápisu s faktem, a potřebuje ImageMagick. Bez proužku je tu celý výřez zápisu, pokud už
+   není v kapitole rodu.
+7. **Přílohy**: rejstřík předků podle české abecedy (č po c, ch po h…) s číslem, roky, obcí a povoláním; je v něm každý
+   známý předek, od 5. pokolení jen tady, a kdo má život popsaný, má i stranu. Dál prameny po archivech, zdroje obrázků
+   a map. Na sudý počet stran doplní kniha stránku *Poznámky* s řádky, poslední je tmavá zadní strana se zlatým vějířem.
 
 Tvary jmen: 2. pád křestních jmen a vztahů („tvého pradědečka Jana“) skládá kniha sama; místa v 6. pádě jen
 z `data/mista.json` (klíč `"v": "v Holicích"`), bez něj se věta obejde bez místa. Texty s `{číslo}` v `domy.json`
