@@ -46,6 +46,28 @@ ok("české řazení (č, ch, ř, š, ž)", sorted(jmena, key=kniha_mod.sazba_kl
 ok("písmeno rejstříku Ch", kniha_mod.pismeno_abecedy("Chalupa") == "Ch" and kniha_mod.pismeno_abecedy("Ábel") == "A")
 K_ = kniha_mod
 
+# Co se u nás opakuje: výpočet nad smyšlenými lidmi
+O_ = kniha_mod.opakuje
+stejne = lambda n: n
+ok("řada rodič → dítě je nejdelší a od nejstaršího", O_.retez([4, 8, 16, 5, 10, 3], stejne) == [16, 8, 4])
+ok("řada bez návaznosti a kruh v datech", O_.retez([4, 5, 6], stejne) == [] and len(O_.retez([4, 8], lambda n: {16: 4}.get(n, n))) == 2)
+ok("nejčastější smí být jeden nebo dva", O_.vedouci([("Jan", [1, 2, 3]), ("Josef", [4, 5, 6]), ("Karel", [7])]) == ["Jan", "Josef"]
+   and O_.vedouci([("Jan", [1, 2])]) == [])
+den = lambda y, m=None, d=None, q="exact": dict(y=y, q=q, **(dict(m=m, d=d) if m else {}))
+ok("věk: den před osmdesátinami je 79", O_.vek(den(1800, 5, 2), den(1880, 5, 1)) == (79, True))
+ok("věk jen z roků je o rok nejistý, z odhadu žádný", O_.pokolik(O_.vek(den(1800), den(1880))) == 79 and O_.vek(den(1800, q="approx"), den(1890)) is None)
+ok("povolání z faktu", O_._povolani("rychtář a sedlák v Uhersku") == ["rychtář", "sedlák"] and O_._povolani("dcera kováře Jakuba") == [])
+smrt = ["zápal plic", "zápal plic", "tyfus", "mrtvice", "stáří", "sebevražda", "cholera"]
+lide = {n: dict(n=f"{'Jan' if n % 2 == 0 else 'Anna'} Malý", y="1800–1885", st="doc",
+                f=["* 2. 5. 1800 Lhota", "† 3. 5. 1885 Lhota" + (f", příčina: {smrt[n - 8]}" if 8 <= n < 15 else "")]) for n in range(4, 32)}
+lide[3] = dict(n="Anna Živá", y="* 1960", st="doc", f=["* 1960 Lhota", "příčina: tyfus"])
+tm = O_.spocitej(sorted(lide), lide, {"Lhota": {"lat": 50.0, "lon": 15.0}}, {}, {}, {}, stejne)
+ok("témata: jen ta, na která jsou údaje", set(tm) == {"jmena", "mista", "vek", "priciny"}, set(tm))
+ok("příčiny úmrtí se nevynechávají", [(x, len(ns)) for x, ns in tm["priciny"]["sk"]][0] == ("zápal plic", 2)
+   and "sebevražda" in {x for x, _ in tm["priciny"]["sk"]} and tm["priciny"]["znamych"] == 7)
+ok("žijící se nepočítají", all(3 not in ns for x in ("muzi", "zeny") for _, ns in tm["jmena"][x]) and 3 not in tm["vek"]["veky"])
+ok("málo dat: žádná kapitola", O_.spocitej([4, 5, 6], lide, {"Lhota": {"lat": 50.0, "lon": 15.0}}, {}, {}, {}, stejne) == {})
+
 
 class Kn:   # malá náhrada za Kniha: jen to, co čtou testované funkce
     def __init__(self, dok, zijici=()):
@@ -135,7 +157,7 @@ try:
                        errors="replace", cwd=proj)
     ok("sestavení HTML", r.returncode == 0, r.stdout[-600:] + r.stderr[-600:])
     h = open(os.path.join(proj, "kniha", "vystup", "hlavni", "kniha.html"), encoding="utf-8").read()
-    for k in ("c-1", "k-nejblizsi", "k-vejir", "c-2", "r8", "r15", "c-3", "k-mapa", "k-doba", "c-4", "k-konec",
+    for k in ("c-1", "k-nejblizsi", "k-vejir", "c-2", "r8", "r15", "k-opakuje", "c-3", "k-mapa", "k-doba", "c-4", "k-konec",
               "k-predkove", "k-prilohy"):
         ok(f"kapitola {k}", f"QQ{k}QQ" in h)
     ok("pořadí: části I–IV, pak rodinné listy a přílohy",
@@ -146,6 +168,10 @@ try:
     ok("kontext rodu: vztah ke čtenáři", re.search(r"Tohle\sje\srod\stvého\spradědečka\sJana,\statínka\stvého\sdědečka\sFrantiška", rod8))
     ok("hlas rodiny na otvíráku", "Vyprávěl tvůj táta Josef" in rod8)
     ok("stará mapa a dům se zlatým kroužkem", 'class="otv-img"' in rod8 and 'class="kruh' in rod8)
+    opak = h[h.index("QQk-opakujeQQ"):h.index("QQc-3QQ")]
+    ok("co se opakuje: jména, práce, rodiště a věk; bez příčin, známe jen dvě", re.findall(r'class="op op-\w+ op-(\w+)"', opak) == ["jmena", "prace", "mista", "vek"])
+    ok("co se opakuje: osm pokolení kovářů", re.search(r"Kováři\sbyli\sv\srodině\sosm\spokolení\spo\ssobě", opak))
+    ok("co se opakuje: žádný rok žijících", not re.search(r"19(52|55|80)", re.sub(r"<svg.*?</svg>", "", opak, flags=re.S)))
     ok("rodinné jméno Novákovi, bez Po meči a V číslech", "Novákovi" in h and "Po meči" not in h and "V číslech" not in h)
     ok("každý rod má vlastní výřez staré mapy", len(set(re.findall(r"img/stara_([\w-]+)\.jpg", h))) == 8)
     ok("mapa s reliéfem a větou o rodech", '<image href="img/relief.jpg"' in h and re.search(r"Na\strzích\sa\spoutích", h))
@@ -241,6 +267,7 @@ try:
        and "Mlýn" in open(os.path.join(maly, "kniha", "vystup", "hlavni", "kniha.html"), encoding="utf-8").read())
     ok("kniha pro otce hlásí „dědečka“ v LINES, citaci ne", "LINES 8 („Dědeček“)" in otec and "LINES 10" not in otec
        and "životopis 4 („Děda“)" in otec and "pribeh_a.md („babička“)" in otec and "z pohledu" not in prvni, r.stdout + r.stderr[-300:])
+    ok("malý strom nemá kapitolu Co se u nás opakuje", "k-opakuje" not in ho)
     ok("malý strom: vějíř jen o kruh dál", vejir[:vejir.index("</svg>")].count("<path") == 2 + 4 + 8)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)

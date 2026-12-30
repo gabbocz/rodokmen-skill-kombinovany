@@ -30,7 +30,11 @@ vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v pol
    - jak se rod dostal ke čtenáři („Jan Novák a Josefa Pokorná se vzali v roce 1919. Jejich syn František je tvůj
      dědeček.“). Žádné tabulky ani počty předků.
    Rod bez mapy, domu, zápisu, příběhu a vlastního textu nemá otvírák ani vlastní stranu: takové rody jdou za sebou.
-   Příběhy bez `rod:` a vzpomínky, které nepatří žádnému rodu, jdou na konec části.
+   Příběhy bez `rod:` a vzpomínky, které nepatří žádnému rodu, jdou za rody.
+   Část uzavírá *Co se u nás opakuje* (počítá `tools/opakuje.py` stejně jako web): jména, povolání, rodiště, kdo se dožil
+   osmdesáti a na co se umíralo. U každého svítí ve vějíři předkové, o které jde, a pod ním je nejdelší řada rodič → dítě.
+   Téma s málem údajů vypadne (příčiny úmrtí pod šest), méně než tři témata = kapitola není. Příčiny se tisknou všechny
+   bez ohledu na `priciny_umrti` ve `web.json`; bere je z faktu „příčina: …“ nebo ze zápisu o úmrtí.
 4. **Část III. Kraj a doba**: mapa na celou stranu (světlý reliéf, řeky se jmény, okolní města, obce rodu velké
    podle počtu pokolení, barvy rodů, čáry mezi obcemi ženicha a nevěsty, popisky s odkazovou čarou, kde se nevejdou),
    časová osa z `data/casova_osa.json` (v rodině / ve světě / z kroniky) a místa a řemesla z `data/kontext.json`.

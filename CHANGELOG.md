@@ -6,6 +6,14 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se
+
+### Nové
+**Tištěná kniha: Co se u nás opakuje**
+- Nová kapitola na konci části Rody: nejčastější jména, povolání a rodiště, kdo se dožil osmdesáti a na co se umíralo.
+- U každého tématu svítí ve vějíři předci, o kterých je řeč, a pod ním stojí nejdelší řada rodičů a dětí, třeba osm pokolení kovářů.
+- Má nejvýš pár stran a u malého rodokmenu se sama vynechá.
+
 ## 2.0.0 – 30. 12. 2026
 
 Web je teď hlavně o lidech. Data projektu zůstávají, jak jsou, a aktualizaci Claude nabídne sám. Staré adresy fungují dál.
