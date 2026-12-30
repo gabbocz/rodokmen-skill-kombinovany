@@ -15,7 +15,7 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - Má nejvýš pár stran a u malého rodokmenu se sama vynechá.
 
 **Tištěná kniha: životy ve větách a rukopis**
-- Z Rodinných listů jsou Životy předků. Otvírá je celostránková kresba Všichni v tobě: vlákna všech předků v barvách rodů se splétají, až končí u tebe.
+- Z Rodinných listů jsou Životy předků. Otvírá je celostránková kresba Všechna vlákna vedou k tobě: každý předek má vlákno v barvě rodu a všechna se splétají v jedno lano.
 - Text o každé dvojici vypráví, jak daleko to k sobě měli, kolik jim bylo, když se brali, a jak dlouho byli spolu.
 - Strany se střídají: někde velký rukopis, někde mapa cesty za nevěstou nebo jedna silná věta, jinde jen pár řádků.
 - Kapitoly rodů zdobí kresba jejich řemesla: kovadlina, mlýnské kolo, hoblík, klasy a další.
