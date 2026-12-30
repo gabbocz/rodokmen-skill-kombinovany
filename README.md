@@ -214,21 +214,23 @@ a pak přijdou na řadu knihy.
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-kniha.webp">
     <source type="image/avif" srcset="docs/matrika/film-kniha.avif">
-    <img src="docs/matrika/film-kniha.webp" width="880" alt="Video: listování knihou Odkud pocházíme od obálky přes prarodiče, vějíř předků a kapitoly rodů po mapu kraje a otázky pro rodinu">
+    <img src="docs/matrika/film-kniha.webp" width="880" alt="Video: listování vázanou knihou Odkud pocházíme: plátěné desky se zlatou ražbou, předsádka se starou mapou, rodiče, prarodiče, rodokmen, kapitola rodu a životy předků vedle sebe">
   </picture>
 </p>
 
-Pro příbuzné, kteří web neotevřou, a jako dárek. Začíná fotkami rodičů a prarodičů a rodokmenem, kapitolu rodu otevírá stará mapa
-jeho obce, životy předků uvádí celostránková kresba, ve které se vlákna všech rodů sbíhají ke čtenáři, a poslední část patří čtenáři: otázky pro rodinu a stránky na jeho vlastní příběh. Otázky Claude skládá
-z dat, takže sedí na konkrétní lidi:
+Dárek, který v rodině zůstane: šitá kniha v plátěných deskách se zlatou ražbou. Začíná rodiči, prarodiči a rodokmenem. Každý
+rod má svou kapitolu, kterou otevírá stará mapa jeho obce, a v ní příběh, vzpomínky rodiny a proti nim zápis z matriky. Dál se dozvíte,
+čím se vaši předkové živili, co se u vás opakuje a jak dlouho kdo žil. Konec patří čtenáři: místo na jeho vlastní příběh,
+fotky a tři otázky pro rodinu. Skládají se z dat, takže sedí na konkrétní lidi:
 
 > *V srpnu 1968 přijela vojska Varšavské smlouvy. Babička Anna Šimková tehdy měla 38 let. Kde byla 21. srpna
 > a co si z toho dne pamatovala?*
 
 Pro každého čtenáře může být kniha jiná, třeba pro vás a pro vašeho otce. Před tiskem Claude vypíše, co v ní chybí, například
-které fotky. Sestaví se u vás v počítači a nikam se nenahrává. Vzniknou dvě PDF: jedno ke čtení a na domácí tiskárnu,
-druhé se spadávkou, které můžete rovnou poslat do tiskárny (třeba [Expresta](https://www.expresta.cz/krouzkova-vazba-kovova)
-tiskne a váže už od jednoho kusu). Co tam zadat, vám Claude řekne.
+které fotky. Sestaví se u vás v počítači a nikam se nenahrává. Vznikne PDF ke čtení a složka pro knihaře: vnitřek se spadávkou,
+předsádky, ražba na desky a text poptávky. Šitou knihu od jednoho kusu dělá třeba [Medium Rare](https://www.mediumrare.cz)
+v Olomouci nebo [Svět tisku](https://www.printprodukce.cz) v Praze, levnou kroužkovou vazbu
+[Expresta](https://www.expresta.cz/krouzkova-vazba-kovova). Poptávku s vámi Claude projde a bez vašeho souhlasu nic neodešle.
 
 ## Staré fotky
 

@@ -41,4 +41,4 @@ Spouštěj z kořene projektu `python3 -I tools/<nástroj>`, přepínače vypí�
 | `dnes_domy.py`, `stara_mapa.py` | k domům z `domy.json` dnešní ortofoto ve stejném výřezu; stará mapa (II. vojenské mapování) pod obcí |
 | `export_struktura.py`, `export_pridano.py` | části exportu webu (strukturovaná data, „Co přibylo“ z gitu) – volá je `export_web.py` |
 | `export_web.py`, `fan_chart.py` | data → web (volá ho `npm run data`); vějíř jako plakát k tisku |
-| `kniha.py`, `sazba.py`, `kniha_podklady.py` | tištěná rodinná kniha (PDF A4); česká typografie pro tisk; staré mapy obcí, reliéf a řeky pro knihu (`kniha.md`) |
+| `kniha.py`, `kapitola.py`, `prehledy.py`, `opakuje.py`, `vlakna.py`, `zivot.py`, `knihar.py`, `sazba.py`, `kniha_podklady.py` | tištěná rodinná kniha (spouští se jen `kniha.py`) a soubory pro knihaře; česká typografie pro tisk; staré mapy obcí, reliéf a řeky pro knihu (`kniha.md`) |

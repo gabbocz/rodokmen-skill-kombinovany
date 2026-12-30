@@ -6,35 +6,39 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se
+## 2.1.0 – 30. 12. 2026
+
+Tištěná kniha má novou podobu: vázaná kniha na dárek, která se čte jako vyprávění.
 
 ### Nové
-**Tištěná kniha: Co se u nás opakuje**
-- Nová kapitola na konci části Rody: nejčastější jména, povolání a rodiště, kdo se dožil osmdesáti a na co se umíralo.
-- U každého tématu svítí ve vějíři předci, o kterých je řeč, a odstavec vypráví, co se opakovalo a jak dlouho, třeba osm pokolení kovářů.
-- Má nejvýš pár stran a u malého rodokmenu se sama vynechá.
+**Kniha jako dárek**
+- Formát 210 × 260 mm do plátěných desek se zlatou ražbou. Na předsádce je stará mapa, na dvojstraně vždy jeden velký obraz.
+- Rodiče mají jednu stranu, každá dvojice prarodičů dvojstranu a rodokmen dvě: vlevo tátovi předci, vpravo mámini, šest pokolení
+  i se zemřelými sourozenci.
+- *Všechna vlákna vedou k tobě*: každý předek je vlákno v barvě rodu a všechna se splétají ke čtenáři.
 
-**Tištěná kniha: životy ve větách a rukopis**
-- Z Rodinných listů jsou Životy předků. Otvírá je celostránková kresba Všechna vlákna vedou k tobě: každý předek má vlákno v barvě rodu a všechna se splétají v jedno lano.
-- Text o každé dvojici vypráví, jak daleko to k sobě měli, kolik jim bylo, když se brali, a jak dlouho byli spolu.
-- Strany se střídají: někde velký rukopis, někde mapa cesty za nevěstou nebo jedna silná věta, jinde jen pár řádků.
-- Kapitoly rodů zdobí kresba jejich řemesla: kovadlina, mlýnské kolo, hoblík, klasy a další.
-- U předka je proužek z matriky s jeho jménem v zlatém rámečku, pokud je v zápisu jméno označené.
-- Vzdálení předkové a rejstřík jmen jsou jeden Rejstřík předků podle abecedy.
+**Kapitola pro každý rod**
+- Otevírá ji stará mapa domovské obce, nebo kresba řemesla. Pak příběh, fotky, vzpomínky, dům a život nejlépe doloženého předka.
+- *Vypráví se / Píše se v matrice* staví vzpomínku proti zápisu o týchž lidech.
 
-**Tištěná kniha: rodokmen**
-- Místo kruhového vějíře je strom: jedna strana pro tátovy předky, jedna pro máminy, šest pokolení se jmény a barvami rodů.
-- Pod předky jsou i jejich zemřelí sourozenci. Domněnky jsou čárkovaně.
+**Co je na rodině zvláštní**
+- *Čím se živili*, *Co se u nás opakuje* a *Životy vedle sebe*: řemesla, jména, rodiště, dlouhé životy a příčiny smrti.
 
-**Tištěná kniha: fotky rodičů**
-- Fotku žijícího rodiče nebo prarodiče může kniha vytisknout, když k ní Claude po vašem potvrzení dopíše souhlas. Bez něj zůstane rámeček na vlepení.
-- Ukázková kniha má fotky u rodičů i u všech prarodičů.
+**Rovnou pro knihaře**
+- Vedle PDF ke čtení vznikne složka s vnitřkem, předsádkami, ražbou a textem poptávky. V návodu jsou dva knihaři, kteří šijí
+  od jednoho kusu. Claude poptávku ukáže a odešle ji, jen když souhlasíte.
 
-**Tištěná kniha: méně, ale souvisle**
-- Kniha nic neříká dvakrát: u rodů zmizely závěrečné věty o příbuzenství, řady majitelů a kódy archivů pod obrázky. Prameny najdeš vzadu.
-- Číslování a značky jistoty jsou jen u rejstříku, v textu je místo nich slovo.
-- Doby a události mají jednu stranu. Strana Místa a řemesla v knize není, texty zůstávají na webu.
-- Část pro čtenáře je kratší: pět otázek do rodiny, čtyři k vlastnímu příběhu, fotky a potomci. Otázky k zamyšlení zmizely.
+### Změny
+- Kniha nic neříká dvakrát a nemá prázdné rámečky na fotky. Čísla, prameny a značky jistoty jsou jen vzadu.
+- Konec pro čtenáře je kratší: tři otázky pro rodinu, místo na vlastní příběh, dvě fotky a potomci.
+- Fotku žijícího příbuzného kniha vytiskne, jen když souhlasí (`do_knihy` v `dokumenty.json`).
+- `kapitoly_vpravo` ve `varianty.json` a samostatné `…_tiskarna.pdf` už nejsou. Vlastní texty v `kniha/texty/` platí dál.
+
+### Opravy
+- Kniha se sestaví i s fotkou bez popisku.
+
+### Návody
+- Návod ke knize je přepsaný podle nové podoby a kratší. Přibyl postup, jak knihu poptat.
 
 ## 2.0.0 – 30. 12. 2026
 
