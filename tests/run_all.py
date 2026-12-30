@@ -24,6 +24,7 @@ SKRIPTY = {
     "tests/folio/test_folio.py": ["skills/rodokmen/tools"],
     "tests/gedcom/test_ged_export.py": [],
     "tests/gedcom/test_ged_vazba.py": [],
+    "tests/kniha/test_kapitola.py": [],
     "tests/kniha/test_kniha.py": [],
     "tests/ahmp_odkaz/test_ahmp_odkaz.py": [],
     "tests/aron/test_aron_link.py": [],

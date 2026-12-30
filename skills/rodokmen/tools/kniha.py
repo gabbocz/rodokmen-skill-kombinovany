@@ -3373,7 +3373,7 @@ def init():
     print("Výstupy (kniha/vystup/) jsou mimo git: obsahují údaje o žijících.")
 
 
-def vyrob_rody(vid, d, jazyk, cisla):
+def vyrob_rody(vid, d, jazyk, cisla, pdf=True):
     """Jen kapitoly vybraných rodů v novém formátu 210 × 260 mm, každá začíná na levé straně."""
     kn = Kniha(vid, d, jazyk)
     kr = rody(kn)
@@ -3384,11 +3384,15 @@ def vyrob_rody(vid, d, jazyk, cisla):
     adr = os.path.join(VYSTUP, vid)
     os.makedirs(adr, exist_ok=True)
     hp, out = os.path.join(adr, "rody.html"), os.path.join(VYSTUP, f"rody_{vid}.pdf")
+    kn.kp_zapisy, kn.kp_pary = set(), set()   # zápis i dvojice jsou v knize jen jednou
     kap = [kapitola.kapitola(sys.modules[__name__], kn, k, kr.index(k) + 1) for k in cisla]
     telo, pocet = "".join(x for x, _ in kap), sum(x for _, x in kap)
     open(hp, "w", encoding="utf-8").write(
         f'<!DOCTYPE html><html lang="{kn.L.j}"><head><meta charset="utf-8"><style>{css_pisma(adr)}\n{CSS}\n{kapitola.CSS}</style></head>'
         f'<body><section class="kp-plna kp-ukazka"></section>{telo}</body></html>')
+    if not pdf:
+        print(f"  → {hp}")
+        return
     if os.path.exists(out):
         os.remove(out)
     chrome_pdf(hp, out)
@@ -3435,7 +3439,7 @@ def main():
         v = konf["varianty"][vid]
         jazyk = Jazyk(jaz or v.get("jazyk") or konf["jazyk"], konf["jazyk_dat"], konf["informatori"])
         if rod is not None:
-            vyrob_rody(vid, d, jazyk, rod)
+            vyrob_rody(vid, d, jazyk, rod, pdf)
             continue
         vyrob(vid, d, jazyk, pdf=pdf)
     for j, ch in CHYBAJUCE.items():

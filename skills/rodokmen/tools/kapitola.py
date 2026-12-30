@@ -13,10 +13,10 @@ PAS = 128   # mm, výška mapy nad jménem rodu
 VNITRNI, VNEJSI, NAHORE, DOLE = 26, 22, 24, 28
 
 T = {
-    "cs": dict(vypravi="Vypráví se", rodice="Rodiče",
+    "cs": dict(vypravi="Vypráví se",
                pise=dict(N="Píše se v matrice", O="Píše se v matrice", Z="Píše se v matrice", S="Píše se ve sčítání lidu"),
                pise_jinak="Píše se v listinách"),
-    "sk": dict(vypravi="Rozpráva sa", rodice="Rodičia",
+    "sk": dict(vypravi="Rozpráva sa",
                pise=dict(N="Píše sa v matrike", O="Píše sa v matrike", Z="Píše sa v matrike", S="Píše sa v sčítaní ľudu"),
                pise_jinak="Píše sa v listinách"),
 }
@@ -27,15 +27,18 @@ def osoby_zapisu(kn, r):
 
 
 def dvojice(K, kn, vz, clenove):
-    """Vzpomínka a zápis, které mluví o týchž lidech. U manželů má přednost svatba."""
+    """Vzpomínka a zápis, které mluví o týchž lidech. U manželů má přednost svatba; úmrtí vedle vzpomínky nikdy."""
     nej = None
     for v in vz:
         lide = {kn.kanon(o) for o in v.get("osoby", []) if isinstance(o, int)}
         for r in sorted({r for n in lide & clenove for r in K.zaznamy_osoby(kn, n)}):
-            if not os.path.exists(os.path.join(K.ROOT, "vyrezy", r + ".jpg")) or any(K.zije(kn.d["P"][n]) for n in lide & kn.mnoz):
+            if r in kn.kp_zapisy or kn.d["Z"][r].get("druh") == "Z" or not os.path.exists(os.path.join(K.ROOT, "vyrezy", r + ".jpg")) or any(K.zije(kn.d["P"][n]) for n in lide & kn.mnoz):
                 continue
             v_zap = osoby_zapisu(kn, r)
-            body = len(lide & v_zap) / len(lide | v_zap) + (.5 if len(lide) == 2 and kn.d["Z"][r].get("druh") == "O" else 0)
+            shoda = len(lide & v_zap) / len(lide | v_zap)
+            if shoda < .5:
+                continue
+            body = shoda + (.5 if len(lide) == 2 and kn.d["Z"][r].get("druh") == "O" else 0)
             if nej is None or body > nej[0]:
                 nej = (body, v, r)
     return nej[1:] if nej else (None, None)
@@ -78,26 +81,38 @@ def popisek(kn, dok):
     return f'<p class="kp-pop">{E(kn.L.preloz(dok.get("popis", "")))}</p>'
 
 
+def umisti_mapu(zaklad, pomer, pol):
+    """Velikost a posun mapy, aby byl dům vidět: vlevo kdekoli, vpravo jen v pásu nad jménem, nikdy v hřbetu."""
+    volba = zaklad, zaklad / pomer, (2 * W - zaklad) / 2, (H - zaklad / pomer) / 2, ["", ""]
+    if not pol:
+        return volba
+    for zvetseni in (1, 1.06, 1.12, 1.18, 1.24):
+        sirka = zaklad * zvetseni
+        vyska = sirka / pomer
+        for cx, cy in ((W * .5, H * .5), (W * 1.5, PAS * .6), (W * .8, H * .5), (W * 1.2, PAS * .6)):
+            px = min(0, max(2 * W - sirka, cx - pol[0] * sirka))
+            py = min(0, max(H - vyska, cy - pol[1] * vyska))
+            x, y = px + pol[0] * sirka, py + pol[1] * vyska
+            if 14 < x < W - 14 and 14 < y < H - 14 or W + 14 < x < 2 * W - 14 and 14 < y < PAS - 12:
+                s = int(x >= W)
+                kruh = ["", ""]
+                kruh[s] = f'<div class="kp-kruh" style="left:{x - s * W:.1f}mm;top:{y:.1f}mm"></div>'
+                return sirka, vyska, px, py, kruh
+    return volba
+
+
 def otvirak(K, kn, k, i, nazev, dum):
     mapa = K.stara_mapa_rodu(kn, k)
     if not mapa:
         return ""
     rel = K.priprav(kn, mapa["src"], "stara_" + mapa["slug"] + ".jpg", sirka=3000, uprava=K.TON_MAPY)
     pomer = mapa["meta"]["w"] / mapa["meta"]["h"]
-    sirka = max(2 * W, H * pomer)
-    vyska = sirka / pomer
+    zaklad = max(2 * W, H * pomer)
     pol = K.poloha_v_mape(mapa, dum.get("lat"), dum.get("lon")) if dum and dum.get("obec") == mapa["obec"] else None
-    posun = -(vyska - H) / 2
-    if pol and pol[0] * sirka > W:   # dům na titulní straně musí být v pásu mapy, ne pod textem
-        posun = min(0, max(H - vyska, min(posun, PAS - 24 - pol[1] * vyska)))
-    kruh = ["", ""]
-    if pol:
-        x, y = pol[0] * sirka, pol[1] * vyska + posun
-        s = int(x >= W)
-        kruh[s] = f'<div class="kp-kruh" style="left:{x - s * W:.1f}mm;top:{y:.1f}mm"></div>'
+    sirka, vyska, px, py, kruh = umisti_mapu(zaklad, pomer, pol)
     def pul(s):
         return (f'background-image:url(\'{rel}\');background-size:{sirka:.1f}mm {vyska:.1f}mm;'
-                f'background-position:{-s * W}mm {posun:.1f}mm')
+                f'background-position:{px - s * W:.1f}mm {py:.1f}mm')
     pop = E(K.typo(kn.t["stara_popis"].format(obec=mapa["obec"])))
     return (f'<section class="kp-plna kp-mapa" style="{pul(0)}">{kruh[0]}</section>'
             f'<section class="kp-plna kp-titul"><div class="kp-pas" style="{pul(1)}">{kruh[1]}</div>'
@@ -118,7 +133,7 @@ def delka(zdroj):
 
 
 def pribeh(K, kn, zdroj):
-    velke = " velke" if delka(zdroj) < 2700 else ""
+    velke = " nejvetsi" if delka(zdroj) < 1500 else " velke" if delka(zdroj) < 2700 else ""
     return f'<section class="kp-text kp-pribeh{velke}">{K.iniciala(K.md(kn.fmt(zdroj), kn))}</section>'
 
 
@@ -176,6 +191,9 @@ def listina_strana(K, kn, dok):
 
 
 def dvojice_text(K, kn, dite):
+    if dite in kn.kp_pary or dite < kn.ego:
+        return ""
+    kn.kp_pary.add(dite)
     zp = K.zivot_paru(kn, dite) if any(kn.kanon(x) in kn.mnoz for x in (2 * dite, 2 * dite + 1)) else None
     return zp and zp["vety"] and f'<div class="kp-rodice">{zp["hlava"]}<p>{K.inline(" ".join(v for _, v in zp["vety"]), kn)}</p></div>' or ""
 
@@ -183,8 +201,10 @@ def dvojice_text(K, kn, dite):
 def clovek(K, kn, n, h):
     """S životopisem jeden člověk naplno a jeho rodiče, bez něj první dvojice rodu a její předchůdci."""
     bio = kn.d["BIO"].get(n)
+    if bio and n // 2 >= kn.ego:   # jeho manželství je v životopise
+        kn.kp_pary.add(n // 2)
     if not bio:
-        return f'<section class="kp-text kp-clovek kp-dvojice">{dvojice_text(K, kn, h // 2)}{dvojice_text(K, kn, h)}</section>'
+        return f'<section class="kp-text kp-clovek kp-dvojice">{"".join([x for x in (dvojice_text(K, kn, y) for y in (h // 2, h, 2 * h)) if x][:2])}</section>'
     p = kn.d["P"][n]
     text = "".join(f'<p{"" if j else " class=prvni"}>{K.inline(x, kn)}</p>' for j, x in enumerate(re.split(r"\n\s*\n", bio)))
     return (f'<section class="kp-text kp-clovek"><div class="kick">{E(K.vztah_tvuj(kn, n))}</div>'
@@ -201,17 +221,17 @@ def kapitola(K, kn, k, i):
     dok = listina(K, kn, n)
     vz = kn.vzp_rod.get(k, [])
     v, r = dvojice(K, kn, vz, clenove)
+    kn.kp_zapisy.add(r)
     foto = fotka_rodu(K, kn, lin, dok)
     volne = [x for x in vz if x is not v]
     k_fotce = hlas_k_fotce(kn, foto, [x for x in volne if len(x.get("text", "")) <= 260])
     co = K.remeslo_rodu(kn, lin)
-    mala = f'<div class="kp-kresba">{K.kresby.vineta(co, barva)}</div>' if co else ""
 
     zdroj = text_rodu(K, kn, k)
     dve = delka(zdroj) > 3300
     strany = [otvirak(K, kn, k, i, K.nazev_rodu(kn, k), dum)]
     vpravo = [x for x in (foto and fotka_strana(K, kn, foto, k_fotce),
-                          not v and volne and vypravi(K, kn, volne[0], mala, "vpravo")) if x]
+                          not v and volne and vypravi(K, kn, volne[0], "", "vpravo")) if x]
     vlevo = [x for x in (dok and listina_strana(K, kn, dok), dum_strana(K, kn, dum)) if x]
     zivot = clovek(K, kn, n, h)
     if zdroj:
@@ -225,10 +245,13 @@ def kapitola(K, kn, k, i):
             else:
                 strany.append(kresba_strana(K, kn, co, barva))
     if v:
-        strany += [vypravi(K, kn, v, mala if foto or not zdroj else ""), pise(K, kn, r)]
+        strany += [vypravi(K, kn, v, ""), pise(K, kn, r)]
     if zivot:
         strany += [vlevo[0] if vlevo else kresba_strana(K, kn, co, barva), zivot]
     strany = [x for x in strany if x]
+    if co and "kp-kreslena" not in "".join(strany):   # řemeslo rodu jednou: samo na straně, nebo pod vyprávěním
+        strany = [x.replace("</blockquote></section>", f'</blockquote><div class="kp-kresba">{K.kresby.vineta(co, barva)}</div></section>')
+                  for x in strany]
     pocet = "".join(strany).count("<section") + (1 if dve else 0)
     return f'<div style="--rod:{barva}">{"".join(strany)}</div>', pocet
 
@@ -247,6 +270,7 @@ CSS = f"""
 .kp-uvod {{ font: 400 14pt/21pt KText, serif; text-indent: 0; max-width: 138mm; hyphens: none; }}
 .kp-pribeh h3 {{ font: 400 17pt/22pt KText, serif; color: var(--rod); margin: 7mm 0 2mm; }}
 .kp-pribeh h3:first-child {{ margin-top: 0; }}
+.kp-pribeh.nejvetsi {{ font-size: 14pt; line-height: 22pt; --lh: 22pt; }}
 .kp-pribeh.velke {{ font-size: 12.5pt; line-height: 19.5pt; --lh: 19.5pt; }}
 .kp-foto img {{ display: block; width: 100%; max-height: 165mm; object-fit: cover; }}
 .kp-foto > div {{ margin: 3mm {VNEJSI}mm 0 {VNITRNI}mm; }}
@@ -271,10 +295,11 @@ CSS = f"""
 .kp-cteni dl {{ display: grid; grid-template-columns: 24mm 1fr; gap: 1.4mm 4mm; margin: 0 0 7mm; font: 400 10pt/14.5pt KSans, sans-serif; }}
 .kp-cteni dt {{ color: var(--mut); }} .kp-cteni dd {{ margin: 0; }}
 .kp-listina {{ background: #16233F; }}
-.kp-listina img {{ position: absolute; left: {VNEJSI - 6}mm; right: {VNITRNI - 6}mm; width: {W - VNEJSI - VNITRNI + 12}mm; max-height: 190mm; object-fit: contain; top: 50%; transform: translateY(-54%); }}
+.kp-listina img {{ position: absolute; left: {VNEJSI - 6}mm; right: {VNITRNI - 6}mm; width: {W - VNEJSI - VNITRNI + 12}mm; max-height: 172mm; object-fit: contain; top: 48%; transform: translateY(-54%); }}
 .kp-listina .kp-pop {{ position: absolute; left: {VNEJSI}mm; right: {VNITRNI + 30}mm; bottom: {DOLE - 4}mm; font: italic 300 14pt/21pt KText, serif; color: #E9E2D0; }}
 .kp-clovek {{ font-size: 12pt; line-height: 18.5pt; --lh: 18.5pt; }}
 .kp-dvojice .kp-rodice:first-child {{ margin-top: 0; padding-top: 0; border: 0; }}
+.kp-dvojice {{ font-size: 13pt; line-height: 20pt; --lh: 20pt; }}
 .kp-dvojice .ziv-jm {{ font-size: 24pt; line-height: 29pt; }}
 .kp-dvojice .kp-rodice + .kp-rodice .ziv-jm {{ font-size: 18pt; line-height: 23pt; }}
 .kp-dum-img {{ position: relative; width: {W}mm; height: 146mm; overflow: hidden; }}

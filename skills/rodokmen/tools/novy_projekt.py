@@ -603,6 +603,9 @@ def main():
         src = os.path.join(SKILL, "template", "ukazka_kniha")   # mapové podklady knihy, aby ukázka nepotřebovala síť
         if os.path.isdir(src):
             copy_tree(src, os.path.join(dst, "kniha", "podklady"), dst)
+        src = os.path.join(SKILL, "template", "ukazka_texty")   # životopis a text rodu, jak je pro knihu píše Claude
+        if os.path.isdir(src):
+            copy_tree(src, os.path.join(dst, "kniha", "texty"), dst)
     vysl = {k: [] for k in ("prepsano", "zalohovano", "slouceno", "ponechano", "smazano", "odstraneno", "vyrazeno", "konflikt")}
     prevod = os.path.join(dst, SABLONA, PREVOD)
     stary = not os.path.isdir(os.path.join(dst, SABLONA)) or os.path.isfile(prevod)   # projekt ze starší verze (nebo nový)
