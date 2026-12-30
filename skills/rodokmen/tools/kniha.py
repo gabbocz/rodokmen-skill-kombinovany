@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
-import opakuje, osoby_data, priciny_web, sazba, zivot  # noqa: E402
+import kresby, opakuje, osoby_data, priciny_web, sazba, vlakna, zivot  # noqa: E402
 from osoby_data import side_zije, zije  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
@@ -93,7 +93,6 @@ T = {
   zivot_nejisty=dict(prob="Že {koho} hledáme ve správné rodině, je pravděpodobné, ale žádný zápis to zatím nepotvrdil.",
                      plow="Příbuzenství {koho} je zatím jen domněnka."),
   p_rejstrik="Rejstřík předků",
-  gen={1: "Rodiče", 2: "Prarodiče", 3: "Praprarodiče", 4: "Prapraprarodiče"}, gen_n="{g}. pokolení",
   rodice="Rodiče: {x}", nezn_o="otec neznámý", nezn_m="matka neznámá",
   dvakrat="v rodokmenu dvakrát", zije="žije", side="Sourozenci a blízcí",
   snimek="snímek", zapisy="Zápisy:", tab=("č.", "jméno", "roky", "s."),
@@ -137,7 +136,6 @@ T = {
   zivot_nejisty=dict(prob="Že {koho} hľadáme v správnej rodine, je pravdepodobné, ale žiadny zápis to zatiaľ nepotvrdil.",
                      plow="Príbuzenstvo {koho} je zatiaľ len domnienka."),
   p_rejstrik="Register predkov",
-  gen={1: "Rodičia", 2: "Starí rodičia", 3: "Prastarí rodičia", 4: "Praprastarí rodičia"}, gen_n="{g}. pokolenie",
   rodice="Rodičia: {x}", nezn_o="otec neznámy", nezn_m="matka neznáma",
   dvakrat="v rodokmeni dvakrát", zije="žije", side="Súrodenci a blízki",
   snimek="snímka", zapisy="Zápisy:", tab=("č.", "meno", "roky", "s."),
@@ -1739,6 +1737,22 @@ def iniciala(telo):
     return re.sub(r'<p( class="prvni")?>(?=\w)', '<p class="prvni inic">', telo, count=1)
 
 
+VINETA = 50   # mm
+
+
+def misto_na_strane(telo):
+    """Odhad volného místa (mm) pod textem na poslední straně rodu, aby viněta nezůstala na nové straně sama."""
+    text = len(re.sub(r"<[^>]+>", "", re.sub(r"<(figure|div class=\"dum).*?</(figure|div)>", "", telo, flags=re.S)))
+    vyska = 28 + text / 60 * 5.6 + telo.count("<h3") * 13 + telo.count("<blockquote") * 9 + telo.count("dum-img") * 44 + telo.count("dk-img") * 58
+    return 0 if 245 < vyska < 285 else 245 - vyska % 245   # těsně přes stranu: odhad neví, jestli se text nevešel
+
+
+def remeslo_rodu(kn, lin):
+    """Čím se rod živil nejčastěji (po mužské linii, žijící ne)."""
+    pv = [x for n in lin if not zije(kn.d["P"][n]) for x in [povolani(kn.d["P"][n])] if x]
+    return kresby.druh(sorted(set(pv), key=lambda x: (-pv.count(x), pv.index(x))))
+
+
 def rod_kapitola(kn, k, i, pouzite_z):
     """(HTML, kratky). Rod bez mapy, domu, zápisu a příběhu by měl otvírák a jednu větu na dvou skoro prázdných
     stranách: takové rody jdou za sebou na společné strany (sestav je balí do jedné sekce)."""
@@ -1779,6 +1793,8 @@ def rod_kapitola(kn, k, i, pouzite_z):
         telo.append(dum_blok(kn, dum, mapa if mapa and dum.get("obec") == mapa["obec"] else None, ma_pribeh))
     if zap:
         telo.append(zapis_blok(kn, zap))
+    if not kratky and misto_na_strane("".join(telo[1:])) > VINETA:
+        telo.append(f'<div class="rod-vin">{kresby.vineta(remeslo_rodu(kn, lin), barva)}</div>')
     if kratky:
         return (f'<article class="rod-kratky" style="--rod:{barva}">{kotva("r%d" % k)}<div class="kick">'
                 f'{E(t["rod_poradi"].format(c=t["poradi"].get(i, str(i))))}</div><h2 class="h2-maly"><span>{E(nazev)}</span>'
@@ -2282,6 +2298,27 @@ def zaznam_fig(kn, r, maly=False):
             f'{inline(kn.L.cisti(kn.L.preloz(z.get("shrnuti", ""))), kn)}</figcaption></figure>')
 
 
+def vlakna_paru(kn, dite, lide):
+    """Kresba života dvojice (vlakna.py): on v barvě svého rodu, ona v jejím odstínu, zlatá vede k dítěti a dál ke čtenáři."""
+    M, j = kn.d["MISTA"], kn.L.j
+
+    def clovek(c):
+        nar, umr = zivot.udalost(c.fakty, "birth", M), zivot.udalost(c.fakty, "death", M)
+        vek = opakuje.vek(nar.get("date"), umr.get("date"))
+        return dict(nar=nar and (nar["date"]["y"], zivot.popisek(nar, M, j)),
+                    umr=umr and (umr["date"]["y"], zivot.popisek(umr, M, j, vek if vek and vek[1] else None)))
+    _, rok = zivot.spolecna_svatba(lide[0].fakty, lide[1].fakty, M, j)
+    sv = [e for c in lide for e in [zivot.udalost(c.fakty, "marriage", M)] if e and e["date"]["y"] == rok]
+    sv = next((e for e in sv if e["date"].get("d")), sv[0] if sv else None)
+    p = kn.d["P"][dite]
+    rok_d = None if zije(p) else rok_nar(p)
+    o = kn.kanon(2 * dite)
+    barva = next((b for k, b in kn.barva_rodu.items() if v_strome(o, kn.kanon(k))), "#16233F")
+    vede = next((b for k, b in kn.barva_rodu.items() if v_strome(kn.kanon(2 * dite + 1), kn.kanon(k))), barva)
+    return vlakna.kresba(*(clovek(c) for c in lide), sv and (rok, zivot.popisek(sv, M, j)),
+                         rok_d and (rok_d, (f"{krestni(p['n'])} {rok_d}",)), (barva, vede if vede != barva else vlakna.svetla(barva)))
+
+
 def zivoty_paru(kn, dite, pouzite):
     """Jedna dvojice: čí jsou to rodiče, jejich jména, proužky z matriky a společný příběh od narození po smrt."""
     t, P = kn.t, kn.d["P"]
@@ -2295,7 +2332,12 @@ def zivoty_paru(kn, dite, pouzite):
     nezn = "".join(f'<span>{kotva("o%d" % n)}</span>' for n in par if n not in znami)
     mrtvi = [n for n in znami if not zije(P[n])]
     lide = [zivot.Clovek(krestni(P[n]["n"]), muz_osoba(kn, n), fakty_ciste(kn, n)) for n in mrtvi]
-    vety = zivot.pribeh(lide, kn.d["MISTA"], kn.L.j)
+    svg = vlakna_paru(kn, dite, lide) if len(lide) == 2 else ""
+    if svg:
+        potomek = None if zije(P[dite]) else (krestni(P[dite]["n"]), muz_osoba(kn, dite), vztah_tvuj(kn, dite), rok_nar(P[dite]))
+        vety = zivot.vypraveni(*lide, potomek, kn.d["MISTA"], kn.L.j, dite)
+    else:
+        vety = zivot.pribeh(lide, kn.d["MISTA"], kn.L.j)
     for n in mrtvi:
         if kn.d["BIO"].get(n):
             vety.append(kn.d["BIO"][n])
@@ -2305,15 +2347,15 @@ def zivoty_paru(kn, dite, pouzite):
             vety.append(t["zivot_nejisty"][stav(P[n])].format(koho=genitiv(krestni(P[n]["n"]), not muz_osoba(kn, n))))
     prouzky = {n: prouzek_jmena(kn, n) for n in mrtvi}
     obr = "".join(prouzky.values())
-    zapis = next((r for n in mrtvi if not prouzky[n] for r in zaznamy_osoby(kn, n)
+    zapis = None if obr else next((r for n in mrtvi for r in zaznamy_osoby(kn, n)
                   if r not in pouzite and os.path.exists(os.path.join(ROOT, "vyrezy", r + ".jpg"))), None)
     if zapis:
         pouzite.add(zapis)
     komu = f"{vztah_tvuj(kn, dite, 2)} {genitiv(krestni(P[dite]['n']), not muz_osoba(kn, dite))}"
     return (f'<article class="ziv"><div class="kick">{E(t["rodice_koho"].format(koho=komu))}</div>'
             f'<h4 class="ziv-jm">{t["a"].join(jmena.values())}{nezn}</h4>'
+            + svg + (f'<p>{inline(" ".join(vety), kn)}</p>' if vety else "")
             + (f'<div class="ziv-pr">{obr}</div>' if obr else "")
-            + (f'<p>{inline(" ".join(vety), kn)}</p>' if vety else "")
             + (zaznam_fig(kn, zapis) if zapis else "") + "</article>")
 
 
@@ -2341,16 +2383,11 @@ GEN_ZIVOTY = 4
 def kapitola_predkove(kn):
     """Životy praprarodičů a jejich rodičů; rodiče a prarodiče mají část I, vzdálenější předkové rejstřík."""
     t = kn.t
-    pouzite, pokoleni = set(getattr(kn, "pouzite_z", ())), []
-    for g in range(3, GEN_ZIVOTY + 1):
-        deti = sorted({n // 2 for n in kn.osoby if kn.rel_gen(n) == g})
-        pary = "".join(zivoty_paru(kn, d_, pouzite) for d_ in deti if kn.kanon(d_) in kn.mnoz)
-        if pary:
-            pokoleni.append(f'<div class="pokoleni"><h3 class="gen">{E(t["gen"][g])}</h3>{pary}</div>')
-    if not pokoleni:
-        return ""
-    return (f'<section class="kapitola predkove"{pata(kn, t["k_predkove"])}>{otvirak(kn, "k-predkove", "", t["k_predkove"])}'
-            + "".join(pokoleni) + "</section>")
+    pouzite = set(getattr(kn, "pouzite_z", ()))
+    pary = "".join(zivoty_paru(kn, d_, pouzite) for g in range(3, GEN_ZIVOTY + 1)
+                   for d_ in sorted({n // 2 for n in kn.osoby if kn.rel_gen(n) == g}) if kn.kanon(d_) in kn.mnoz)
+    return (f'<section class="kapitola predkove"{pata(kn, t["k_predkove"])}>{otvirak(kn, "k-predkove", "", t["k_predkove"])}{pary}</section>'
+            if pary else "")
 
 
 PREDCI = {"cs": ("předek", "předci", "předků"), "sk": ("predok", "predkovia", "predkov")}
@@ -2646,7 +2683,7 @@ ul { margin: 2mm 0 3mm; padding-left: 4.5mm; } li { margin-bottom: .8mm; }
 .prazdna { page: hola; height: 1mm; }
 .nova-strana { break-before: page; }
 /* háček velkého písmene nad řádkem by bez odsazení zůstal na konci předchozí strany */
-.nova-strana, .pokoleni, .priloha, .poznamky { padding-top: 1.5mm; }
+.nova-strana, .priloha, .poznamky { padding-top: 1.5mm; }
 .ot-lead, .pc-lead, .uvod-t p, .lede, .otv-ctx { hyphens: manual; }
 .mira p, .mira h3, .mira h4, .rj-pismeno { position: relative; top: 1.5pt; }
 .kick { font: 600 7.5pt/1.6 KSans, "Segoe UI", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase;
@@ -2827,6 +2864,7 @@ h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 .rod-kratky .linie-pr { margin: 0 0 6mm; width: 165mm; }
 .mp { position: relative; margin: 0 0 6mm; break-inside: avoid; }
 
+.rod-vin { break-inside: avoid; break-before: avoid; margin-top: 9mm; } .vineta { display: block; height: 40mm; margin: 0 auto; }
 .dum { margin: 8mm 0 2mm; }
 .dum-f { margin: 5mm 0 4mm; }
 .dum.s-obr { display: grid; grid-template-columns: 74mm 1fr; gap: 7mm; align-items: start; break-inside: avoid; margin-top: 6mm; }
@@ -2907,15 +2945,14 @@ h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 .legenda { list-style: none; padding: 0; margin: 3mm 0 4mm; }
 .legenda li { margin-bottom: 2.2mm; padding-left: 30mm; text-indent: -30mm; }
 
-.pokoleni { position: relative; }
-.pokoleni + .pokoleni { margin-top: 10mm; }
-h3.gen { font: 300 24pt/1.2 KText, serif; color: var(--ink); margin: 0 0 2mm; }
-.ziv { position: relative; break-inside: avoid; margin-top: 7mm; }
-h3.gen + .ziv { margin-top: 3mm; }
-.ziv-jm { font: 400 17pt/22pt KText, serif; color: var(--ink); margin: .5mm 0 2mm; }
+.ziv { position: relative; break-inside: avoid; margin-top: 17mm; }
+.otvirak + .ziv { margin-top: 0; }
+.ziv-jm { font: 300 24pt/1.2 KText, serif; color: var(--acc); margin: .5mm 0 3mm; }
 .ziv-jm > span { position: relative; }
-.ziv p { text-indent: 0; }
-.ziv-pr { display: grid; grid-template-columns: repeat(2, 66mm); gap: 8mm; margin: 0 0 3mm; }
+.vlakna { display: block; width: 165mm; margin-bottom: 3mm; overflow: visible; }
+.vl-d { font: 500 3.2px KText, serif; fill: var(--ink); } .vl-m { font: 400 2.75px KSans, sans-serif; fill: var(--mut); }
+.ziv p { text-indent: 0; font-size: 12pt; line-height: 17.5pt; }
+.ziv-pr { display: grid; grid-template-columns: repeat(2, 66mm); gap: 8mm; margin: 4mm 0 0; }
 .ziv .zaznam { margin-top: 3mm; }
 .ziv .zaznam img { max-height: 27mm; object-fit: cover; }
 

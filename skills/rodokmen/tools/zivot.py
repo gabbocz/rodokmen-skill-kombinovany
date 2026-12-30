@@ -3,7 +3,7 @@
 v Holicích čp. 112.“ jako stránka předka na webu (web/src/lib/moments.ts). Nic nevynechá: co neumí říct větou, napíše
 tak, jak to ve faktu stojí. Sám nic nespouští.
 """
-import collections, re
+import collections, math, re
 import export_struktura as X
 import opakuje, priciny, sazba
 
@@ -228,3 +228,135 @@ def pribeh(lide, mista, j="cs"):
 
 def _let(n, j):
     return ("roky" if n < 5 else "let") if j == "cs" else ("roky" if n < 5 else "rokov")
+
+
+# ── vyprávění ke kresbě vláken (vlakna.py): data nese kresba, text říká, co znamenala ──
+
+V_MESICI = {"cs": "lednu únoru březnu dubnu květnu červnu červenci srpnu září říjnu listopadu prosinci".split(),
+            "sk": "januári februári marci apríli máji júni júli auguste septembri októbri novembri decembri".split()}
+VYPRAVENI = {
+    "cs": dict(oba="Oba přišli na svět {v}.", svet=("přišel na svět", "přišla na svět"), dal="o {n} {km} dál {v}", km=("kilometr", "kilometry", "kilometrů"),
+               brali=("Když se {kdy} brali, bylo jemu {a} let a jí {b}.", "Vzali se {kdy}, jemu bylo {a} let a jí {b}."), vzali="Vzali se {kdy}.",
+               hned="Ještě ten rok", rok="O rok později", roky="O {n} roky později", let="Po {n} letech", narodil=("se jim narodil", "se jim narodila"),
+               spolu=("Prožili spolu {n} {let}, než {kdo} {kdy} {zemrel}.", "{kdo} {zemrel} {kdy}, po {n} společných letech."), zemrel=("zemřel", "zemřela"),
+               prezil=("{kdo} ji přežil o {n} {let} a dožil se {v} let.", "{kdo} ho přežila o {n} {let} a dožila se {v} let."),
+               pricina=("Jako příčina jeho smrti je zapsáno: {x}.", "Jako příčina její smrti je zapsáno: {x}."), stejny="Zemřeli v jednom roce, {a} {ka} a {b} {kb}.",
+               veku="{n} let", kolem="kolem {r}", pred="před {r}", po="po {r}"),
+    "sk": dict(oba="Obaja prišli na svet {v}.", svet=("prišiel na svet", "prišla na svet"), dal="o {n} {km} ďalej {v}", km=("kilometer", "kilometre", "kilometrov"),
+               brali=("Keď sa {kdy} brali, mal on {a} rokov a ona {b}.", "Zobrali sa {kdy}, on mal {a} rokov a ona {b}."), vzali="Zobrali sa {kdy}.",
+               hned="Ešte v ten rok", rok="O rok neskôr", roky="O {n} roky neskôr", let="Po {n} rokoch", narodil=("sa im narodil", "sa im narodila"),
+               spolu=("Prežili spolu {n} {let}, kým {kdo} {kdy} {zemrel}.", "{kdo} {zemrel} {kdy}, po {n} spoločných rokoch."), zemrel=("nezomrel", "nezomrela"),
+               prezil=("{kdo} ju prežil o {n} {let} a dožil sa {v} rokov.", "{kdo} ho prežila o {n} {let} a dožila sa {v} rokov."),
+               pricina=("Ako príčina jeho smrti je zapísané: {x}.", "Ako príčina jej smrti je zapísané: {x}."), stejny="Zomreli v jednom roku, {a} {ka} a {b} {kb}.",
+               veku="{n} rokov", kolem="okolo {r}", pred="pred {r}", po="po {r}"),
+}
+
+
+def udalost(fakty, typ, mista):
+    """První narození / úmrtí / sňatek s rokem, nebo {}."""
+    obce = X.Places(mista)
+    return next((e for e in (X.parse_fact(re.sub(r"\bč\. d\.", "čp.", f), obce) for f in fakty if f.strip()) if e["type"] == typ and e.get("date")), {})
+
+
+def _obec(e, mista):
+    return next((o for o in mista if X.slugify(o) == e.get("place")), None) or e.get("placeName") or ""
+
+
+def popisek(e, mista, j, vek=None):
+    """Řádky popisku v kresbě: („21. ledna 1860“, „Holice čp. 41“)."""
+    d, v = e["date"], VYPRAVENI[j]
+    if d.get("d") and d.get("m"):
+        datum = f'{d["d"]}. {MESICE[j][d["m"] - 1]} {d["y"]}'
+    else:
+        datum = v[{"approx": "kolem", "before": "pred", "after": "po"}[d["q"]]].format(r=d["y"]) if d.get("q") in ("approx", "before", "after") else str(d["y"])
+    misto = _obec(e, mista)
+    if misto and e.get("house") and e["type"] == "birth":
+        misto += f' {SLOVA[j]["cp"]}{sazba.NBSP}{e["house"]}'
+    return datum, ", ".join(x for x in (misto, v["veku"].format(n=vek[0]) if vek and vek[0] >= 5 else "") if x)
+
+
+def _kdy(d, j):
+    """„v květnu 1892“, bez měsíce „v roce 1892“."""
+    if d.get("m"):
+        m = V_MESICI[j][d["m"] - 1]
+        return f'{"ve" if j == "sk" and m[0] in "v" else "v"} {m} {d["y"]}'
+    return kdy(d, j)
+
+
+def _daleko(a, b, mista):
+    (x, y) = (mista.get(_obec(e, mista)) for e in (a, b))
+    if not all(isinstance(m, dict) and m.get("lat") and m.get("lon") for m in (x, y)):
+        return None
+    f1, f2 = math.radians(x["lat"]), math.radians(y["lat"])
+    return round(math.hypot((f2 - f1), math.radians(y["lon"] - x["lon"]) * math.cos((f1 + f2) / 2)) * 6371)
+
+
+def vypraveni(on, ona, dite, mista, j="cs", i=0):
+    """Příběh dvojice ke kresbě: odkud k sobě měli, kolik jim bylo, kdo se jim narodil a jak dlouho byli spolu.
+    `dite` = (jméno, je to muž, „tvůj pradědeček“, rok) nebo None; `i` střídá obraty, ať strany nezní stejně."""
+    v, let3 = VYPRAVENI[j], lambda n: _let(n, j)
+    lide = (on, ona)
+    nar, umr = ([udalost(c.fakty, typ, mista) for c in lide] for typ in ("birth", "death"))
+    sv = next((e for c in lide for e in [udalost(c.fakty, "marriage", mista)] if e and e["date"].get("d")), None) or \
+        next((e for c in lide for e in [udalost(c.fakty, "marriage", mista)] if e), {})
+    if "" == spolecna_svatba(on.fakty, ona.fakty, mista, j)[0]:
+        sv = {}
+    rok = sv["date"]["y"] if sv else None
+    jen = lambda e: dict(place=e.get("place"), placeName=e.get("placeName"))
+    kde_ = [kde(jen(e), mista, j) for e in nar]
+    out = []
+    if all(kde_) and kde_[0] == kde_[1]:
+        out.append(v["oba"].format(v=kde_[0]))
+    else:
+        cast = [f"{c.jmeno} {v['svet'][0 if c.muz else 1]} {k}" for c, k in zip(lide, kde_) if k]
+        if len(cast) == 2:
+            km = _daleko(*nar, mista)
+            cast[1] = f"{ona.jmeno} " + (v["dal"].format(n=km, km=v["km"][0 if km == 1 else 1 if km < 5 else 2], v=kde_[1]) if km else kde_[1])
+        if cast:
+            out.append(", ".join(cast) + ".")
+    dalsi = []
+    for c, k in zip(lide, kde_):
+        u = [((r, n), t) for (cast_, r), n, t in udalosti(c.fakty, c.muz, mista, j, rok) if cast_ == 1]
+        pred = [re.sub(rf" {re.escape(k)}(?: č[p.]\S*[ \u00a0]?(?:d\.)?[ \u00a0]?\d+)?", "", t) if k and t.startswith("Živil") else t for (r, _), t in u if not (rok and rok < r < 9999)]
+        out += _odstavec(pred, c.jmeno)
+        dalsi += _odstavec([t for (r, _), t in u if rok and rok < r < 9999], c.jmeno)
+    if sv:
+        veky = [opakuje.vek(e.get("date"), sv["date"]) for e in nar]
+        if all(x and 14 <= x[0] <= 80 for x in veky):
+            a, b = (("" if x[1] else SLOVA[j]["asi"]) + str(x[0]) for x in veky)
+            out.append(v["brali"][i % 2].format(kdy=_kdy(sv["date"], j), a=a, b=b))
+        else:
+            out.append(v["vzali"].format(kdy=_kdy(sv["date"], j)))
+    if dite and dite[3]:
+        o = dite[3] - rok if rok else -1
+        kdy_ = f'{"V roce" if j == "cs" else "V roku"} {dite[3]}' if o < 0 else v["hned"] if o == 0 else v["rok"] if o == 1 else v["roky" if o < 5 else "let"].format(n=o)
+        out.append(f"{kdy_} {v['narodil'][0 if dite[1] else 1]} {dite[0]}, {dite[2]}.")
+    out += dalsi
+    poradi = sorted((n for n in (0, 1) if umr[n]), key=lambda n: (umr[n]["date"]["y"], umr[n]["date"].get("m") or 0, umr[n]["date"].get("d") or 0))
+    pricina = {}
+    for n in poradi:
+        raw = umr[n]["raw"]
+        if x := priciny.pricina_faktu(raw):
+            pricina[n] = v["pricina"][0 if lide[n].muz else 1].format(x=x)
+    if len(poradi) == 2:
+        a, b = poradi
+        da, db = umr[a]["date"], umr[b]["date"]
+        presne = all(d.get("q") == "exact" for d in (da, db))
+        if presne and da["y"] == db["y"] and da.get("m") and db.get("m") and da["m"] != db["m"]:
+            out.append(v["stejny"].format(a=lide[a].jmeno, b=lide[b].jmeno, ka=f'v {V_MESICI[j][da["m"] - 1]}', kb=f'v {V_MESICI[j][db["m"] - 1]}'))
+        else:
+            spolu = da["y"] - rok - (bool(da.get("m") and sv["date"].get("m")) and da["m"] < sv["date"]["m"]) if rok else 0
+            if presne and spolu >= 2:
+                zem = v["zemrel"][0 if lide[a].muz else 1]
+                out.append(v["spolu"][i % 2].format(n=spolu, let=let3(spolu), kdo=lide[a].jmeno, kdy=_kdy(da, j), zemrel=zem.removeprefix("ne") if i % 2 else zem))
+        if a in pricina:
+            out.append(pricina[a])
+        vek_b = opakuje.vek(nar[b].get("date"), db)
+        if presne and db["y"] - da["y"] >= 2 and vek_b:
+            n = db["y"] - da["y"]
+            out.append(v["prezil"][0 if lide[b].muz else 1].format(kdo=lide[b].jmeno, n=n, let=let3(n), v=("" if vek_b[1] else SLOVA[j]["asi"]) + str(vek_b[0])))
+        if b in pricina:
+            out.append(pricina[b])
+    else:
+        out += pricina.values()
+    return out

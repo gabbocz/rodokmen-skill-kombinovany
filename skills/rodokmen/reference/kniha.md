@@ -32,6 +32,7 @@ Kniha sama sebe nevysvětluje: žádné úvody o tom, co na straně je.
    - *dům* z `data/domy.json` (lidé z rodu v `lidi`): text (majitelé jen tam, kde není příběh) a vedle něj výřez staré mapy se
      zlatým kroužkem, když má dům `lat`/`lon`; druhý rod ze stejné obce má otvírák se středem na svém domě;
    - jeden *zápis z matriky* (výřez z `vyrezy/`, zlatá svorka u řádku, shrnutí); odkud je, stojí ve zdrojích obrázků.
+   - *viněta* podle řemesla rodu (`tools/kresby.py`, neznámé řemeslo = větev), zbývá-li pod textem místo.
    Rod bez mapy, domu, zápisu, příběhu a vlastního textu nemá otvírák ani vlastní stranu: takové rody jdou za sebou.
    Příběhy bez `rod:` a vzpomínky, které nepatří žádnému rodu, jdou za rody.
    Část uzavírá *Co se u nás opakuje* (počítá `tools/opakuje.py` stejně jako web): jména, povolání, rodiště, kdo se dožil
@@ -49,9 +50,11 @@ Kniha sama sebe nevysvětluje: žádné úvody o tom, co na straně je.
    - *Tvůj příběh*: čtyři otázky na dvou stranách.
    - *Fotografie* (čtyři rámečky) a *Ti, kdo přijdou po mně* (prázdný strom: já, děti, vnoučata).
    Otevřené otázky z `ISSUES` piš lidsky („Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.“).
-6. **Životy předků** (vzadu, světlé): praprarodiče a jejich rodiče, každá dvojice jako jeden odstavec od narození po
-   smrt; nejisté spojení řekne větou. Skládá ho z faktů `tools/zivot.py`. Fakt, který neumí říct větou, vytiskne tak,
-   jak je: zní-li divně, uprav fakt. Nad životem je *proužek rukopisu* se jménem
+6. **Životy předků** (vzadu, světlé): praprarodiče a jejich rodiče, dvě dvojice na stranu. Data nese *kresba vláken*
+   (`tools/vlakna.py`): on v barvě rodu, ona ve své, svatbou se spletou, zlaté vlákno vede k dítěti a dál ke čtenáři.
+   Text (`tools/zivot.py`) data neopakuje, říká, co znamenala: jak daleko k sobě měli, kolik jim bylo, jak dlouho byli
+   spolu, kdo koho přežil. Bez narození, svatby (nebo dítěte) a úmrtí obou kresba není a data jsou ve větách. Volné
+   fakty tiskne tak, jak jsou: zní-li věta divně, uprav fakt. Pod textem je *proužek rukopisu* se jménem
    předka v zlatém rámečku. Bere se z pole `zenich`, `nevesta`, `dite` nebo `jmeno` v `pole_zapisu.json` (u sčítání z pole
    s celým jménem), sedí-li rok zápisu s faktem, a potřebuje ImageMagick. Bez proužku je tu celý výřez zápisu, pokud už
    není v kapitole rodu.

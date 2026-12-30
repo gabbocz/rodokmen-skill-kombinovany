@@ -15,7 +15,9 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - Má nejvýš pár stran a u malého rodokmenu se sama vynechá.
 
 **Tištěná kniha: životy ve větách a rukopis**
-- Z Rodinných listů jsou Životy předků: každá dvojice má jeden souvislý příběh od narození po smrt.
+- Z Rodinných listů jsou Životy předků. Každá dvojice má svou kresbu: dvě vlákna v barvách rodů, která se svatbou spletou, a zlaté, které vede k tobě.
+- Text pod kresbou vypráví, jak daleko to k sobě měli, kolik jim bylo, když se brali, a jak dlouho byli spolu.
+- Kapitoly rodů zdobí kresba jejich řemesla: kovadlina, mlýnské kolo, hoblík, klasy a další.
 - U předka je proužek z matriky s jeho jménem v zlatém rámečku, pokud je v zápisu jméno označené.
 - Vzdálení předkové a rejstřík jmen jsou jeden Rejstřík předků podle abecedy.
 

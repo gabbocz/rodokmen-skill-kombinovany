@@ -209,6 +209,16 @@ try:
     ok("rodokmen: jména předků aspoň 6 b.", len(velikosti) > 80 and min(velikosti) >= 6, velikosti and min(velikosti))
     ok("rodokmen: sourozenci podle věku, nejistý s otazníkem", re.search(r">Václav\s\(\?\)\sasi\s1914–1978<.*>Anna\s1920–1922<.*>Josef\s1923–1998<", strany_stromu[0], re.S))
     ok("rodokmen: žijící jen jménem", "Josef Novák" in strany_stromu[0] and "1952" not in strany_stromu[0] and "1955" not in strany_stromu[1])
+    import kresby, vlakna, zivot as Zv
+    ok("viněta podle povolání, jinak větev", [kresby.druh(x) for x in (["podkovář"], ["mlynář"], ["tkáč"], ["úředník", "sedlák"], ["úředník"], [])] == ["kovadlina", "mlyn", "clunek", "klasy", "vetev", "vetev"]
+       and all("<" in kresby.vineta(k, "#16233F") for k in kresby.KRESBY))
+    cl = lambda n, u: dict(nar=n and (n, (str(n),)), umr=u and (u, (str(u),)))
+    ok("vlákna jen z úplných a možných dat", vlakna.kresba(cl(1860, 1918), cl(1867, 1943), (1892, ("1892",)), None, ("#16233F", "#8E2C2C")).startswith("<svg")
+       and not any(vlakna.kresba(x, cl(1867, 1943), sv, None, ("#16233F", "#8E2C2C")) for x, sv in
+                   ((cl(1860, None), (1892, ("1892",))), (cl(1860, 1918), None), (cl(1895, 1918), (1892, ("1892",))), (cl(1860, 1880), (1892, ("1892",))))))
+    C_ = lambda j_, m, *f: Zv.Clovek(j_, m, list(f))
+    ok("vyprávění bez dat nic netvrdí", Zv.vypraveni(C_("Jan", True, "* 1860"), C_("Eva", False, "† 1901, příčina: tyfus"), None, {}) == ["Jako příčina její smrti je zapsáno: tyfus."],
+       Zv.vypraveni(C_("Jan", True, "* 1860"), C_("Eva", False, "† 1901, příčina: tyfus"), None, {}))
     kn_ = type("K", (), dict(d=dict(SOUR={"a": dict(n="Ema", rodice=[16, None], nar="1899"), "b": dict(n="Jan", rodice=[None, 17], nar="1890")}), kanon=staticmethod(lambda n: n)))()
     ok("sourozenci i po jednom rodiči", [x["n"] for x in K_.sourozenci(kn_, 8)] == ["Jan", "Ema"] and K_.sourozenci(kn_, 9) == [])
     ok("zápatí s názvem rodu", re.search(r'@page pata\d+ \{ @bottom-right \{ content: "Novákovi"', h) and "page:pata" in rod8)
@@ -230,10 +240,11 @@ try:
     ok("bez žargonu (Ukázka) z faktů", "(Ukázka" not in h[h.index("QQk-predkoveQQ"):h.index("QQk-prilohyQQ")])
     ok("rejstřík jmen", "QQk-seznamQQ" in h and 'class="lr rj"' in h)
     listy, rejst = h[h.index("QQk-predkoveQQ"):h.index("QQk-prilohyQQ")], h[h.index("QQk-seznamQQ"):h.index("QQk-prameneQQ")]
-    ok("životy ve větách, svatba jednou u páru", re.search(r"Jan\sse\snarodil\s14\.\súnora\s1890\sv\sHolicích\sčp\.\s112\sa\sživil\sse\sjako\skovář\.", listy)
-       and len(re.findall(r"Vzali\sse\s20\.\sčervna\s1919\sv\sHolicích\.", listy)) == 1 and "nevěsta Josefa" not in listy)
-    ok("příběh dvojice: kdo koho přežil, příčina smrti zůstává", re.search(r"Josefa\sho\spřežila\so\s28\slet\sa\szemřela\sv\sroce\s1972\stamtéž\.", listy)
-       and re.search(r"Příčina\ssmrti:\szápal\splic", listy))
+    ok("život dvojice: kresba vláken s daty, text říká věk, vzdálenost a roky spolu", listy.count('class="vlakna"') == 12
+       and "14. února 1890" in listy and re.search(r"Jan\spřišel\sna\ssvět\sv\sHolicích,\sJosefa\so\s4\skilometry\sdál\sv\sDolní\sRovni\.", listy)
+       and re.search(r"Když\sse\sv\sčervnu\s1919\sbrali,\sbylo\sjemu\s29\slet\sa\sjí\sasi\s24\.\sO\s2\sroky\spozději\sse\sjim\snarodil\sFrantišek,\stvůj\sdědeček\.", listy)
+       and re.search(r"Prožili\sspolu\s25\slet,\snež\sJan\sv\slistopadu\s1944\szemřel\.\sJako\spříčina\sjeho\ssmrti\sje\szapsáno:\szápal\splic\.\sJosefa\sho\spřežila\so\s28\slet", listy))
+    ok("viněta řemesla v kapitole rodu", h.count('class="vineta"') >= 5 and 'class="vineta"' in rod8)
     ok("životy začínají praprarodiči, značky a čísla jsou jen v rejstříku", "František Novák" not in listy and 'class="zn' not in listy and 'class="legenda' in rejst)
     ok("každý předek má kotvu právě jednou: do 4. pokolení v životech, dál v rejstříku", all(h.count(f"QQo{n}QQ") == 1 for n in (2, 5, 8, 31, 32, 1024))
        and "QQo31QQ" in listy and "QQo32QQ" in rejst)
