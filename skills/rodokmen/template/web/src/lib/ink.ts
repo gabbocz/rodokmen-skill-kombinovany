@@ -13,5 +13,8 @@ const inks = new Map(Object.entries(INK).flatMap(([id, { names }]) => {
 }));
 export const causeInk = (p: Person): CauseInk | undefined => inks.get(p.slug);
 
+/** The register's own words, when they are not simply the name already shown. */
+export const causeWritten = (c: Cause, shown: string) => (c.written?.toLowerCase() === shown.toLowerCase() ? undefined : c.written);
+
 /** The cause in the page's language, or in Czech, to be marked lang="cs". */
 export const causeName = ({ name }: Cause, lang: Lang) => ({ text: name[lang] ?? name.cs ?? '', cz: lang !== 'cs' && !name[lang] });

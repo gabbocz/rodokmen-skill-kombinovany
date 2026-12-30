@@ -6,7 +6,7 @@ import { site, type RecordEntry } from '../../lib/site';
 import { lifeOf } from '../../lib/people';
 import { lifeRows, type Row } from '../../lib/events';
 import { dateWords } from '../../lib/dates';
-import { causeInk, causeName } from '../../lib/ink';
+import { causeInk, causeName, causeWritten } from '../../lib/ink';
 import { familyText } from '../../lib/clean';
 import { pick, useT, type Key, type Lang } from '../../i18n';
 
@@ -16,7 +16,7 @@ const t = useT(lang);
 const p = lifeOf(slug)!;   // an ancestor, or a late partner (LivingView)
 const unsure = pick(lang, { cs: 'nejisté čtení', sk: 'neisté čítanie', en: 'hard to read' });
 const rows: Row[] = lifeRows(p, lang);
-const dead = site.people[slug], cause = dead?.cause, called = cause && causeName(cause, lang), ink = cause && causeInk(dead);
+const dead = site.people[slug], cause = dead?.cause, called = cause && causeName(cause, lang), ink = cause && causeInk(dead), written = cause && causeWritten(cause, called!.text);
 const deaths = rows.filter((r) => r.kind === 'death').concat(rows.filter((r) => r.kind === 'burial'));
 const deathRow = deaths.find(({ source }) => { const { key } = source?.record ?? {}; return key && key === cause?.record; }) ?? deaths[0];   // the row with the register that says it
 const KICON: Record<string, string> = {
@@ -47,8 +47,8 @@ const recSrc = (r: RecordEntry) => [kindWord(r), r.when ? dateWords(r.when, lang
           {r.sub && ' '}{r.sub && <span class="ev-sub" set:html={familyText(r.sub)} />}
           {cause && r === deathRow && <span class="ev-sub ev-cause" lang={r.textLang && lang}>
             {t('person.cause')}: <b lang={called!.cz ? 'cs' : undefined}>{called!.text}</b>
-            {ink ? <img src={ink.img} alt="" loading="lazy" style={`--r:${ink.ratio.toFixed(2)};--z:${ink.lines}`} /> : cause.written && ', '}
-            {cause.written && t('person.cause_written', { word: cause.written })}
+            {ink ? <img src={ink.img} alt="" loading="lazy" style={`--r:${ink.ratio.toFixed(2)};--z:${ink.lines}`} /> : written && ', '}
+            {written && t('person.cause_written', { word: written })}
           </span>}
         </span>
         <span class="ev-src">

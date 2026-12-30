@@ -20,6 +20,28 @@
   "odkaz": ""
  },
  {
+  "klic": "ukazka_scitani_holice_112_1921",
+  "svazek": "ukazka_holice_s",
+  "snimek": 112,
+  "druh": "S",
+  "datum": "15. 2. 1921",
+  "nazev": "Sčítání lidu: Novákovi v domě čp. 112",
+  "shrnuti": "Holice čp. 112: Václav Novák (* 1858), kovář, manželka Barbora, syn Jan (* 14. 2. 1890), kovář, snacha Josefa, vnučka Anna (* 12. 3. 1920) a učeň Karel Beran.",
+  "odkaz": "",
+  "ukazka": true
+ },
+ {
+  "klic": "ukazka_umrti_jan_novak_1944",
+  "svazek": "ukazka_holice_z",
+  "snimek": 88,
+  "druh": "Z",
+  "datum": "3. 11. 1944",
+  "nazev": "Úmrtí Jana Nováka",
+  "shrnuti": "Jan Novák (54 l.), kovář, Holice čp. 112, manžel Josefy roz. Pokorné. Zápal plic, pohřben 6. 11. 1944.",
+  "odkaz": "",
+  "ukazka": true
+ },
+ {
   "klic": "holice_snatek_vaclav_novak_barbora_mala_1884",
   "svazek": "ukazka_holice_o",
   "snimek": 211,

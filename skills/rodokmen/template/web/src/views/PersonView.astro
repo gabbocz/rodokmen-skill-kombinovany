@@ -14,7 +14,7 @@ import PathNav from '../components/person/PathNav.astro';
 import MentionItem from '../components/person/MentionItem.astro';
 import '../styles/person.css';
 import { DOPLNIT, site, type RecordEntry } from '../lib/site';
-import { familySlugs, lineVars, personRelJson, portraitOf, recordsOf, templateRecords, who, yearsOf } from '../lib/people';
+import { countKey, familySlugs, lineVars, personRelJson, portraitOf, recordsOf, templateRecords, who, yearsOf } from '../lib/people';
 import { mentionsOf } from '../lib/mentions';
 import { dateWords } from '../lib/dates';
 import { plainHtml } from '../lib/plain';
@@ -109,7 +109,7 @@ const templates = templateRecords(p);
     <section class="sec" id="jak-vime">
       <details class="fold how">
         <summary><span>{t('person.how')}</span>{recs.length > 0
-          ? <span class="how-none">{t.n('n.records', recs.length)}</span>
+          ? <span class="how-none">{t.n(countKey(recs), recs.length)}</span>
           : <span class="how-none">{t('person.no_entry')}</span>}</summary>
         <div class="fold-in">
           <p>{t(howKey)}{noBirth && ` ${t('person.how_no_birth')}`}</p>

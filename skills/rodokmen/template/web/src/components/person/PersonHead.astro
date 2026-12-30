@@ -6,7 +6,7 @@ import Badge from './Badge.astro';
 import PageHead from '../PageHead.astro';
 import Portrait from './Portrait.astro';
 import { site } from '../../lib/site';
-import { lineOf, lineVars, portraitOf, recordsOf, relationText, who } from '../../lib/people';
+import { countKey, lineOf, lineVars, portraitOf, recordsOf, relationText, who } from '../../lib/people';
 import { ageAtDeath, yearShort, yearsShort } from '../../lib/dates';
 import { link } from '../../lib/links';
 import { useT, type Lang } from '../../i18n';
@@ -68,7 +68,7 @@ const probWhy = (p as typeof p & { proc?: string }).proc;
   <p class="ph-life num">{lifeText}{ageText && <span class="ph-age">, {ageText}</span>}</p>
   <p class="ph-ev" data-pagefind-ignore>
     {p.st !== 'doc' && <Badge kind={p.st} lang={lang} long note={probWhy} />}
-    {recs.length > 0 && <a class="more" href="#jak-vime" data-jump="jak-vime">{t.n('n.records', recs.length)} <span class="arrow" aria-hidden="true"></span></a>}
+    {recs.length > 0 && <a class="more" href="#jak-vime" data-jump="jak-vime">{t.n(countKey(recs), recs.length)} <span class="arrow" aria-hidden="true"></span></a>}
   </p>
   <slot />
   {portrait && <Portrait slot="figure" lang={lang} slug={slug} />}

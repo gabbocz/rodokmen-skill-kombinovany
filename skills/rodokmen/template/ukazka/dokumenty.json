@@ -10,5 +10,17 @@
   "osoby": [5]},
  {"img": "foto_ukazka_portret_kovar",
   "popis": "Ukázkový snímek: neznámý muž u podkovávání koně, výřez z francouzské pohlednice z 10. let 20. století. Volné dílo.",
-  "osoby": [8]}
+  "osoby": [8], "jen_portret": true},
+ {"img": "foto_ukazka_kovar",
+  "popis": "Ukázkový snímek: podkovávání koně, francouzská pohlednice z 10. let 20. století. Volné dílo.",
+  "osoby": [8]},
+ {"img": "dok_ukazka_vyucni_list_1907",
+  "popis": "Janův výuční list. Vyučil se u vlastního otce, podepsal ho představený společenstva. (Ukázka)",
+  "osoby": [8]},
+ {"img": "dok_ukazka_polni_listek_1916",
+  "popis": "Lístek z fronty, září 1916. Jan se v něm ptá na mladšího bratra Vaška, který ten rok padl. (Ukázka)",
+  "osoby": [8, 16]},
+ {"img": "dok_ukazka_ucet_1932",
+  "popis": "Účet z kovárny pro Václava Krále. O šestnáct let později se jejich děti vzaly. (Ukázka)",
+  "osoby": [8, 10]}
 ]

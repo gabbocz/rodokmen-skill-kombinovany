@@ -319,7 +319,7 @@ def test_ukazka():
     ok("--cp-v-miste: čp. v místě za obcí", gi.first(birt_cp, "PLAC").startswith("Holice čp. 112, okres Pardubice"),
        gi.first(birt_cp, "PLAC"))
     ok("--cp-v-miste: ADDR zůstane", gi.first(birt_cp, "ADDR") == "čp. 112")
-    ok("--cp-v-miste: událost bez čp. beze změny", gi.first(first(recs_cp["@I8@"], "DEAT"), "PLAC").startswith("Holice, okres"))
+    ok("--cp-v-miste: událost bez čp. beze změny", gi.first(first(recs_cp["@I9@"], "DEAT"), "PLAC").startswith("Holice, okres"))
     ok("bez --cp-v-miste: místo bez čp.", "čp." not in gi.first(birt, "PLAC"))
 
     out = export(d, "--koren", "3", "--vystup", os.path.join(d, "pracovni", "matka.zip"))

@@ -44,6 +44,10 @@
   }
  ],
  "hosting": "cloudflare",
+ "priciny_umrti": true,
+ "citlive_schvaleno": [
+  "příčina: zápal plic"
+ ],
  "jazyky": [
   "cs",
   "sk",

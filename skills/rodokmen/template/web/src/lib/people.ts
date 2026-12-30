@@ -99,6 +99,9 @@ export function portraitOf(slug: string): { img: string; src: string; srcset?: s
   return key ? { img: key, src: printSrc(key, clipOf(key, slug)), srcset: printSet(key, clipOf(key, slug)) } : null;
 }
 
+/** "3 zápisy z matrik", or plain "zápisy" when a census or a land book is among them. */
+export const countKey = (recs: RecordEntry[]) => (recs.every((r) => 'NOZI'.includes(r.kind)) ? 'n.records' : 'n.entries');
+
 /** What the life sections (Životní cesta, Žil v době, "dožil se") read: an ancestor, or a late partner (osoby.py
  *  PARTNERI) whose facts the export turns into the same events. Null for living relatives. */
 export type Life = Pick<Person, 'slug' | 'sex' | 'st' | 'records' | 'events' | 'birth' | 'death' | 'lifeEst'> & { eras?: false };

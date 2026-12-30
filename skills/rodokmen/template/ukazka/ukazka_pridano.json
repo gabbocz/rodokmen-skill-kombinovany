@@ -9,16 +9,25 @@
   "dvorak-lokomotiva": "2026-11-09",
   "mlyn-kolo": "2026-11-09",
   "simek-stul": "2026-11-09",
-  "luze-dzban": "2026-11-09"
+  "luze-dzban": "2026-11-09",
+  "vojenska-lzice": "2026-11-08",
+  "prvni-podkova": "2026-11-08",
+  "kovarske-ruce": "2026-11-08"
  },
  "records": {
   "ukazka_krest_jan_novak_1890": "2026-11-09",
-  "ukazka_snatek_jan_novak_josefa_pokorna_1919": "2026-11-09"
+  "ukazka_snatek_jan_novak_josefa_pokorna_1919": "2026-11-09",
+  "ukazka_umrti_jan_novak_1944": "2026-11-08",
+  "ukazka_scitani_holice_112_1921": "2026-11-08"
  },
  "docs": {
   "foto_ukazka_svatba": "2026-11-09",
   "foto_ukazka_portret_zenich": "2026-11-09",
   "foto_ukazka_portret_nevesta": "2026-11-09",
-  "foto_ukazka_portret_kovar": "2026-11-09"
+  "foto_ukazka_portret_kovar": "2026-11-09",
+  "foto_ukazka_kovar": "2026-11-08",
+  "dok_ukazka_vyucni_list_1907": "2026-11-08",
+  "dok_ukazka_polni_listek_1916": "2026-11-08",
+  "dok_ukazka_ucet_1932": "2026-11-08"
  }
 }

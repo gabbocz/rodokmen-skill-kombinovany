@@ -94,7 +94,7 @@ opravu, nový záznam nebo fotku. Claude vám každý návrh ukáže a zapracuje
 ### Život v několika větách
 
 <p align="center">
-  <a href="https://predci.lunashirley.work/osoba/jan-novak-1890/"><img src="docs/matrika/predek.webp" width="640" alt="Celá stránka předka: Jan Novák s portrétem a vzpomínkou rodiny, narození a svatba s kusem zápisu, povolání, úmrtí, rodina a místa, kde se o něm píše"></a>
+  <a href="https://predci.lunashirley.work/osoba/jan-novak-1890/"><img src="docs/matrika/predek.webp" width="880" alt="Celá stránka předka ve dvou sloupcích: Jan Novák s portrétem a vzpomínkami rodiny, výuční list, lístek z fronty a účet z kovárny, narození, vojna, svatba, sčítání lidu a úmrtí s kusem zápisu a příčinou smrti, rodina, co ještě nevíme a kde se o něm píše"></a>
 </p>
 
 Kde se narodil, koho si vzal a čím se živil. Když k události máte zápis, stojí hned pod větou a jméno je v něm orámované.

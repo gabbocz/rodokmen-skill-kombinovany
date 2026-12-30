@@ -8,7 +8,7 @@ import Context from '../Context.astro';
 import { moments, type Moment } from '../../lib/moments';
 import { jobContexts, livedLines } from '../../lib/context';
 import { lifeOf } from '../../lib/people';
-import { causeInk, causeName } from '../../lib/ink';
+import { causeInk, causeName, causeWritten } from '../../lib/ink';
 import { familyText } from '../../lib/clean';
 import { site } from '../../lib/site';
 import { pick, useT, type Lang } from '../../i18n';
@@ -18,7 +18,7 @@ const { lang, slug, skip } = Astro.props;
 const t = useT(lang);
 const p = lifeOf(slug)!;
 const list = moments(p, lang);
-const dead = site.people[slug], cause = dead?.cause, called = cause && causeName(cause, lang), ink = cause && causeInk(dead);
+const dead = site.people[slug], cause = dead?.cause, called = cause && causeName(cause, lang), ink = cause && causeInk(dead), written = cause && causeWritten(cause, called!.text);
 const jobs = jobContexts(p.events.filter((e) => e.type === 'occupation').map((e) => e.text), lang);
 const unsure = pick(lang, { cs: 'nejisté čtení', sk: 'neisté čítanie', en: 'hard to read' });
 const local = livedLines(slug, lang).lines.filter((l) => l.local);
@@ -53,8 +53,8 @@ const show = ({ record }: Moment) => {
             {m!.text.map((x) => <p class="ls-t" lang={m!.textLang} set:html={familyText(x)} />)}
             {m!.kind === 'death' && cause && (
               <p class="ls-t ls-cause">{t('person.cause')}: <b lang={called!.cz ? 'cs' : undefined}>{called!.text}</b>
-                {ink ? <img src={ink.img} alt="" loading="lazy" style={`--r:${ink.ratio.toFixed(2)};--z:${ink.lines}`} /> : cause.written && ', '}
-                {cause.written && t('person.cause_written', { word: cause.written })}</p>
+                {ink ? <img src={ink.img} alt="" loading="lazy" style={`--r:${ink.ratio.toFixed(2)};--z:${ink.lines}`} /> : written && ', '}
+                {written && t('person.cause_written', { word: written })}</p>
             )}
             {m!.kind === 'work' && jobs.map((c) => <details class="ls-job"><summary>{t('person.job_meant', { job: c.term ?? '' })}</summary><Context c={c} lang={lang} variant="note" /></details>)}
             {m!.source && <Badge kind={m!.source.kind} lang={lang} entry={m!.source.record} note={m!.source.note} />}
