@@ -6,7 +6,7 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## 2.1.0 – 30. 12. 2026
+## 2.0.1 – 30. 12. 2026
 
 Tištěná kniha má novou podobu: vázaná kniha na dárek, která se čte jako vyprávění.
 

@@ -229,7 +229,7 @@ fotky a tři otázky pro rodinu. Skládají se z dat, takže sedí na konkrétn�
 Pro každého čtenáře může být kniha jiná, třeba pro vás a pro vašeho otce. Před tiskem Claude vypíše, co v ní chybí, například
 které fotky. Sestaví se u vás v počítači a nikam se nenahrává. Vznikne PDF ke čtení a složka pro knihaře: vnitřek se spadávkou,
 předsádky, ražba na desky a text poptávky. Šitou knihu od jednoho kusu dělá třeba [Medium Rare](https://www.mediumrare.cz)
-v Olomouci nebo [Svět tisku](https://www.printprodukce.cz) v Praze, levnou kroužkovou vazbu
+v Olomouci nebo [Svět tisku](https://www.svet-tisku.cz/knihy) v Praze, levnou kroužkovou vazbu
 [Expresta](https://www.expresta.cz/krouzkova-vazba-kovova). Poptávku s vámi Claude projde a bez vašeho souhlasu nic neodešle.
 
 ## Staré fotky
@@ -347,7 +347,7 @@ Co čekat:
 
 </details>
 
-**Aktuální verze: 2.1.0 (30. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 2.0.1 (30. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Jak to probíhá
