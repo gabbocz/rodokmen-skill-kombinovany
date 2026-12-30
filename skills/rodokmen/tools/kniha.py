@@ -80,7 +80,7 @@ T = {
            "plow": "jedna z možností; uvádíme ji, aby bylo vidět, kam stopa vede.",
            "fam": "podle rodinných dokladů a vzpomínek."},
   k_mapa="Kde žili", k_rody="Rody", k_pribehy="Příběhy",
-  k_predkove="Životy předků", k_konec="Teď je řada na tobě", k_prilohy="Přílohy", obsah="Obsah",
+  k_konec="Teď je řada na tobě", k_prilohy="Přílohy", obsah="Obsah",
   p_zoznam="Seznam předků", p_pramene="Prameny", p_obrazky="Zdroje obrázků",
   obalka_pre="Předkové {genitiv}",
   tiraz=("Sestaveno {datum} z farních matrik, sčítání lidu, pozemkových knih a rodinných dokladů a vzpomínek. "
@@ -106,8 +106,7 @@ T = {
   konec_lead="Kniha končí u tebe. Zeptej se těch, kdo pamatují, a připiš k příběhům předků i svůj.",
   k_otazky="Zeptej se",
   k_pribeh="Tvůj příběh",
-  k_fotky="Fotografie", fotka="sem patří fotka",
-  predel_podpis="jméno a datum, kdy začínáš psát",
+  k_fotky="Fotografie",
   k_potomci="Ti, kdo přijdou po mně",
   potomci=("já", "děti", "vnoučata"),
   roky_slova=("rok", "roky", "let"),
@@ -123,7 +122,7 @@ T = {
            "plow": "jedna z možností; uvádzame ju, aby bolo vidno, kam stopa vedie.",
            "fam": "podľa rodinných dokladov a spomienok."},
   k_mapa="Kde žili", k_rody="Rody", k_pribehy="Príbehy",
-  k_predkove="Životy predkov", k_konec="Teraz je rad na tebe", k_prilohy="Prílohy", obsah="Obsah",
+  k_konec="Teraz je rad na tebe", k_prilohy="Prílohy", obsah="Obsah",
   p_zoznam="Zoznam predkov", p_pramene="Pramene", p_obrazky="Zdroje obrázkov",
   obalka_pre="Predkovia {genitiv}",
   tiraz=("Zostavené {datum} z farských matrík, sčítaní ľudu, pozemkových kníh a rodinných dokladov a spomienok. "
@@ -149,8 +148,7 @@ T = {
   konec_lead="Kniha končí pri tebe. Opýtaj sa tých, čo pamätajú, a pripíš k príbehom predkov aj svoj.",
   k_otazky="Opýtaj sa",
   k_pribeh="Tvoj príbeh",
-  k_fotky="Fotografie", fotka="sem patrí fotka",
-  predel_podpis="meno a dátum, keď začínaš písať",
+  k_fotky="Fotografie",
   k_potomci="Tí, čo prídu po mne",
   potomci=("ja", "deti", "vnúčatá"),
   roky_slova=("rok", "roky", "rokov"),
@@ -164,25 +162,19 @@ T["cs"].update(
   cast_lead={1: "Tady kniha začíná: u lidí, které znáš jménem, a u těch, na které si ještě někdo z rodiny pamatuje.",
              3: "Kopce, řeky a cesty, po kterých chodili na trh, a doba, která jim vstupovala do života."},
   k_rodice="Rodiče a prarodiče", rodice_koho="Rodiče {koho}",
-  fotka_par="Místo pro společnou fotku", a=" a ",
+  a=" a ",
   remesla_mn={"kovář": "kováři", "sedlák": "sedláci", "rolník": "rolníci", "soukeník": "soukeníci", "tkadlec": "tkalci",
               "mlynář": "mlynáři", "truhlář": "truhláři", "hrnčíř": "hrnčíři", "železničář": "železničáři",
               "zedník": "zedníci", "tesař": "tesaři", "bednář": "bednáři", "švec": "ševci", "kolář": "koláři",
               "chalupník": "chalupníci", "domkář": "domkáři", "sládek": "sládci", "řezník": "řezníci",
               "hostinský": "hostinští", "zámečník": "zámečníci", "krejčí": "krejčí", "myslivec": "myslivci"},
   cislovky={1: "jeden", 2: "dva", 3: "tři", 4: "čtyři", 5: "pět", 6: "šest", 7: "sedm", 8: "osm", 9: "devět", 10: "deset"},
-  rody_veta="Neseš v sobě {n} {rodu}.", rody_slova=("rod", "rody", "rodů"), rody_remesla="Byli mezi nimi {r}.",
+  rody_veta="Neseš v sobě {n} {rodu}.", rody_slova=("rod", "rody", "rodů"),
   stara_popis="{obec} na mapě z let 1836–1852",
-  rod_poradi="Rod {c}", poradi={1: "první", 2: "druhý", 3: "třetí", 4: "čtvrtý", 5: "pátý", 6: "šestý", 7: "sedmý",
-                                8: "osmý", 9: "devátý", 10: "desátý", 11: "jedenáctý", 12: "dvanáctý"},
   rod_ctx="Tohle je rod {koho}.", rodic_gen=("tatínka", "maminky"),
   nejstarsi="Nejstarší, koho po otcích známe, je {kdo}, narozený {kolem} {rok}.",
-  kolem="kolem roku", roku="v roce", kolem_kr="kolem", z_matriky="Z matriky: {druh}, {datum}", ty="ty",
-  jeho_zena="Jeho ženou se v roce {rok} stala {kdo}.", jeji_muz="Jejím mužem se v roce {rok} stal {kdo}.",
-  dum_prizenil="V roce {rok} se do domu přiženil {kdo}", dum_po="V roce {rok} ho {jak} převzal {kdo}",
-  dum_koupil="V roce {rok} ho koupil {kdo}", dum_jinak="V roce {rok} ho převzal {kdo} ({jak})",
+  kolem="kolem roku", roku="v roce", kolem_kr="kolem", ty="ty",
   dum_popis="{obec} čp. {cp}", dum_h="Dům",
-  dum_rok="v roce {rok} {kdo}", dum_po_nem="po něm",
   k_strom="Rodokmen", st_strany=("Tátova strana", "Mámina strana"), st_sour="SOUROZENCI", st_dite="dítě", st_vic="a dalších {n}",
   st_slova=("sourozenec", "sourozenci", "sourozenců"), st_carky="Čárkovaně: spojení není doložené.",
   st_starsi="Větvičky nahoře vedou k ještě starším předkům, najdete je v rejstříku.",
@@ -206,12 +198,11 @@ T["cs"].update(
   op_vek="Osmdesátin se {dozil} {n} z {m} předků, u kterých známe věk.", op_dozil=("dožil", "dožili", "dožilo"),
   op_nejdele=("Nejdéle žil {kdo}, {v}.", "Nejdéle žila {kdo}, {v}."), op_asi="asi ",
   op_vek_rada="Vysokého věku se rodina dožívala {n} pokolení po sobě.",
-  op_pric="Příčinu smrti známe u {n} předků.", op_pric_rada="Stejná příčina, {x}, se objevila {n} pokolení po sobě.",
+  op_pric_rada="Stejná příčina, {x}, se objevila {n} pokolení po sobě.",
   op_pric_nej=dict(plice="na plíce", nakaza="na nákazy", srdce="na srdce", stari="stářím", porod="při porodu",
                    uraz="při neštěstí", mrtvice="na mrtvici", nador="na rakovinu"),
   op_pric_veta="Pokud víme, umíralo se u nás nejčastěji {x}.",
   k_poznamky="Poznámky",
-  jeho_otec="Jeho otec {kdo}", jeji_otec="Její otec {kdo}", byl="byl", byla="byla", take="také",
   remesla_sl={"kovář": "kovali", "sedlák": "orali", "rolník": "orali", "chalupník": "orali", "soukeník": "tkali sukno",
               "tkadlec": "tkali plátno", "mlynář": "mleli obilí", "železničář": "jezdili s lokomotivou",
               "truhlář": "truhlařili", "hrnčíř": "točili hrnce", "zedník": "stavěli domy", "tesař": "tesali krovy",
@@ -233,22 +224,16 @@ T["sk"].update(
   cast_lead={1: "Tu sa kniha začína: pri ľuďoch, ktorých poznáš po mene, a pri tých, na ktorých si ešte niekto z rodiny pamätá.",
              3: "Kopce, rieky a cesty, po ktorých chodili na trh, a doba, ktorá im vstupovala do života."},
   k_rodice="Rodičia a starí rodičia", rodice_koho="Rodičia {koho}",
-  fotka_par="Miesto na spoločnú fotku", a=" a ",
+  a=" a ",
   remesla_mn={"kovář": "kováči", "sedlák": "sedliaci", "rolník": "roľníci", "soukeník": "súkenníci", "tkadlec": "tkáči",
               "mlynář": "mlynári", "truhlář": "stolári", "hrnčíř": "hrnčiari", "železničář": "železničiari"},
   cislovky={1: "jeden", 2: "dva", 3: "tri", 4: "štyri", 5: "päť", 6: "šesť", 7: "sedem", 8: "osem", 9: "deväť", 10: "desať"},
-  rody_veta="Nesieš v sebe {n} {rodu}.", rody_slova=("rod", "rody", "rodov"), rody_remesla="Boli medzi nimi {r}.",
+  rody_veta="Nesieš v sebe {n} {rodu}.", rody_slova=("rod", "rody", "rodov"),
   stara_popis="{obec} na mape z rokov 1836–1852",
-  rod_poradi="Rod {c}", poradi={1: "prvý", 2: "druhý", 3: "tretí", 4: "štvrtý", 5: "piaty", 6: "šiesty", 7: "siedmy",
-                                8: "ôsmy", 9: "deviaty", 10: "desiaty", 11: "jedenásty", 12: "dvanásty"},
   rod_ctx="Toto je rod {koho}.", rodic_gen=("otca", "mamy"),
   nejstarsi="Najstarší, koho po otcoch poznáme, je {kdo}, narodený {kolem} {rok}.",
-  kolem="okolo roku", roku="v roku", kolem_kr="okolo", z_matriky="Z matriky: {druh}, {datum}", ty="ty",
-  jeho_zena="Jeho ženou sa v roku {rok} stala {kdo}.", jeji_muz="Jej mužom sa v roku {rok} stal {kdo}.",
-  dum_prizenil="V roku {rok} sa do domu priženil {kdo}", dum_po="V roku {rok} ho {jak} prevzal {kdo}",
-  dum_koupil="V roku {rok} ho kúpil {kdo}", dum_jinak="V roku {rok} ho prevzal {kdo} ({jak})",
+  kolem="okolo roku", roku="v roku", kolem_kr="okolo", ty="ty",
   dum_popis="{obec} č. d. {cp}", dum_h="Dom",
-  dum_rok="v roku {rok} {kdo}", dum_po_nem="po ňom",
   k_strom="Rodokmeň", st_strany=("Otcova strana", "Mamina strana"), st_sour="SÚRODENCI", st_dite="dieťa", st_vic="a ďalších {n}",
   st_slova=("súrodenec", "súrodenci", "súrodencov"), st_carky="Čiarkovane: spojenie nie je doložené.",
   st_starsi="Vetvičky hore vedú k ešte starším predkom, nájdete ich v registri.",
@@ -272,12 +257,11 @@ T["sk"].update(
   op_vek="Osemdesiatky sa {dozil} {n} z {m} predkov, u ktorých poznáme vek.", op_dozil=("dožil", "dožili", "dožilo"),
   op_nejdele=("Najdlhšie žil {kdo}, {v}.", "Najdlhšie žila {kdo}, {v}."), op_asi="asi ",
   op_vek_rada="Vysokého veku sa rodina dožívala {n} pokolenia po sebe.",
-  op_pric="Príčinu smrti poznáme u {n} predkov.", op_pric_rada="Rovnaká príčina, {x}, sa objavila {n} pokolenia po sebe.",
+  op_pric_rada="Rovnaká príčina, {x}, sa objavila {n} pokolenia po sebe.",
   op_pric_nej=dict(plice="na pľúca", nakaza="na nákazy", srdce="na srdce", stari="na starobu", porod="pri pôrode",
                    uraz="pri nešťastí", mrtvice="na mŕtvicu", nador="na rakovinu"),
   op_pric_veta="Pokiaľ vieme, umieralo sa u nás najčastejšie {x}.",
   k_poznamky="Poznámky",
-  jeho_otec="Jeho otec {kdo}", jeji_otec="Jej otec {kdo}", byl="bol", byla="bola", take="tiež",
   remesla_sl={"kovář": "kovali", "sedlák": "orali", "rolník": "orali", "soukeník": "tkali súkno", "tkadlec": "tkali plátno",
               "mlynář": "mleli obilie", "železničář": "jazdili s lokomotívou", "truhlář": "stolárčili", "hrnčíř": "točili hrnce"},
   mapa_veta="Na trhoch a púťach sa rody stretávali, až sa napokon všetky stretli pri tebe.",
@@ -2298,7 +2282,11 @@ def otazky(kn):
     """Nejvýš tři otázky do rodiny: napřed co hledání ještě neví, pak ke svatbám a událostem, které někdo může pamatovat."""
     otevrene = [kn.L.cisti(kn.L.preloz(str(x[0]))) for x in kn.d["ISSUES"] if isinstance(x, (list, tuple)) and len(x) >= 2
                 and re.match(r"\s*(Otevřen|Otvoren)", str(x[1]))][:1]
-    return otevrene + otazky_rodina(kn, 3 - len(otevrene))
+    navrhy = otazky_rodina(kn)
+    s_vekem = [x for x in navrhy if re.search(r"\b(tehdy|vtedy)\b", x)][-1:]
+    svatba_ = [x for x in navrhy if re.search(r"svatba|svadba", x)][-1:]
+    ruzne = s_vekem + svatba_   # každá otázka o něčem jiném, ne dvě svatby
+    return (otevrene + ruzne + [x for x in navrhy if x not in ruzne])[:3]
 
 
 def linky(n, trida=""):
@@ -2677,9 +2665,11 @@ def sestav(kn, navic=(), adr_html=VYSTUP):
     dej(zacni(kn, "c-1") + predel(kn, 1, t["casti"][1], t["cast_lead"][1]) + kapitola_nejblizsi(kn), ("c-1", t["casti"][1], "c", "I"),
         ("k-nejblizsi", t["k_rodice"], 2, ""), ("k-strom", t["k_strom"], 2, ""))
     dej(tkanina_strana(kn))
-    dej(zacni(kn, "c-2", sude=False) + predel(kn, 2, t["casti"][2], rody_veta(kn)), ("c-2", t["casti"][2], "c", "II"))
-    for i, k in enumerate(kr, 1):
-        dej(kapitola.kapitola(KN_, kn, k, i), ("r%d" % k, nazev_rodu(kn, k), 2, ""))
+    kapitoly = [(k, h) for k in kr if (h := kapitola.kapitola(KN_, kn, k))]
+    if kapitoly:
+        dej(zacni(kn, "c-2", sude=False) + predel(kn, 2, t["casti"][2], rody_veta(kn)), ("c-2", t["casti"][2], "c", "II"))
+    for k, h in kapitoly:
+        dej(h, ("r%d" % k, nazev_rodu(kn, k), 2, ""))
     dej(prehledy.remesla(KN_, kn, povolani_), ("k-remesla", t["op_h"]["prace"], 2, ""))   # začíná vlevo, tak hned po rodech
     ph, pk = dalsi_pribehy(kn)
     dej(ph, *((k, x, 2, "") for k, x in pk))
@@ -2840,7 +2830,7 @@ def co_chybi(kn):
             bez += [P[x]["n"] for x in sk if not podoby(kn, [x])]
     if bez:
         out.append("data/dokumenty.json, fotka (img „foto_…“ nebo „…portret…“, osoby jen on, nebo oba z páru): " + ", ".join(bez)
-                   + "; jinak zůstane rámeček na vlepení")
+                   + "; jinak budou na straně jen jména a text")
     pohled = cizi_pohled(kn)
     if pohled:
         out.append(f"příbuzenská slova z pohledu osoby č. 1, čtenář je tu č. {kn.ego}: " + ", ".join(pohled[:12])

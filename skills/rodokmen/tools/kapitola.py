@@ -74,11 +74,11 @@ def hlas_k_fotce(kn, foto, vz):
         return None
     kmeny = lambda x: {w[:5] for w in re.findall(r"\w{5,}", x.casefold())}
     o_nem = [v for v in vz if set(foto["osoby"]) & set(v.get("osoby", []))]
-    return max(o_nem, key=lambda v: len(kmeny(v["text"]) & kmeny(foto.get("popis", ""))), default=None)
+    return max(o_nem, key=lambda v: len(kmeny(v["text"]) & kmeny(foto.get("popis") or "")), default=None)
 
 
 def popisek(kn, dok):
-    return f'<p class="kp-pop">{E(kn.L.preloz(dok.get("popis", "")))}</p>'
+    return f'<p class="kp-pop">{E(kn.L.preloz(dok["popis"]))}</p>' if dok.get("popis") else ""
 
 
 def umisti_mapu(zaklad, pomer, pol):
@@ -246,7 +246,7 @@ def clovek(K, kn, n, h, styl=""):
             f'<h2>{E(K.bez_otazniku(p["n"]))}</h2><p class="kp-roky">{E(kn.roky(n))}</p>{text}</section>')
 
 
-def kapitola(K, kn, k, i):
+def kapitola(K, kn, k):
     """Dvojstrany podle toho, co o rodu je. Začíná vlevo; kde by dlouhý text dvojstrany posunul, srovná je sestav."""
     h, barva = kn.kanon(k), kn.barva_rodu.get(k, "#16233F")
     lin = K.muzska_linie(kn, h)
@@ -306,6 +306,10 @@ def kapitola(K, kn, k, i):
         dalsi = next(x for x in range(j + 1, len(strany)) if strany[x])
         strany[dalsi] = re.sub(r"(<section[^>]*>)", lambda m: m.group(1) + K.kotva(f"s{k}"), strany[dalsi], count=1)
     strany = [x for x in strany if x]
+    if len(strany) == 1 and bez_mapy and not lead:   # jen jméno: samostatná strana, a když neznáme nikoho dalšího, ani ta
+        if len(lin) == 1:
+            return ""
+        del kn.parita[f"r{k}"]
     if not bez_mapy and "kp-kreslena" not in "".join(strany):   # řemeslo rodu jednou: samo na straně, nebo pod vyprávěním
         strany = [x.replace("</blockquote></section>", f'</blockquote><div class="kp-kresba">{K.kresby.vineta(co, barva)}</div></section>')
                   for x in strany]

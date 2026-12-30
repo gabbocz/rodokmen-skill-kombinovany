@@ -347,16 +347,3 @@ def vypraveni(on, ona, dite, mista, j="cs", i=0):
     else:
         out += pricina.values()
     return [(klice.get(x, ""), x) for x in out]
-
-
-def samostatne(veta):
-    """Věta, která stojí sama bez odstavce, nesmí mít zájmeno bez jména („ho přežila“ → „přežila svého muže“)."""
-    for co, cim in (("ho přežila", "přežila svého muže"), ("ji přežil", "přežil svou ženu"), ("ho prežila", "prežila svojho muža"), ("ju prežil", "prežil svoju ženu")):
-        veta = veta.replace(f" {co} ", f" {cim} ")
-    return veta
-
-
-def vyjimecnost(klic, veta):
-    """Jak moc si věta zaslouží stát sama velká: společný rok smrti, dlouhé manželství, dlouhé vdovství. 0 = nezaslouží."""
-    n = int((re.findall(r"\d+", re.sub(r"\b\d{4}\b|\d+\. ", "", veta)) or [0])[0])
-    return 100 if klic == "stejny" else n + 10 if klic == "spolu" and n >= 45 else n + 20 if klic == "prezil" and n >= 25 else 0
