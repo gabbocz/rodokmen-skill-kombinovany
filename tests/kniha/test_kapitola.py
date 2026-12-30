@@ -18,6 +18,10 @@ def ok(co, plati, info=""):
     print(("OK   " if plati else "CHYBA"), co, "" if plati else info)
 
 
+texty, mensi = kapitola.vejde_se(["<p>" + "a" * 1000 + "</p>", "<p>" + "b" * 300 + "</p>"], 1550)
+ok("dva texty na stranu menším písmem", "b" in texty and mensi == " mensi")
+texty, mensi = kapitola.vejde_se(["a" * 1500, "b" * 900], 1550)
+ok("co se nevejde, vypadne, první text zůstane", texty == "a" * 1500 and mensi == " mensi")
 for pol in ((.54, .43), (.52, .9), (.95, .95), (.05, .05), (.5, .5), (.7, .8)):
     sirka, vyska, px, py, kruh = kapitola.umisti_mapu(420, 1.5385, pol)
     x, y = px + pol[0] * sirka, py + pol[1] * vyska
@@ -49,6 +53,9 @@ try:
     ok("každá dvojice jen v jedné kapitole", len(dvojice) == len(set(dvojice)) > 8, dvojice)
     ok("žádný prázdný rámeček na fotku", "ram-foto" not in telo)
     ok("kresba řemesla v kapitole nejvýš jednou", all(k.count('class="vineta"') <= 1 for k in kap))
+    subprocess.run(kn + ["hlavni", "--rod", "9", "--bez-pdf"], check=True, capture_output=True, cwd=proj)
+    h = open(os.path.join(proj, "kniha", "vystup", "hlavni", "rody.html"), encoding="utf-8").read()
+    ok("dvojice nemá vedle vět z údajů ještě životopis", "Jan Novák" in h and "narukoval. Koval" not in h.replace("\u00a0", " "))
     r = subprocess.run(kn + ["hlavni", "--rod", "99", "--bez-pdf"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=proj)
     ok("neznámý rod řekne možnosti", r.returncode != 0 and "možnosti: 8, 9" in r.stderr, r.stderr)
 finally:
