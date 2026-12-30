@@ -5,6 +5,8 @@
 import html
 import re
 
+import sazba
+
 E = html.escape
 OSTATNI = "vetev"   # povolání bez vlastní kresby
 RADKU, NEJVIC = 5, 44   # jmen u jednoho řemesla, čar na straně
@@ -37,22 +39,24 @@ def _spoj(kn, xs):
 
 
 def _nadpis(kn, nazvy):
-    x = _spoj(kn, [kn.t["remesla_mn"].get(n, n) for n in nazvy[:3]])
-    return x[:1].upper() + x[1:]
+    """„Sedláci a chalupníci“; „panský myslivec“ jde mezi myslivce, povolání bez známého množného čísla zůstane samo."""
+    mn = kn.t["remesla_mn"]
+    x = _spoj(kn, list(dict.fromkeys(mn.get(n) or mn.get(n.split()[-1], n) for n in nazvy))[:3])
+    return sazba.typo(x[:1].upper() + x[1:])
 
 
-def _lide(K, kn, lide):
+def _lide(K, kn, lide, radku=RADKU):
     P = kn.d["P"]
     lide = sorted(lide, key=lambda n: (K.rok_nar(P[n]) or K.rok_umr(P[n]) or 9999, n))
-    vypsat = lide if len(lide) <= RADKU + 1 else lide[:RADKU]
+    vypsat = lide if len(lide) <= radku + 1 else lide[:radku]
     radky = [f'<li>{E(K.bez_otazniku(P[n]["n"]))}<span>{E(K.typo(kn.roky(n)))}</span></li>' for n in vypsat]
     if len(vypsat) < len(lide):
         radky.append(f'<li class="pr-vic">{E(kn.t["st_vic"].format(n=len(lide) - len(vypsat)))}</li>')
     return f'<ul>{"".join(radky)}</ul>'
 
 
-def remesla(K, kn, skupiny, veta):
-    """Dvojstrana: vlevo řemeslo, které se drželo nejdéle, vpravo ostatní. `veta` = odstavec z op_vety, nebo nic."""
+def remesla(K, kn, skupiny):
+    """Dvojstrana: vlevo řemeslo, které se drželo nejdéle, vpravo ostatní."""
     t, P = kn.t, kn.d["P"]
     druhy = podle_kresby(K, skupiny)
     ostatni = druhy.pop(OSTATNI, ([], []))
@@ -79,14 +83,14 @@ def remesla(K, kn, skupiny, veta):
     if not druhy and not ostatni[0]:
         return vlevo
     pole = "".join(f'<div class="pr-pole" style="--rod:{barva_osoby(kn, sorted(ns)[0])}">{K.kresby.vineta(k, "var(--rod)")}'
-                   f'<h3>{E(_nadpis(kn, nz))}</h3>{_lide(K, kn, ns)}</div>' for k, (nz, ns) in sorted(druhy.items(), key=lambda x: -len(x[1][1]))[:8])
+                   f'<h3>{E(_nadpis(kn, nz))}</h3>{_lide(K, kn, ns, 4 if len(druhy) > 4 else RADKU)}</div>' for k, (nz, ns) in sorted(druhy.items(), key=lambda x: -len(x[1][1]))[:9])
     zbytek = [f"{co} {K.bez_otazniku(P[n]['n'])}" for co, ns in skupiny if co in ostatni[0] for n in ns[:1]]
     dal = f'<p class="pr-dal">{E(K.typo(t["pr_dal"].format(x=_spoj(kn, zbytek[:8]))))}</p>' if zbytek else ""
-    return K.zacni(kn, "k-remesla") + vlevo + f'<section class="kapitola pr-ostatni{" pr-husta" if len(druhy) > 6 else ""}"{K.pata(kn, t["casti"][2])}><div class="pr-mrizka">{pole}</div>{dal}</section>'
+    return K.zacni(kn, "k-remesla") + vlevo + f'<section class="kapitola pr-ostatni{" pr-husta" if len(druhy) > 4 else ""}"{K.pata(kn, t["casti"][2])}><div class="pr-mrizka">{pole}</div>{dal}</section>'
 
 
-def cary(K, kn):
-    """SVG v mm: každý předek se známým rokem narození i smrti je čára, od nejstaršího."""
+def cary(K, kn, vyska):
+    """SVG v mm: každý předek se známým rokem narození i smrti je čára, od nejstaršího. `vyska` v mm."""
     P = kn.d["P"]
     lide = [(K.rok_nar(P[n]), K.rok_umr(P[n]), n) for n in kn.osoby if not K.zije(P[n]) and K.stav(P[n]) != "unk"]
     lide = [x for x in lide if x[0] and x[1] and 0 < x[1] - x[0] <= 110]
@@ -95,7 +99,7 @@ def cary(K, kn):
         return ""
     W, NAD = 162, 7
     r0, r1 = min(x[0] for x in lide) // 50 * 50, -(-max(x[1] for x in lide) // 10) * 10
-    krok = min(4.6, 122 / len(lide))
+    krok = min(4.6, vyska / len(lide))
     X = lambda r: (r - r0) / (r1 - r0) * W
     v = NAD + len(lide) * krok + 2
     pis = min(2.75, krok * .84)
@@ -118,8 +122,9 @@ def cary(K, kn):
 def zivoty(K, kn, vety):
     """Strana „Životy vedle sebe“: čáry a pod nimi odstavce o vysokém věku a o příčinách smrti."""
     t = kn.t
-    svg = cary(K, kn)
     casti = [k for k in ("vek", "priciny") if k in vety]
+    znaku = max((len(re.sub(r"<[^>]+>", "", vety[k][0])) for k in casti), default=0)
+    svg = cary(K, kn, 150 - (22 + znaku / (44 if len(casti) > 1 else 72) * 6.5 if casti else 0))
     if not svg and not casti:
         return ""
     sloupce = "".join(f'<div class="op-t"><h3 class="op-h">{E(t["op_h"][k])}</h3><p>{vety[k][0]}</p></div>' for k in casti)
@@ -130,8 +135,8 @@ def zivoty(K, kn, vety):
 CSS = """
 .pr-hlavni { background: #F4ECDA; }
 .pr-hlavni h2 { position: absolute; left: 22mm; top: 24mm; margin: 0; font: 300 44pt/1 KText, serif; }
-.pr-hlavni .vineta { position: absolute; left: 22mm; top: 62mm; width: 162mm; height: auto; }
-.pr-vyrok { position: absolute; left: 22mm; right: 26mm; top: 156mm; }
+.pr-hlavni .vineta { position: absolute; left: 22mm; top: 72mm; width: 162mm; height: auto; }
+.pr-vyrok { position: absolute; left: 22mm; right: 26mm; top: 168mm; }
 .pr-veta { font: italic 300 23pt/31pt KText, serif; color: var(--rod); text-indent: 0; hyphens: none; }
 .pr-vyrok p + p, .pr-vyrok ol + p { text-indent: 0; font-size: 10.5pt; line-height: 15pt; margin-top: 4mm; }
 .pr-rada { list-style: none; display: flex; padding: 0; margin: 6mm 0 0; border-top: .6pt solid var(--rod); }
@@ -145,7 +150,8 @@ CSS = """
 .pr-mrizka { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm 14mm; }
 .pr-pole { break-inside: avoid; } .pr-pole .vineta { height: 26mm; margin: 0 0 3mm -2mm; }
 .pr-pole h3 { font: 400 15pt/19pt KText, serif; color: var(--rod); margin: 0 0 1.5mm; }
-.pr-husta .pr-pole .vineta { height: 17mm; margin-bottom: 1mm; } .pr-husta .pr-mrizka { row-gap: 5mm; }
+.pr-husta .pr-mrizka { grid-template-columns: 1fr 1fr 1fr; gap: 8mm 8mm; } .pr-husta .pr-pole .vineta { height: 18mm; margin-bottom: 1.5mm; }
+.pr-husta .pr-pole h3 { font-size: 13pt; line-height: 16.5pt; } .pr-husta .pr-pole li { font-size: 9pt; line-height: 13pt; } .pr-husta .pr-pole li span { font-size: 7.5pt; line-height: 13pt; }
 .pr-dal { text-indent: 0; margin-top: 9mm; padding-top: 4mm; border-top: .5pt solid var(--zlato); font-size: 11pt; line-height: 16pt; }
 .zivoty .otvirak { margin-bottom: 5mm; }
 .cary { display: block; width: 100%; margin-bottom: 7mm; }

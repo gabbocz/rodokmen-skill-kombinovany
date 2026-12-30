@@ -127,9 +127,9 @@ def otvirak(K, kn, k, nazev, dum, lead, co):
 def text_rodu(K, kn, k):
     """(příběh rodu, krátká věta pod jménem): vlastní text knihy, příběh z data/, jinak text z LINES."""
     vlastni = os.path.join(K.TEXTY, "rody", f"{k}.md")
-    if os.path.exists(vlastni):
-        return K.cti_md(vlastni)[1], ""
     soubor, tx = next(((f, tx) for f, m, tx in kn.d["PRIBEHY"] if str(k) in re.findall(r"\d+", m.get("rod", ""))), ("", ""))
+    if os.path.exists(vlastni):   # text knihy nahrazuje příběh, ne že by vyšly oba
+        tx = K.cti_md(vlastni)[1]
     if tx:
         kn.pouzite_pribehy.add(soubor)
         return tx, ""
@@ -222,12 +222,13 @@ def dvojice_text(K, kn, dite):
     return f'<div class="kp-rodice">{zp["hlava"]}<p>{K.inline(" ".join(vety), kn)}</p>{zp["prouzky"] and "<div class=kp-pisma>" + zp["prouzky"] + "</div>"}</div>'
 
 
-def vejde_se(casti, strana):
+def vejde_se(casti, strana, stredni=1.2):
     """Texty, které se na stranu vejdou, a třída menšího písma, když je jich víc. První zůstane vždy."""
-    delky = [len(re.sub(r"<[^>]+>", "", x)) + 160 + 260 * ("kp-pisma" in x) for x in casti]
-    while len(casti) > 1 and sum(delky) > strana * 1.35:
+    delky = [len(re.sub(r"<[^>]+>", "", x)) + 160 + 260 * ('class="pj"' in x) for x in casti]
+    while len(casti) > 1 and sum(delky) > strana * 1.42:
         casti, delky = casti[:-1], delky[:-1]
-    return "".join(casti), " mensi" if sum(delky) > strana else ""
+    plno = sum(delky) / strana
+    return "".join(casti), " mensi" if plno > stredni else " stredni" if plno > 1 else ""
 
 
 def clovek(K, kn, n, h, styl=""):
@@ -240,7 +241,7 @@ def clovek(K, kn, n, h, styl=""):
         return texty and f'<section class="kp-text kp-clovek kp-dvojice{mensi}"{styl}>{texty}</section>'
     p = kn.d["P"][n]
     text = "".join(f'<p{"" if j else " class=prvni"}>{K.inline(x, kn)}</p>' for j, x in enumerate(re.split(r"\n\s*\n", bio)))
-    text, mensi = vejde_se([K.prouzek_jmena(kn, n) + text, *[x for x in [dvojice_text(K, kn, n)] if x]], 1900)
+    text, mensi = vejde_se([K.prouzek_jmena(kn, n) + text, *[x for x in [dvojice_text(K, kn, n)] if x]], 1750, 1.1)
     return (f'<section class="kp-text kp-clovek{mensi}"{styl}>{K.kotva("o%d" % n)}<div class="kick">{E(K.vztah_tvuj(kn, n))}</div>'
             f'<h2>{E(K.bez_otazniku(p["n"]))}</h2><p class="kp-roky">{E(kn.roky(n))}</p>{text}</section>')
 
@@ -288,11 +289,16 @@ def kapitola(K, kn, k, i):
         zivot = ""
     if v:
         strany += [vypravi(K, kn, v, ""), pise(K, kn, r)]
-    if vpravo and (vlevo or zivot):
-        strany += [vlevo.pop(0) if vlevo else "", vpravo.pop(0)]
+    if vpravo and zivot and not vlevo:   # není čím začít vlevo: vzpomínka nebo fotka proti životům
+        strany += [vpravo.pop(0).replace("kp-vypravi vpravo", "kp-vypravi"), zivot]
+        zivot = ""
+    if vpravo and vlevo:
+        strany += [vlevo.pop(0), vpravo.pop(0)]
     if zivot:
         strany += [vlevo.pop(0) if vlevo else kresba_strana(K, kn, co, barva), zivot]
     zbyva = [x for x in vlevo + vpravo if x]
+    if len(zbyva) % 2 and "kp-kreslena" not in "".join(x or "" for x in strany):   # poslední dvojstrana nezůstane napůl prázdná
+        zbyva.append(kresba_strana(K, kn, co, barva))
     strany += zbyva
     if None in strany and any(strany[strany.index(None) + 1:]):   # po dlouhém příběhu začne další dvojstrana zase vlevo
         j = strany.index(None)
@@ -347,6 +353,7 @@ CSS = f"""
 .kp-dvojice .kp-rodice:first-child {{ margin-top: 0; padding-top: 0; border: 0; }}
 .kp-dvojice {{ font-size: 13pt; line-height: 20pt; --lh: 20pt; }}
 .kp-clovek.mensi {{ font-size: 11pt; line-height: 16.5pt; --lh: 16.5pt; }}
+.kp-dvojice.stredni {{ font-size: 12pt; line-height: 18.5pt; --lh: 18.5pt; }} .kp-clovek.stredni:not(.kp-dvojice) {{ font-size: 11.5pt; line-height: 17.5pt; }}
 .kp-dvojice .ziv-jm {{ font-size: 24pt; line-height: 29pt; }}
 .kp-dvojice .kp-rodice + .kp-rodice .ziv-jm {{ font-size: 18pt; line-height: 23pt; }}
 .kp-dum {{ background: #F4ECDA; }}
