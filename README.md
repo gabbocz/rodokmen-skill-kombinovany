@@ -347,7 +347,7 @@ Co čekat:
 
 </details>
 
-**Aktuální verze: 2.0.0 (30. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 2.1.0 (30. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 ## Jak to probíhá

@@ -113,7 +113,7 @@ if pymupdf:
             ok("blok: text v textu jen jednou", d[0].get_text().count("strana 3") == 1, d[0].get_text())
             px = d[0].get_pixmap()
             ok("blok: barva jde až na kraj spadávky", all(px.pixel(x, y)[2] < 120 for x in (1, px.width // 2, px.width - 2) for y in (1, px.height // 2, px.height - 2)))
-            ok("předsádka přes dvě strany a název k ražbě", round(v[0].trimbox.width / mm) == 420 and "Odkud pocházíme" in raz[0].get_text() and len(raz) == 2)
+            ok("předsádka přes dvě strany, kresba a název k ražbě", len(raz[0].get_drawings()) > 20 and round(v[0].trimbox.width / mm) == 420 and "Odkud pocházíme" in raz[0].get_text() and len(raz) == 2)
         ok("poptávka má počet stran a žádné jméno z rodiny", "blok 4 stran" in open(os.path.join(td, "t", "poptavka.txt"), encoding="utf-8").read())
 
 puvodni, K_.zdroj_obrazku = K_.zdroj_obrazku, lambda m: None if "chybi" in m else m

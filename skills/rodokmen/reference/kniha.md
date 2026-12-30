@@ -178,7 +178,7 @@ v řezu 300) a Hanken Grotesk (popisky). Vyprávění je velkou kurzívou, listi
 
 - `kniha_<varianta>.pdf`: celá kniha ke čtení a na domácí tiskárnu.
 - `tiskarna_<varianta>/` pro knihaře: `blok.pdf` (vnitřek, spadávka 3 mm, počet stran dělitelný čtyřmi), `predsadky.pdf` (dvoustrana),
-  `razba.pdf` (název na desku a hřbet čistou černou) a `poptavka.txt`. Potřebuje PyMuPDF. Barvy jsou RGB.
+  `razba.pdf` (kresba a název na desku, název na hřbet, čistou černou) a `poptavka.txt`. Potřebuje PyMuPDF. Barvy jsou RGB.
 
 Knihaři, kteří šijí od jednoho kusu a berou poptávku e-mailem (weby ověřené 30. 12. 2026, ceny neuvádějí):
 1. **Medium Rare**, Olomouc, ahoj@mediumrare.cz: šitá V8, plátno, ražba, potištěné předsádky, stužka, asi 3 týdny.

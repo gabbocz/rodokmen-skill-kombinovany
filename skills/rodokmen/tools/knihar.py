@@ -2,6 +2,7 @@
 """Tiskové soubory pro knihaře z hotového PDF knihy (volá tools/kniha.py): blok, předsádky, ražba a text poptávky.
 Na okrajích je spadávka, čistý formát stojí v PDF jako TrimBox. Barvy jsou RGB, do CMYK je převádí tiskárna. Sám nic nespouští.
 """
+import math
 import os
 
 W, H, SPAD = 210, 260, 3   # mm
@@ -15,7 +16,7 @@ prosím o cenu a termín výroby rodinné knihy:
 
 - formát {w} × {h} mm na výšku, blok {stran} stran, barevně
 - vazba V8, blok šitý nití, rovný hřbet
-- potah plátno, zlatá ražba názvu na přední desce a hřbetu
+- potah plátno, zlatá ražba: kresba a název na přední desce, název na hřbetu
 - potištěné předsádky, kapitálek, stužka
 - papír matný, asi 120 až 150 g, nechám si poradit
 - počet 1 ks, prosím i o cenu za 3 a 5 ks
@@ -75,8 +76,22 @@ def predsadky(pymupdf, kniha, obrazek, cil):
     d.save(cil, garbage=3, deflate=True)
 
 
+def _vejir(p, x, y, r, barva):
+    """Vějíř pěti pokolení linkou 0,3 mm, tenčí by fólie nemusela udržet."""
+    bod = lambda q, u: ((x + q * math.cos(u)) * MM, (y - q * math.sin(u)) * MM)
+    kruh = lambda q: [bod(q, math.pi * i / 90) for i in range(91)]
+    krok = r / 6
+    p.draw_polyline(kruh(krok) + kruh(krok)[:1], color=barva, fill=barva, width=0.3 * MM)
+    for g in range(1, 6):
+        p.draw_polyline(kruh(krok * (g + 1)), color=barva, width=0.3 * MM)
+        for i in range(1, 2 ** g):
+            u = math.pi * i / 2 ** g
+            p.draw_line(bod(krok * g, u), bod(krok * (g + 1), u), color=barva, width=0.3 * MM)
+    p.draw_line(bod(r, math.pi), bod(r, 0), color=barva, width=0.3 * MM)
+
+
 def razba(pymupdf, nazev, podnazev, pisma, cil):
-    """Název pro zlatou ražbu čistou černou: 1. strana přední deska, 2. strana hřbet (šířku určí knihař podle papíru)."""
+    """Vějíř a název pro zlatou ražbu čistou černou: 1. strana přední deska, 2. strana hřbet (šířku určí knihař podle papíru)."""
     d = pymupdf.open()
     rezy = dict(rovne=os.path.join(pisma, "Newsreader-Light.ttf"), kurziva=os.path.join(pisma, "Newsreader-LightItalic.ttf"))
     if not all(map(os.path.exists, rezy.values())) or not nazev:
@@ -85,10 +100,11 @@ def razba(pymupdf, nazev, podnazev, pisma, cil):
     cerna = (0, 0, 0, 1)
     p = d.new_page(width=W * MM, height=H * MM)
     vel = min(46, 46 * 166 * MM / sirka(nazev, "rovne", 46))
-    p.insert_text((22 * MM, 84 * MM), nazev, fontsize=vel, fontname="rovne", fontfile=rezy["rovne"], color=cerna)
+    _vejir(p, W / 2, 122, 78, cerna)
+    p.insert_text((22 * MM, 172 * MM), nazev, fontsize=vel, fontname="rovne", fontfile=rezy["rovne"], color=cerna)
     if podnazev:
         v2 = min(16, 16 * 166 * MM / sirka(podnazev, "kurziva", 16))
-        p.insert_text((22 * MM, 96 * MM), podnazev, fontsize=v2, fontname="kurziva", fontfile=rezy["kurziva"], color=cerna)
+        p.insert_text((22 * MM, 184 * MM), podnazev, fontsize=v2, fontname="kurziva", fontfile=rezy["kurziva"], color=cerna)
     p = d.new_page(width=H * MM, height=12 * MM)
     p.insert_text(((H * MM - sirka(nazev, "rovne", 16)) / 2, 8 * MM), nazev, fontsize=16, fontname="rovne", fontfile=rezy["rovne"], color=cerna)
     d.save(cil, garbage=3, deflate=True)
