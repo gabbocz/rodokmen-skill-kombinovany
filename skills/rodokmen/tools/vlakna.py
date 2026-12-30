@@ -4,10 +4,10 @@ pokolení, až je z nich jedno lano, které končí u čtenáře. Koho neznáme,
 """
 import html, math
 
-HOR, DOL = 82.0, 262.0
+HOR, DOL = 80.0, 228.0
 SIRKA, STRED = 164.0, 105.0
-SPOJE = {4: (86, 108), 3: (131, 156), 2: (178, 204), 1: (221, 250)}   # kde se dvojice pokolení g sejde v jedno
-JMENA = {3: 119.5, 2: 167, 1: 213.5}
+SPOJE = {4: (83, 101), 3: (121, 141), 2: (160, 181), 1: (196, 219)}   # kde se dvojice pokolení g sejde v jedno
+JMENA = {3: 111, 2: 150.5, 1: 189}
 STOUPANI = 13.0
 PAPIR = "#F6F2EA"
 
@@ -74,7 +74,7 @@ def tkanina(lide, barvy, ty):
         for i in range(0, len(body) - 1, 2):
             cast = body[i:i + 4]
             kusy.append((round(cast[len(cast) // 2][2], 2), barva[z], "M" + " L".join(f"{x:.2f},{y:.2f}" for x, y, _ in cast)))
-    o = ['<svg viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" class="tkanina" fill="none" stroke-linecap="butt">']
+    o = ['<svg viewBox="0 0 210 260" xmlns="http://www.w3.org/2000/svg" class="tkanina" fill="none" stroke-linecap="butt">']
     for _, b, d in sorted(kusy):
         o.append(f'<path d="{d}" stroke="{PAPIR}" stroke-width="1.95"/><path d="{d}" stroke="{b}" stroke-width="1.4"/>')
     for m, (jm, prij, roky) in sorted(lide.items()):

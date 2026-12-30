@@ -72,8 +72,9 @@ def _povolani(text):
     return [x for x in cast if re.fullmatch(r"[^\W\d_A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][^\W\d_]*(?: [^\W\d_]+)?", x) and len(x) > 3]
 
 
-def spocitej(osoby, P, mista, zaznamy, prepisy, pole, kanon, jazyk="cs", preloz=lambda t: t):
-    """Témata nad předky `osoby`. Žijící se nepočítají nikdy. Vrací slovník jen s tématy, na která je dost údajů."""
+def spocitej(osoby, P, mista, zaznamy, prepisy, pole, kanon, jazyk="cs", preloz=lambda t: t, remesla=False):
+    """Témata nad předky `osoby`. Žijící se nepočítají nikdy. Vrací slovník jen s tématy, na která je dost údajů.
+    S `remesla` přidá všechna povolání včetně jediných a hranici počtu témat nechá na volajícím."""
     obce = export_struktura.Places(mista)
     jm, prace, rodiste, veky, pric = {"M": [], "F": []}, [], [], {}, []
     s_povolanim = set()
@@ -125,4 +126,6 @@ def spocitej(osoby, P, mista, zaznamy, prepisy, pole, kanon, jazyk="cs", preloz=
         nej = vedouci(druhy)
         jasna = len(nej) == 1 and len(druhy[0][1]) >= .3 * len(pric)
         out["priciny"] = dict(sk=sk, znamych=len(pric), skupina=nej[0] if jasna else None, lide=druhy[0][1] if jasna else [])
+    if remesla:
+        return dict(out, remesla=skupiny(prace))
     return out if len(out) >= MIN["temat"] else {}

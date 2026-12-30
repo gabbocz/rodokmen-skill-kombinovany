@@ -28,8 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
-import kapitola
-import kresby, opakuje, osoby_data, priciny_web, sazba, vlakna, zivot  # noqa: E402
+import kapitola, kresby, opakuje, osoby_data, prehledy, priciny_web, sazba, vlakna, zivot  # noqa: E402
 from osoby_data import side_zije, zije  # noqa: E402
 
 ROOT = os.path.dirname(TOOLS)
@@ -189,6 +188,10 @@ T["cs"].update(
   st_slova=("sourozenec", "sourozenci", "sourozenců"), st_carky="Čárkovaně: spojení není doložené.",
   st_starsi="Větvičky nahoře vedou k ještě starším předkům, najdete je v rejstříku.",
   k_opakuje="Co se u nás opakuje",
+  majitel=("Tuhle knihu má", "od koho", "kdy"), vypravi_krat="V téhle knize vypráví {n}.",
+  k_zivoty="Životy vedle sebe", zivoty_lead="Každá čára je jeden život. Kdo se dožil osmdesátky, má ji silnější.",
+  pr_stejne=("Stejně se živil i {x}.", "Stejně se živila i {x}.", "Stejně se živili i {x}."), pr_dal="Byli tu i: {x}.",
+  mapa_daleko="Nejdál to k sobě měli {a} a {b}: {km} {slovo}.", km_slova=("kilometr", "kilometry", "kilometrů"),
   op_strany=("tátova strana", "mámina strana"), op_nebo=" nebo ", op_pokoleni={2: "dvě", 3: "tři", 4: "čtyři"},
   op_h=dict(jmena="Jména", prace="Čím se živili", mista="Kde se rodili", vek="Přes osmdesát", priciny="Na co umírali"),
   op_prvni=("První byl {a}, poslední {b}.", "První byla {a}, poslední {b}."), op_naroz=("narozený {k} {r}", "narozená {k} {r}"),
@@ -251,6 +254,10 @@ T["sk"].update(
   st_slova=("súrodenec", "súrodenci", "súrodencov"), st_carky="Čiarkovane: spojenie nie je doložené.",
   st_starsi="Vetvičky hore vedú k ešte starším predkom, nájdete ich v registri.",
   k_opakuje="Čo sa u nás opakuje",
+  majitel=("Túto knihu má", "od koho", "kedy"), vypravi_krat="V tejto knihe rozpráva {n}.",
+  k_zivoty="Životy vedľa seba", zivoty_lead="Každá čiara je jeden život. Kto sa dožil osemdesiatky, má ju hrubšiu.",
+  pr_stejne=("Rovnako sa živil aj {x}.", "Rovnako sa živila aj {x}.", "Rovnako sa živili aj {x}."), pr_dal="Boli tu aj: {x}.",
+  mapa_daleko="Najďalej to k sebe mali {a} a {b}: {km} {slovo}.", km_slova=("kilometer", "kilometre", "kilometrov"),
   op_strany=("otcova strana", "mamina strana"), op_nebo=" alebo ", op_pokoleni={2: "dve", 3: "tri", 4: "štyri"},
   op_h=dict(jmena="Mená", prace="Čím sa živili", mista="Kde sa rodili", vek="Cez osemdesiat", priciny="Na čo umierali"),
   op_prvni=("Prvý bol {a}, posledný {b}.", "Prvá bola {a}, posledná {b}."), op_naroz=("narodený {k} {r}", "narodená {k} {r}"),
@@ -785,28 +792,45 @@ def obalka(kn):
         foto = f'<div class="ob-foto"><img src="{rel}" alt=""></div>'
     if not foto:
         foto = f'<div class="ob-kresba">{vejir_kresba(kn)}</div>'
-    nazvy = [nazev_rodu(kn, k) for k in rody(kn)]
-    rody_t = f'<div class="ob-rody">{" · ".join(E(r) for r in nazvy[:8])}</div>' if nazvy else ""
-    return f'''<section class="obalka">{rody_t}{foto}
+    return f'''<section class="obalka">{foto}
   <div class="ob-titul"><h1>{E(v.get("nazev", ""))}</h1><p class="ob-pod">{E(v.get("podnazev", ""))}</p></div>
   <div class="ob-pata">{E(kn.t["obalka_pre"].format(genitiv=v["genitiv"]) if v.get("genitiv") else kn.t["obalka_bez"])}</div>
-</section>
-<section class="strana predsadka"><div class="orez"><div class="ps-vejir">{vejir_kresba(kn)}</div></div></section>'''
+</section>'''
+
+
+def predsadka(kn):
+    """Vnitřek desek: stará mapa domova prvního rodu zlatou linkou na tmavě modré; bez map vějíř."""
+    mapa = next((m for k in rody(kn) if (m := stara_mapa_rodu(kn, k))), None) if MAGICK else None
+    if mapa:
+        rel = priprav(kn, mapa["src"], "predsadka.jpg", sirka=2400,
+                      uprava=["-colorspace", "Gray", "-normalize", "-level", "18%,86%", "+level-colors", "#C39B4B,#16233F"])
+        return f'<section class="strana predsadka" style="background-image:url(\'{rel}\')"></section>'
+    return f'<section class="strana predsadka"><div class="ps-vejir">{vejir_kresba(kn)}</div></section>'
 
 
 def titulni(kn):
     v, t = kn.v, kn.t
-    ven = f'<p class="ti-venovani">{inline(v["venovani"], kn)}</p>' if v.get("venovani") else ""
     dnes = datetime.date.today()
     datum = v.get("datum") or (f"v {['lednu','únoru','březnu','dubnu','květnu','červnu','červenci','srpnu','září','říjnu','listopadu','prosinci'][dnes.month-1]} {dnes.year}"
                                if kn.L.j == "cs" else f"v {['januári','februári','marci','apríli','máji','júni','júli','auguste','septembri','októbri','novembri','decembri'][dnes.month-1]} {dnes.year}")
     tiraz = v.get("tiraz") or t["tiraz"].format(datum=datum)
     autor = f'<p class="ti-autor">{E(v["autor"])}</p>' if v.get("autor") else ""
+    ven = (f'<p class="ti-venovani">{inline(v["venovani"], kn)}</p>' if v.get("venovani")
+           else "".join(f'<p class="ti-radek"><span>{E(x)}</span></p>' for x in t["majitel"]))
     return f'''<section class="strana titulni">
   <div class="ti-linka"></div><h1>{E(v.get("nazev", ""))}</h1><p class="ti-pod">{E(v.get("podnazev", ""))}</p>{autor}
-  <div class="ti-znak">{vejir_kresba(kn, 5)}</div>
 </section>
-<section class="strana tiraz">{ven}<p class="ti-tiraz">{inline(tiraz, kn)}</p></section>'''
+<section class="strana tiraz"><div class="ti-majitel">{ven}</div><p class="ti-tiraz">{inline(tiraz, kn)}</p></section>'''
+
+
+def zacni(kn, k, sude=True):
+    """Kapitola `k` má začít vlevo (sudá strana), nebo vpravo. Když to nevyjde, dá sestav na tohle místo stranu s kresbou."""
+    kn.parita[k] = 0 if sude else 1
+    return f"<!--{k}-->"
+
+
+def vypln():
+    return f'<section class="strana vypln">{kresby.vineta("vetev", "#B0893C")}</section>'
 
 
 def obsah(kn, kapitoly):
@@ -926,27 +950,18 @@ def zivot_vety(kn, n, bez_svatby=None):
 
 
 def kdo_vypravi(kn, v):
-    """„Vyprávěl tvůj táta Josef“ podle vypravi (číslo předka nebo křestní jméno); vypráví-li čtenář sám, nic."""
-    kdo = v.get("vypravi")
-    n = None
-    if isinstance(kdo, str) and kdo.strip() in kn.d["PRIBUZNI"]:   # id ze ZIJICI/PARTNERI není křestní jméno předka
-        kdo = {"jmeno": kn.d["PRIBUZNI"][kdo.strip()]}
-    if isinstance(kdo, int):
-        n = kn.kanon(kdo) if kn.kanon(kdo) in kn.d["P"] else None
-    elif isinstance(kdo, str) and kdo.strip():
-        n = next((x for x in sorted(kn.d["P"]) if x <= (kn.ego << 3) and zije(kn.d["P"][x])
-                  and krestni(kn.d["P"][x]["n"]).lower() == kdo.strip().lower()), None)
-    sk = kn.L.j == "sk"
+    """„Vyprávěl tvůj táta Josef“ podle vypravi; vypráví-li čtenář sám, nic."""
+    kdo, n = v.get("vypravi"), vypravec(kn, v)
     if n == kn.ego:
         return ""
     if n is not None and v_strome(n, kn.ego):
         muz = muz_osoba(kn, n)
-        sloveso = ("Rozprával" if muz else "Rozprávala") if sk else ("Vyprávěl" if muz else "Vyprávěla")
+        sloveso = ("Rozprával" if muz else "Rozprávala") if kn.L.j == "sk" else ("Vyprávěl" if muz else "Vyprávěla")
         return f"{sloveso} {vztah_tvuj(kn, n)} {krestni(kn.meno(n))}"
     if isinstance(kdo, dict):
         return kdo["jmeno"]
     if isinstance(kdo, str) and kdo.strip():
-        return kdo.strip().capitalize()
+        return kn.d["PRIBUZNI"].get(kdo.strip()) or kdo.strip().capitalize()
     return ""
 
 
@@ -962,11 +977,6 @@ def vzpominka(kn, v, trida="", podepsat=True):
     txt = inline(re.sub(r"\{(\d+)@?\}", r"[[\1]]", v.get("text", "")), kn)   # {244} = odkaz na osobu jako na webu
     txt = f"„{txt}“" if v.get("doslova") else txt
     return f'<blockquote class="vzpominka {trida}"><p>{txt}</p>{podpis}</blockquote>'
-
-
-def ram_foto(kn, popis, trida=""):
-    """Rámeček na vlepenou fotku."""
-    return f'<div class="foto-blok {trida}"><div class="ram-foto"><span>{E(popis)}</span></div></div>'
 
 
 NENI_PODOBA = re.compile(r"(hrob(u|y|ka|ky)?|hrbitov\w*|nahrob\w*|pomni[kc]\w*|parte|umrtni\w*|oznameni|dopisy?|pohled(nice)?|list|"
@@ -1009,23 +1019,10 @@ def fotka_osob(kn, dok, trida):
     return fig if fig else ""
 
 
-def fotky_paru(kn, par, jm):
-    """Společná fotka, jinak portrét každého zvlášť (kdo ho nemá, má rámeček), bez fotek jeden rámeček pro oba."""
-    spolu = podoby(kn, par) if len(par) == 2 else []
-    if spolu:
-        return fotka_osob(kn, spolu[0], "par-foto")
-    zvlast = [podoby(kn, [x]) for x in par]
-    if not any(zvlast):
-        return ram_foto(kn, kn.t["fotka_par"].format(kdo=jm), "vedle")
-    return ('<div class="par-dva par-fotky">' + "".join(
-        fotka_osob(kn, z[0], "par-portret") if z else ram_foto(kn, kn.t["fotka"], "na-portret") for z in zvlast) + "</div>")
-
-
 # ───────────────────────── podklady (mapy) ─────────────────────────
 PODKLADY = os.path.join(KN, "podklady")
 STARA_PX, STARA_W, STARA_H = 1.13, 3000, 1950   # výřez staré mapy pro otvírák: 3,4 × 2,2 km
-MAPA_W, MAPA_H = 192.0, 297.0      # mapová strana v mm: spadávka nahoře, dole a na vnější straně, 18 mm od vazby
-OD_VAZBY = 18.0
+MAPA_W, MAPA_H = 210.0, 260.0      # mapová strana v mm
 
 
 def merc(lon, lat, z):
@@ -1136,9 +1133,6 @@ def body_mapy(kn):
 
 
 # ───────────────────────── předěly částí ─────────────────────────
-RIMSKE = ["", "I", "II", "III", "IV"]
-
-
 def vejir_predel(kn, cast):
     """Vějíř na předělu je data: zlatě vyplněná pole patří této části (I rodiče a prarodiče, II rody, III všichni
     známí předkové, IV jen čtenář uprostřed)."""
@@ -1192,12 +1186,9 @@ def vejir_predel(kn, cast):
 
 def predel(kn, cast, nazev, lead):
     t = kn.t
-    st = kn.strany.get("c-%d" % cast, 1)
-    vpravo = not str(st).isdigit() or int(st) % 2 == 1
-    return (f'<section class="strana predel-c {"vpravo" if vpravo else "vlevo"}">{kotva("c-%d" % cast)}<div class="orez">'
-            f'<div class="pc-in"><div class="kick">{E(t["cast"][cast])}</div><div class="pc-num">{RIMSKE[cast]}</div>'
-            f'<h1>{E(nazev)}</h1><p class="pc-lead">{inline(ty(lead, kn), kn)}</p></div>'
-            f'<div class="pc-vejir">{vejir_predel(kn, cast)}</div></div></section>')
+    return (f'<section class="strana predel-c">{kotva("c-%d" % cast)}'
+            f'<div class="pc-in"><div class="kick">{E(t["cast"][cast])}</div><h1>{E(nazev)}</h1><p class="pc-lead">{inline(ty(lead, kn), kn)}</p></div>'
+            f'<div class="pc-vejir">{vejir_predel(kn, cast)}</div></section>')
 
 
 def rody_veta(kn):
@@ -1243,61 +1234,79 @@ def otvirak(kn, k, kicker, nazev, lead=""):
     return f'<header class="otvirak">{kotva(k)}{kk}<h2>{E(nazev)}</h2>{l}</header>'
 
 
-def portret(kn, n, kicker=None, vzp=(), bez_svatby=None):
+def portret(kn, n, vzp=(), bez_svatby=None):
     p = kn.d["P"][n]
-    kick = kicker if kicker is not None else vztah_tvuj(kn, n).capitalize()
-    vety = zivot_vety(kn, n, bez_svatby)
-    h = [f'<div class="portret">{kotva("o%d" % n) if n in kn.mnoz else ""}<div class="kick">{E(kick)}</div>'
-         f'<div class="po-jm">{E(p["n"])}</div>']
-    if vety:
-        h.append(f'<p class="po-text">{inline(" ".join(vety), kn)}</p>')
-    h.append(vzpominky(kn, vzp, "mala"))
-    h.append("</div>")
-    return "".join(h)
+    vety, rok = zivot_vety(kn, n, bez_svatby), kn.roky(n)
+    return (f'<div class="portret">{kotva("o%d" % n) if n in kn.mnoz else ""}<div class="kick">{E(vztah_tvuj(kn, n))}</div>'
+            f'<h3 class="po-jm">{E(bez_otazniku(p["n"]))}{f" <span>{E(typo(rok))}</span>" if rok else ""}</h3>'
+            + (f'<p class="po-text">{inline(" ".join(vety), kn)}</p>' if vety else "") + vzpominky(kn, vzp) + "</div>")
 
 
-def vyska_fotky(texty, misto, nejvic):
-    """Nejvyšší fotka (mm), se kterou se text delšího ze sloupců ještě vejde na stranu (asi 42 znaků na 5,3mm řádek)."""
-    return min(nejvic, max(60, misto - max(len(re.sub("<[^>]+>", "", x)) / 42 * 5.3 + x.count("<blockquote") * 10 for x in texty)))
+def rodice_strana(kn, uvod):
+    """Rodiče: jména přes celou stranu. O žijících jen to, co sami vyprávějí; fotka jen se souhlasem (podoby)."""
+    t, P = kn.t, kn.d["P"]
+    rodice = [n for n in (kn.kanon(kn.ego * 2 + i) for i in (0, 1)) if n in kn.mnoz]
+    spolu = podoby(kn, rodice) if len(rodice) == 2 else []
+    vypraveli = [vypravec(kn, v) for v in kn.d["VZP"] if any(isinstance(o, int) and kn.kanon(o) in kn.mnoz for o in v.get("osoby", []))]
+    def jeden(n):
+        foto = [] if spolu else podoby(kn, [n])
+        kolik = vypraveli.count(n)
+        krat = t["op_krat"][kolik - 1] if 0 < kolik <= len(t["op_krat"]) else t["op_n_krat"].format(n=kolik)
+        vety = zivot_vety(kn, n)
+        return (f'<div class="rd">{kotva("o%d" % n)}{fotka_osob(kn, foto[0], "rd-foto") if foto else ""}<div class="kick">{E(vztah_tvuj(kn, n))}</div>'
+                f'<h2>{E(bez_otazniku(P[n]["n"]))}</h2>' + (f'<p>{inline(" ".join(vety), kn)}</p>' if vety else "")
+                + (f'<p class="rd-krat">{E(t["vypravi_krat"].format(n=krat))}</p>' if kolik else "") + vzpominky(kn, kn.vzp_i.get(n, [])) + "</div>")
+    karty = f'<div class="rd-a">{E(t["a"].strip())}</div>'.join(jeden(n) for n in rodice)
+    return (f'<section class="kapitola rodice"{pata(kn, t["casti"][1])}>{kotva("k-nejblizsi")}'
+            f'<div class="rd-strana">{uvod}{fotka_osob(kn, spolu[0], "rd-foto") if spolu else ""}{karty}</div></section>')
+
+
+def obraz_paru(kn, par, vzp):
+    """Levá strana prarodičů: společná fotka, jejich portréty, zápis o svatbě, nebo vzpomínka. Vrací (HTML, použitá vzpomínka)."""
+    KN_ = sys.modules[__name__]
+    spolu = podoby(kn, par) if len(par) == 2 else []
+    if spolu:
+        return kapitola.listina_strana(KN_, kn, spolu[0]), None
+    zvlast = [p[0] for p in (podoby(kn, [x]) for x in par) if p]
+    if len(zvlast) == 1:
+        return kapitola.listina_strana(KN_, kn, zvlast[0]), None
+    if zvlast:
+        return '<section class="kp-plna kp-dve">' + "".join(fotka_osob(kn, x, "kp-jedna") for x in zvlast) + "</section>", None
+    if not any(zije(kn.d["P"][n]) for n in par):
+        spolecne = set.intersection(*(set(zaznamy_osoby(kn, n)) for n in par))
+        r = next((r for r in sorted(spolecne) if kn.d["Z"][r].get("druh") == "O" and os.path.exists(os.path.join(ROOT, "vyrezy", r + ".jpg"))), None)
+        if r:
+            kn.kp_zapisy.add(r)
+            return kapitola.pise(KN_, kn, r), None
+    v = max((v for v in vzp if 60 < len(v.get("text", "")) < 700), key=lambda v: len(v["text"]), default=None)
+    return (kapitola.vypravi(KN_, kn, v, ""), v) if v else ("", None)
+
+
+def prarodice_strany(kn, dite):
+    t, P = kn.t, kn.d["P"]
+    par = [x for x in (kn.kanon(2 * dite), kn.kanon(2 * dite + 1)) if x in kn.mnoz and stav(P[x]) != "unk"]
+    if not par:
+        return ""
+    vzp = [v for x in par for v in kn.vzp_i.get(x, [])]
+    vlevo, uz = obraz_paru(kn, par, vzp)
+    sv, rok = "", None
+    if len(par) == 2 and not any(zije(P[x]) for x in par):
+        sv, rok = zivot.spolecna_svatba(*(fakty_ciste(kn, x) for x in par), kn.d["MISTA"], kn.L.j)
+    koho = t["rodice_koho"].format(koho=f"{vztah_tvuj(kn, dite, 2)} {genitiv(krestni(P[dite]['n']), not muz_osoba(kn, dite))}")
+    zbyle = [v for v in vzp if v is not uz]
+    hlas = next((v for v in zbyle if len(v.get("text", "")) < 260), None)   # jedna vzpomínka velkým písmem na závěr
+    lide = "".join(portret(kn, x, [v for v in kn.vzp_i.get(x, []) if v is not uz and v is not hlas], rok) for x in par)
+    return (f'{zacni(kn, f"p{dite}") if vlevo else ""}{vlevo.replace(">", ">" + kotva(f"p{dite}"), 1)}'
+            f'<section class="kapitola prarodice"{pata(kn, t["casti"][1])}><div class="kick">{E(koho)}</div><h2>{E(t["a"].join(krestni(P[x]["n"]) for x in par))}</h2>'
+            + (f'<p class="par-svatba">{E(typo(sv))}</p>' if sv else "") + f'<div class="par-dva">{lide}</div>'
+            + (vzpominka(kn, hlas, "velka") if hlas else "") + "</section>")
 
 
 def kapitola_nejblizsi(kn):
-    t, P = kn.t, kn.d["P"]
     p = os.path.join(TEXTY, "uvod.md")
-    uvod_t = f'<div class="mira uvod-t">{md(kn.fmt(cti_md(p)[1]), kn)}</div>' if os.path.exists(p) else ""
-    out = [f'<section class="kapitola nejblizsi"{pata(kn, t["casti"][1])}>{otvirak(kn, "k-nejblizsi", "", t["k_rodice"])}{uvod_t}']
-    rodice = [kn.kanon(kn.ego * 2 + i) for i in (0, 1)]
-    karty = []
-    spolu = podoby(kn, rodice)   # společná má přednost jako u prarodičů
-    s_fotkou = "na-portret" if any(podoby(kn, [n]) for n in rodice) else ""   # rámeček vedle fotky stejně vysoký
-    for n in rodice:
-        if n not in kn.mnoz:
-            continue
-        foto = podoby(kn, [n])
-        obr = "" if spolu else fotka_osob(kn, foto[0], "par-portret") if foto else ram_foto(kn, t["fotka"], s_fotkou)
-        karty.append(f'<div class="rodic">{obr}{portret(kn, n, vzp=kn.vzp_i.get(n, []))}</div>')
-    if spolu:
-        out.append(f'<div class="rodice-spolu" style="--foto:{vyska_fotky(karty, 140, 95):.0f}mm">{fotka_osob(kn, spolu[0], "par-foto")}'
-                   f'<div class="par-dva">{"".join(karty)}</div></div>')
-    elif karty:
-        out.append(f'<div class="rodice{"" if uvod_t else " bez-uvodu"}">{"".join(karty)}</div>')
-    for dite in rodice:
-        o, m = kn.kanon(2 * dite), kn.kanon(2 * dite + 1)
-        par = [x for x in (o, m) if x in kn.mnoz]
-        if not par:
-            continue
-        jm = t["a"].join(krestni(P[x]["n"]) for x in par)
-        kick = t["rodice_koho"].format(koho=f"{vztah_tvuj(kn, dite, 2)} {genitiv(krestni(P[dite]['n']), not muz_osoba(kn, dite))}")
-        sv, rok = "", None
-        if len(par) == 2 and not zije(P[o]) and not zije(P[m]):
-            sv, rok = zivot.spolecna_svatba(fakty_ciste(kn, o), fakty_ciste(kn, m), kn.d["MISTA"], kn.L.j)
-            sv = f'<p class="par-svatba">{E(typo(sv))}</p>' if sv else ""
-        texty = [portret(kn, x, vzp=kn.vzp_i.get(x, []), bez_svatby=rok) for x in par]
-        out.append(f'<div class="par nova-strana" style="--foto:{vyska_fotky(texty, 172, 118):.0f}mm"><div class="kick">{E(kick)}</div><h3 class="par-h">{E(jm)}</h3>{sv}'
-                   f'{fotky_paru(kn, par, jm)}'
-                   f'<div class="par-dva">{"".join(texty)}</div></div>')
-    out.append("</section>" + strom(kn))
-    return "\n".join(out)
+    uvod = f'<div class="uvod-t">{md(kn.fmt(cti_md(p)[1]), kn)}</div>' if os.path.exists(p) else ""
+    rodice = [n for n in (kn.kanon(kn.ego * 2 + i) for i in (0, 1)) if n in kn.mnoz]
+    return rodice_strana(kn, uvod) + "".join(prarodice_strany(kn, n) for n in rodice) + strom(kn)
 
 
 STROM_G = 6   # tolik pokolení má ve stromu jména; další jsou větvičky a v rejstříku
@@ -1313,7 +1322,7 @@ def sourozenci(kn, n):
 def strom_strana(kn, koren, matka, vpravo, koreny):
     """Jedna strana rodokmenu v mm: dole čtenář, nad ním rodič a jeho předkové, pod každým jeho sourozenci."""
     t, P = kn.t, kn.d["P"]
-    x0, x1 = (18, 198) if vpravo else (12, 192)
+    x0, x1 = (16, 200) if vpravo else (10, 194)
     sir, cx = x1 - x0, (x0 + x1) / 2
     clovek = lambda n: (P[kn.kanon(n)] if kn.kanon(n) in kn.mnoz and stav(P[kn.kanon(n)]) != "unk" else None)
     vrstvy = [[(koren << g) + i for i in range(1 << g)] for g in range(0, 8)]
@@ -1357,12 +1366,12 @@ def strom_strana(kn, koren, matka, vpravo, koreny):
     potreba = {g: max([len(sourozenci(kn, kn.kanon(n))) for n in obe[g - 1] if clovek(n)] or [0]) for g in karty}
     for strop in range(8, 0, -1):   # velké rodiny: kratší výpis sourozenců, dokud se strom nevejde pod nadpis
         mezera = {g: 12 + (5 + 3.5 * min(potreba[g], strop) if potreba[g] and g > 1 else 0) for g in karty}
-        volno = (262 - 50 - sum(sloupec[g] + 6 for g in range(5, G + 1)) - (8 if znama > G else 0) - sum(VYS[g] for g in karty)
+        volno = (228 - 42 - sum(sloupec[g] + 6 for g in range(5, G + 1)) - (8 if znama > G else 0) - sum(VYS[g] for g in karty)
                  - sum(mezera[g] for g in karty if g > 1))
         if volno / max(1, len(karty) - 1) >= -3:
             break
     navic = max(-6, min(16, volno / max(1, len(karty) - 1)))
-    horni, y = {}, 262
+    horni, y = {}, 228
     for g in karty:
         y -= (mezera[g] + navic if g > 1 else 0) + VYS[g]
         horni[g] = y
@@ -1392,8 +1401,8 @@ def strom_strana(kn, koren, matka, vpravo, koreny):
             for k, dx in ((2 * n, -1), (2 * n + 1, 1)):
                 if clovek(n) and clovek(k):
                     o.append(f'<path d="M{stred(G, i):.2f},{horni[G] - 1:.2f}q0,-3 {dx * slot(G) / 4:.2f},-5.5" class="st-c st-v"/>')
-    cara(f"M{cx},{horni[1] + VYS[1]}V271", clovek(koren))
-    o.append(f'<circle cx="{cx}" cy="277" r="7" fill="#B0893C"/><text x="{cx}" y="278.4" class="st-ty">{E(t["ty"])}</text>')
+    cara(f"M{cx},{horni[1] + VYS[1]}V236", clovek(koren))
+    o.append(f'<circle cx="{cx}" cy="242.5" r="6.5" fill="#B0893C"/><text x="{cx}" y="243.9" class="st-ty">{E(t["ty"])}</text>')
 
     for g in range(1, G + 1):
         for i, n in enumerate(vrstvy[g - 1]):
@@ -1438,17 +1447,28 @@ def strom_strana(kn, koren, matka, vpravo, koreny):
                 txt(x + (j - (len(radky) - 1) / 2) * krok + vel * .32, dole - 2.4, tx, vel, tr, sloupec[g] - 3, "start", True)
     pozn = ([t["st_carky"]] if videt_domnenky else []) + ([t["st_starsi"]] if znama > G else [])
     return (f'<section class="strana mapa-str strom-str {"vpravo" if vpravo else "vlevo"}">{"" if matka else kotva("k-strom")}'
-            f'<div class="orez"><svg viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">{"".join(o)}</svg></div>'
+            f'<svg viewBox="0 0 210 260" xmlns="http://www.w3.org/2000/svg">{"".join(o)}</svg>'
             f'<div class="st-h" style="left:{x0}mm"><div class="kick">{E(t["k_strom"])}</div><h2 class="h2-maly">{E(t["st_strany"][matka])}</h2></div>'
             f'<p class="st-p" style="left:{x0}mm">{E(typo(" ".join(pozn)))}</p></section>')
 
 
 def strom(kn):
-    """Rodokmen: jedna strana pro tátovy předky, jedna pro máminy. Vazba tak nikoho nepřetne."""
+    """Rodokmen: vlevo tátovi předkové, vpravo mámini. Vazba tak nikoho nepřetne."""
     strany = [(k, m) for m, k in enumerate((kn.kanon(2 * kn.ego), kn.kanon(2 * kn.ego + 1))) if k in kn.mnoz and stav(kn.d["P"][k]) != "unk"]
-    zac = kn.strany.get("k-strom")
-    zac = int(zac) if str(zac).isdigit() else 2
-    return "".join(strom_strana(kn, k, m, (zac + i) % 2 == 1, [x for x, _ in strany]) for i, (k, m) in enumerate(strany))
+    if not strany:
+        return ""
+    return zacni(kn, "k-strom") + "".join(strom_strana(kn, k, m, bool(i), [x for x, _ in strany]) for i, (k, m) in enumerate(strany))
+
+
+def vypravec(kn, v):
+    """Číslo předka, který vypráví (číslo nebo křestní jméno ve vypravi), jinak None."""
+    kdo = v.get("vypravi")
+    if isinstance(kdo, int):
+        return kn.kanon(kdo) if kn.kanon(kdo) in kn.d["P"] else None
+    if isinstance(kdo, str) and kdo.strip() and kdo.strip() not in kn.d["PRIBUZNI"]:   # id ze ZIJICI/PARTNERI není křestní jméno předka
+        return next((x for x in sorted(kn.d["P"]) if x <= (kn.ego << 3) and zije(kn.d["P"][x])
+                     and krestni(kn.d["P"][x]["n"]).lower() == kdo.strip().lower()), None)
+    return None
 
 
 def vejir_kresba(kn, max_g=7):
@@ -1530,36 +1550,6 @@ def poloha_v_mape(mapa, lat, lon):
     return (fx, fy) if 0.03 < fx < 0.97 and 0.03 < fy < 0.97 else None
 
 
-def otvirak_rodu(kn, k, i, nazev, mapa, dum, hlas):
-    t = kn.t
-    kk = kn.kanon(k)
-    strana = kn.strany.get("r%d" % k, 1)
-    vpravo = not str(strana).isdigit() or int(strana) % 2 == 1
-    barva = kn.barva_rodu.get(k, "#16233F")
-    img, pop = "", ""
-    if mapa:
-        rel = priprav(kn, mapa["src"], "stara_" + mapa["slug"] + ".jpg", sirka=3000, uprava=TON_MAPY)
-        kruh = ""
-        if dum:
-            pol = poloha_v_mape(mapa, dum.get("lat"), dum.get("lon"))
-            if pol:   # pole obrázku 192 × 163 mm, obrázek 2000 × 1300 (cover): přepočet na procenta pole
-                bw, bh = 210 - OD_VAZBY, 163.0
-                iw = bh * (mapa["meta"]["w"] / mapa["meta"]["h"])
-                x = (bw - iw) / 2 + pol[0] * iw
-                y = pol[1] * bh
-                if 10 < x < bw - 10 and 10 < y < bh - 10:
-                    kruh = f'<div class="kruh" style="left:{x / bw * 100:.2f}%;top:{y / bh * 100:.2f}%"></div>'
-        img = f'<div class="otv-img" style="background-image:url(\'{rel}\')">{kruh}</div>'
-        co = t["stara_popis"].format(obec=mapa["obec"])
-        pop = f'<div class="otv-pop"><span class="pop-co">{E(typo(co))}</span></div>'
-    kontext = kontext_rodu(kn, k)
-    return (f'<section class="strana otv {"vpravo" if vpravo else "vlevo"}{"" if img else " bez-img"}">{kotva("r%d" % k)}'
-            f'<div class="orez">{img}{pop}<div class="otv-txt"><div class="kick">'
-            f'{E(t["rod_poradi"].format(c=t["poradi"].get(i, str(i))))}</div><h2><span>{E(nazev)}</span>'
-            f'<span class="otv-cislo" style="color:{barva}">{i:02d}</span></h2>'
-            f'<p class="otv-ctx">{E(typo(kontext))}</p>{hlas}</div></div></section>')
-
-
 def kontext_rodu(kn, k):
     """„Tohle je rod tvého pradědečka Jana, tatínka tvého dědečka Františka. Nejstarší, koho po otcích známe, …“"""
     t, P = kn.t, kn.d["P"]
@@ -1581,26 +1571,6 @@ def kontext_rodu(kn, k):
             kdo = (pv + " " if pv else "") + pn["n"]
             veta += " " + t["nejstarsi"].format(kdo=kdo, rok=rok, kolem=t["kolem"] if kolem else t["roku"])
     return veta
-
-
-HLAS_MAX = 320   # znaků: delší vzpomínka by se na pevnou stranu otvíráku nevešla a zmizela by celá
-
-
-def hlas_rodu(kn, k, vz, clenove, pouzite):
-    """Jeden hlas rodiny na otvíráku: vzpomínka, jinak řádek zápisu z matriky."""
-    t = kn.t
-    if vz:
-        return vzpominka(kn, vz[0], "hlas")
-    for n in sorted(clenove, key=kn.rel_gen):
-        if zije(kn.d["P"][n]):
-            continue
-        for r in zaznamy_osoby(kn, n):
-            z = kn.d["Z"][r]
-            if z.get("shrnuti") and r not in pouzite:
-                druh = t["druh"].get(z.get("druh"), t["zaznam"])
-                return (f'<blockquote class="vzpominka hlas zapis"><p>{inline(kn.L.cisti(kn.L.preloz(z["shrnuti"])), kn)}</p>'
-                        f'<span class="vz-kdo">{E(t["z_matriky"].format(druh=druh.lower(), datum=typo(str(z.get("datum", "")))))}</span></blockquote>')
-    return ""
 
 
 def prouzek(kn, h):
@@ -1631,187 +1601,15 @@ def prouzek(kn, h):
     return f'<div class="linie-pr siroky{" husta" if len(pol) > 9 else ""}">' + "".join(pol) + "</div>"
 
 
-def mini_portrety(kn, h, lin):
-    """Rod bez příběhu: jeden odstavec po mužské linii (kdo, roky, řemeslo) a jeden lidský detail ze SIDE."""
-    t, P = kn.t, kn.d["P"]
-    vety, minule, detail = [], None, False
-    for i, n in enumerate(lin[:4]):
-        p = P[n]
-        if zije(p) or stav(p) == "unk":
-            continue
-        muz = muz_osoba(kn, n)
-        roky = typo(kn.roky(n))
-        kdo = p["n"] + (f" ({roky})" if roky else "")
-        if i:
-            kdo = t["jeho_otec" if muz_osoba(kn, lin[i - 1]) else "jeji_otec"].format(kdo=kdo)
-        plne = next((kn.L.cisti(f.strip()).rstrip(".") for f in p.get("f", []) if f.strip()[:1].islower()
-                     and not re.match(r"^(provd|rod\.|roz\.)", f.strip())), None)
-        pv = povolani(p)
-        byl = t["byl"] if muz else t["byla"]
-        if plne:
-            vety.append(f"{kdo} {byl} {t['take'] + ' ' + pv if pv and pv == minule else plne}.")
-        elif i:
-            vety.append(f"{kdo}.")
-        minule = pv
-        if not detail:
-            sd = [x for x in kn.d["SIDE"] if x.get("k") == n and not side_zije(x, P, kn.d["SAME"]) and x.get("t")]
-            veta = (f'{x_["n"]}: {kn.L.cisti(x_["t"]).rstrip(".")}.' if (x_ := next(iter(sd), None))
-                    else kn.d["BIO"].get(n) or "")   # hned za větou o předkovi a se jménem, ať nepadne na jiného
-            if veta:
-                vety.append(veta)
-                detail = True
-    return f'<p class="prvni">{inline(" ".join(vety), kn)}</p>' if vety else ""
-
-
-def dum_blok(kn, dum, mapa, ma_pribeh=False):
-    """Výřez mapy s domem a co o něm víme; řadu majitelů jen tam, kde ji nevypráví příběh."""
-    t = kn.t
-    vety = []
-    if dum.get("kontext"):
-        vety.append(jmena_v_textu(kn, dum["kontext"]).strip())
-    maj = [] if ma_pribeh and vety else (dum.get("majitele") or {}).get("rada", [])
-    cast, rada, minule = [], [], (None, None)
-    for x in maj:
-        jak = (x.get("jak") or "").strip()
-        kdo, rok = x.get("kdo", ""), x.get("rok", "")
-        druh = "p" if re.search(r"přižen", jak) else "o" if re.search(r"po (otci|matce|rodičích)|zděd", jak) else                "k" if re.search(r"koup", jak) else "j"
-        prij = kdo.split()[1] if len(kdo.split()) > 1 else ""
-        if druh == "o" and minule[0] == "o" and prij and prij == minule[1]:
-            rada.append(t["dum_rok"].format(rok=rok, kdo=kdo.replace(" " + prij, "")))
-            continue
-        if rada:
-            cast[-1] += ", " + t["dum_po_nem"] + " " + (t["a"].join([", ".join(rada[:-1]), rada[-1]]) if len(rada) > 1 else rada[0])
-            rada = []
-        s_ = t["dum_prizenil" if druh == "p" else "dum_po" if druh == "o" else "dum_koupil" if druh == "k" else "dum_jinak"]
-        s_ = s_.format(rok=rok, kdo=kdo, jak=jak)
-        if re.search(r"á$", bez_otazniku(kdo)):   # Anna Zelená → koupila, převzala
-            s_ = re.sub(r"\b(koupil|kúpil|převzal|prevzal)\b", r"\1a", s_)
-        cast.append(s_ if not cast else s_[0].lower() + s_[1:])
-        minule = (druh, prij)
-    if rada:
-        cast[-1] += ", " + t["dum_po_nem"] + " " + (t["a"].join([", ".join(rada[:-1]), rada[-1]]) if len(rada) > 1 else rada[0])
-    if cast:
-        vety.append(", ".join(cast) + ".")
-    fig = ""
-    vlastni = podklad(os.path.join("domy", slug(str(dum.get("id", ""))) + ".jpg")) if dum.get("id") else None
-    pol = poloha_v_mape(mapa, dum.get("lat"), dum.get("lon")) if mapa else None
-    if vlastni:
-        rel = priprav(kn, vlastni, f"dum_{slug(str(dum['id']))}.jpg", sirka=2400, uprava=TON_MAPY)
-        fig = (f'<figure class="dum-f"><div class="dum-img"><img src="{rel}" alt="">'
-               f'<div class="kruh" style="left:50%;top:50%"></div></div>'
-               f'<figcaption><span class="pop-co">{E(typo(t["dum_popis"].format(obec=dum.get("obec", ""), cp=dum.get("cp", ""))))}</span>'
-               f'</figcaption></figure>')
-    elif pol and MAGICK:
-        meta = mapa["meta"]
-        sw, sh = 0.34, 0.26
-        x0 = min(max(pol[0] - sw / 2, 0), 1 - sw)
-        y0 = min(max(pol[1] - sh / 2, 0), 1 - sh)
-        rel = priprav(kn, mapa["src"], f"dum_{slug(dum.get('id', 'dum'))}.jpg", crop=(x0, y0, x0 + sw, y0 + sh), sirka=1800, uprava=TON_MAPY)
-        kx, ky = (pol[0] - x0) / sw * 100, (pol[1] - y0) / sh * 100
-        fig = (f'<figure class="dum-f"><div class="dum-img"><img src="{rel}" alt="">'
-               f'<div class="kruh" style="left:{kx:.2f}%;top:{ky:.2f}%"></div></div>'
-               f'<figcaption><span class="pop-co">{E(typo(t["dum_popis"].format(obec=dum.get("obec", ""), cp=dum.get("cp", ""))))}</span>'
-               f'</figcaption></figure>')
-    nad = (dum.get("stav_text") or t["dum_h"]).split(":")[0]
-    if fig:   # obrázek vlevo, text vpravo: dům se vejde na stránku s příběhem
-        return (f'<div class="dum s-obr siroky">{fig}<div class="dum-t"><h3>{E(nad)}</h3>'
-                f'<p class="prvni">{inline(" ".join(vety), kn)}</p></div></div>')
-    return (f'<div class="dum"><h3>{E(nad)}</h3><p class="prvni">{inline(" ".join(vety), kn)}</p></div>') if vety else ""
-
-
-def zapis_blok(kn, r):
-    """Výřez zápisu jako doklad: téměř ve skutečné velikosti, zlatá svorka u řádku, shrnutí jako čtení."""
-    t = kn.t
-    z = kn.d["Z"][r]
-    src = os.path.join(ROOT, "vyrezy", r + ".jpg")
-    boxes = kn.d["ZVYR"].get(r, {}).get("boxes") or []
-    crop, sv0, sv1 = None, 0.2, 0.8
-    if boxes:
-        y0 = max(0, min(b[1] for b in boxes) - 0.12)
-        y1 = min(1, max(b[3] for b in boxes) + 0.12)
-        crop = (0, y0, 1, y1)
-        sv0 = (min(b[1] for b in boxes) - y0) / (y1 - y0)
-        sv1 = (max(b[3] for b in boxes) - y0) / (y1 - y0)
-    rel = priprav(kn, src, "z_" + r + ".jpg", crop=crop if MAGICK else None, sirka=1800)
-    return (f'<figure class="doklad siroky"><div class="dk-img"><img src="{rel}" alt="">'
-            f'<div class="svorka" style="top:{sv0 * 100:.1f}%;height:{(sv1 - sv0) * 100:.1f}%"></div></div>'
-            f'<figcaption><span class="pop-co">{E(pramen_obrazku(kn, r))}</span>'
-            f'<span class="dk-cteni">{inline(kn.L.cisti(kn.L.preloz(z.get("shrnuti", ""))), kn)}</span></figcaption></figure>')
-
-
 def iniciala(telo):
     """První odstavec příběhu začíná iniciálou v barvě rodu."""
     return re.sub(r'<p( class="prvni")?>(?=\w)', '<p class="prvni inic">', telo, count=1)
-
-
-VINETA = 50   # mm
-
-
-def misto_na_strane(telo):
-    """Odhad volného místa (mm) pod textem na poslední straně rodu, aby viněta nezůstala na nové straně sama."""
-    text = len(re.sub(r"<[^>]+>", "", re.sub(r"<(figure|div class=\"dum).*?</(figure|div)>", "", telo, flags=re.S)))
-    vyska = 28 + text / 60 * 5.6 + telo.count("<h3") * 13 + telo.count("<blockquote") * 9 + telo.count("dum-img") * 44 + telo.count("dk-img") * 58
-    return 0 if 245 < vyska < 285 else 245 - vyska % 245   # těsně přes stranu: odhad neví, jestli se text nevešel
 
 
 def remeslo_rodu(kn, lin):
     """Čím se rod živil nejčastěji (po mužské linii, žijící ne)."""
     pv = [x for n in lin if not zije(kn.d["P"][n]) for x in [povolani(kn.d["P"][n])] if x]
     return kresby.druh(sorted(set(pv), key=lambda x: (-pv.count(x), pv.index(x))))
-
-
-def rod_kapitola(kn, k, i, pouzite_z):
-    """(HTML, kratky). Rod bez mapy, domu, zápisu a příběhu by měl otvírák a jednu větu na dvou skoro prázdných
-    stranách: takové rody jdou za sebou na společné strany (sestav je balí do jedné sekce)."""
-    t, P = kn.t, kn.d["P"]
-    h = kn.kanon(k)
-    lin = muzska_linie(kn, h)
-    clenove = {x for x in kn.osoby if x == h or v_strome(x, h)}
-    nazev = nazev_rodu(kn, k)
-    pribeh = next(((f, m, tx) for f, m, tx in kn.d["PRIBEHY"] if str(k) in re.findall(r"\d+", m.get("rod", ""))), None)
-    if pribeh:
-        kn.pouzite_pribehy.add(pribeh[0])
-    vz = kn.vzp_rod.get(k, [])
-    mapa = stara_mapa_rodu(kn, k)
-    dum = dum_rodu(kn, k, clenove)
-    zap = next((r for n in lin if not zije(P[n]) for r in zaznamy_osoby(kn, n)
-                if r not in pouzite_z and os.path.exists(os.path.join(ROOT, "vyrezy", r + ".jpg"))), None)
-    if zap:
-        pouzite_z.add(zap)
-    kratka = next((v for v in vz if len(v.get("text", "")) <= HLAS_MAX), None)
-    hlas = hlas_rodu(kn, k, [kratka] if kratka else [], [n for n in lin], pouzite_z)
-    vlastni = os.path.join(TEXTY, "rody", f"{k}.md")
-    kratky = not (mapa or dum or zap or pribeh or os.path.exists(vlastni) or len(vz) > 1)
-    barva = kn.barva_rodu.get(k, "#16233F")
-    h_ = [otvirak_rodu(kn, k, i, nazev, mapa, dum if dum and dum.get("obec") == (mapa or {}).get("obec") else None, hlas)]
-    ma_pribeh = bool(pribeh) or os.path.exists(vlastni)
-    lead = "" if ma_pribeh or len(kn.d["LINES"].get(k, ())) < 2 else kn.d["LINES"][k][1]
-    telo = [prouzek(kn, h)]
-    if lead:
-        telo.append(f'<p class="lede">{inline(typo(lead), kn)}</p>')
-    if os.path.exists(vlastni):
-        telo.append(iniciala(md(kn.fmt(cti_md(vlastni)[1]), kn)))
-    elif pribeh:
-        telo.append(iniciala(md(kn.fmt(pribeh[2]), kn)))
-    else:
-        telo.append(mini_portrety(kn, h, lin))
-    telo.append(vzpominky(kn, [v for v in vz if v is not kratka]))
-    if dum:
-        telo.append(dum_blok(kn, dum, mapa if mapa and dum.get("obec") == mapa["obec"] else None, ma_pribeh))
-    if zap:
-        telo.append(zapis_blok(kn, zap))
-    if not kratky and misto_na_strane("".join(telo[1:])) > VINETA:
-        co = kresby.dalsi(remeslo_rodu(kn, lin), kn.kresby)
-        if co:
-            kn.kresby.add(co)
-            telo.append(f'<div class="rod-vin">{kresby.vineta(co, barva)}</div>')
-    if kratky:
-        return (f'<article class="rod-kratky" style="--rod:{barva}">{kotva("r%d" % k)}<div class="kick">'
-                f'{E(t["rod_poradi"].format(c=t["poradi"].get(i, str(i))))}</div><h2 class="h2-maly"><span>{E(nazev)}</span>'
-                f'<span class="otv-cislo">{i:02d}</span></h2><p class="otv-ctx">{E(typo(kontext_rodu(kn, k)))}</p>'
-                f'{"".join(telo[:1])}<div class="mira">{"".join(telo[1:])}{hlas}</div></article>'), True
-    h_.append(f'<section class="kapitola rod-telo{"" if dum or zap else " jen-text"}"{pata(kn, nazev)}><div class="mira" style="--rod:{barva}">{"".join(telo)}</div></section>')
-    return "\n".join(h_), False
 
 
 def patri_do_knihy(kn, meta):
@@ -1884,17 +1682,17 @@ def op_vejir(kn, sviti, velky):
 
 
 def op_temata(kn):
+    """Témata z tools/opakuje.py; pod hranicí počtu údajů nic, povolání zvlášť jsou v `remesla` vždycky."""
     d = kn.d
-    return opakuje.spocitej(kn.osoby, d["P"], d["MISTA"], d["Z"], jload(os.path.join(ROOT, "data", "prepisy.json"), {}),
-                            jload(os.path.join(ROOT, "data", "pole_zapisu.json"), {}), kn.kanon, kn.L.j, kn.L.preloz)
+    data = opakuje.spocitej(kn.osoby, d["P"], d["MISTA"], d["Z"], jload(os.path.join(ROOT, "data", "prepisy.json"), {}),
+                            jload(os.path.join(ROOT, "data", "pole_zapisu.json"), {}), kn.kanon, kn.L.j, kn.L.preloz, remesla=True)
+    remesla = data.pop("remesla")
+    return data if len(data) >= opakuje.MIN["temat"] else {}, remesla
 
 
-def kapitola_opakuje(kn):
-    """Témata z tools/opakuje.py: u každého vějíř, kde svítí ti, o kterých je řeč, a odstavec. Při málu dat nic."""
+def op_vety(kn, data):
+    """{téma: (odstavec, [(barva, osoby)])}: věty o jménech, povoláních, rodištích, věku a příčinách smrti."""
     t, P = kn.t, kn.d["P"]
-    data = op_temata(kn)
-    if not data:
-        return ""
     pokoleni = lambda n: t["op_pokoleni"].get(n, t["cislovky"].get(n, str(n)))
     velke = lambda x: x[:1].upper() + x[1:]
     let = lambda v: ("" if v[1] else t["op_asi"]) + f'{v[0]} {t["roky_slova"][2]}'
@@ -1931,7 +1729,7 @@ def kapitola_opakuje(kn):
             jm[-1] = cim
         return dict(zip(jm, OP_BARVY)), nej, cim
 
-    bloky = []
+    bloky = {}
     if "jmena" in data:
         muzi, zeny = data["jmena"]["muzi"], data["jmena"]["zeny"]
         bm, bz = OP_BARVY[0], OP_BARVY[2]
@@ -1945,7 +1743,7 @@ def kapitola_opakuje(kn):
         nej, cim = nejdelsi(muzi + zeny)
         if nej:
             vety += retez("op_jm_rada", nej, x=cim)
-        bloky.append(("jmena", vety, [(bm, muzi[0][1]), (bz, zeny[0][1])]))
+        bloky["jmena"] = vety, [(bm, muzi[0][1]), (bz, zeny[0][1])]
     if "prace" in data:
         mn, sk = t["remesla_mn"], data["prace"]["sk"]
         barva, nej, cim = barvy_skupin(sk)
@@ -1957,7 +1755,7 @@ def kapitola_opakuje(kn):
             vety.append(t["op_prace_i"].format(x=spoj([tvar(x) for x in dalsi])))
         if nej:
             vety += retez("op_prace_rada_mn" if cim in mn else "op_prace_rada", nej, x=velke(mn[cim]) if cim in mn else cim)
-        bloky.append(("prace", vety, [(barva[x], ns) for x, ns in sk if x in barva]))
+        bloky["prace"] = vety, [(barva[x], ns) for x, ns in sk if x in barva]
     if "mista" in data:
         sk = data["mista"]["sk"]
         barva, nej, cim = barvy_skupin(sk)
@@ -1970,7 +1768,7 @@ def kapitola_opakuje(kn):
             vety.append(t["op_misto_i"].format(x=spoj([tvar(x) for x in dalsi])))
         if nej:
             vety += retez("op_misto_rada_v" if kde[cim] else "op_misto_rada", nej, x=velke(kde[cim] or cim))
-        bloky.append(("mista", vety, [(barva[x], ns) for x, ns in sk if x in barva]))
+        bloky["mista"] = vety, [(barva[x], ns) for x, ns in sk if x in barva]
     if "vek" in data:
         lide, veky = data["vek"]["lide"], data["vek"]["veky"]
         vety = [t["op_vek"].format(dozil=sklon(len(lide), t["op_dozil"]), n=len(lide), m=len(veky))]
@@ -1983,7 +1781,7 @@ def kapitola_opakuje(kn):
         rd = opakuje.retez(lide, kn.kanon)
         if rd:
             vety += retez("op_vek_rada", rd)
-        bloky.append(("vek", vety, [(OP_BARVY[1], lide)]))
+        bloky["vek"] = vety, [(OP_BARVY[1], lide)]
     if "priciny" in data:
         pr = data["priciny"]
         sk = pr["sk"]
@@ -2002,19 +1800,38 @@ def kapitola_opakuje(kn):
         if nej:
             vety += retez("op_pric_rada", nej, x=cim)
         ostatni = [n for x, ns in sk if x not in barva for n in ns]
-        bloky.append(("priciny", vety, [(barva[x], ns) for x, ns in sk if x in barva] + [("#D9C79C", ostatni)]))
+        bloky["priciny"] = vety, [(barva[x], ns) for x, ns in sk if x in barva] + [("#D9C79C", ostatni)]
 
-    def blok(k, vety, sviti, velky=False):
-        text = re.sub(r"\x01(\d)\x02(.*?)\x03", r'<b class="op-b\1">\2</b>', E(typo(" ".join(vety))))
-        return (f'<div class="op {"op-velky" if velky else "op-maly"} op-{k}"><div class="op-f">{op_vejir(kn, sviti, velky)}</div>'
-                f'<div class="op-t"><h3 class="op-h">{E(t["op_h"][k])}</h3><p>{text}</p></div></div>')
-    return (f'<section class="kapitola opakuje"{pata(kn, t["casti"][2])}>{otvirak(kn, "k-opakuje", "", t["k_opakuje"])}{blok(*bloky[0], velky=True)}'
-            f'<div class="op-strana nova-strana">{"".join(blok(*b) for b in bloky[1:4])}</div>'
-            + "".join(f'<div class="nova-strana">{blok(*b, velky=True)}</div>' for b in bloky[4:]) + "</section>")
+    znacky = lambda vety: re.sub(r"\x01(\d)\x02(.*?)\x03", r'<b class="op-b\1">\2</b>', E(typo(" ".join(vety))))
+    return {k: (znacky(vety), sviti) for k, (vety, sviti) in bloky.items()}
 
 
-# ───────────────────────── část III: kraj a doba ─────────────────────────
+def kapitola_opakuje(kn, vety):
+    """Jedna strana: vějíř jmen a pod ním odstavce o jménech a rodištích."""
+    t = kn.t
+    if not (casti := [k for k in ("jmena", "mista") if k in vety]):
+        return ""
+    sloupce = "".join(f'<div class="op-t"><h3 class="op-h">{E(t["op_h"][k])}</h3><p>{vety[k][0]}</p></div>' for k in casti)
+    return (f'<section class="kapitola opakuje"{pata(kn, t["casti"][2])}>{otvirak(kn, "k-opakuje", "", t["k_opakuje"])}'
+            f'{op_vejir(kn, vety[casti[0]][1], True)}<div class="op-dva{" op-jeden" if len(casti) == 1 else ""}">{sloupce}</div></section>')
+
+
 MAPA_MIN_KM = 25   # výška mapy v terénu: sousední (nebo jediné společné) vsi by jinak daly nulové či nesmyslné měřítko
+
+
+def nejdal(kn):
+    """„Nejdál to k sobě měli Jan Novák a Josefa Pokorná: 34 kilometrů.“ Od deseti kilometrů mezi rodišti, jinak nic."""
+    M, nej = kn.d["MISTA"], (9.5, None, None)
+    for n in kn.osoby:
+        m = kn.kanon(n + 1)
+        if n % 2 or m not in kn.mnoz or zije(kn.d["P"][n]) or zije(kn.d["P"][m]):
+            continue
+        a, b = (M.get(misto_nar(kn.d["P"][x])) for x in (n, m))
+        if all(isinstance(x, dict) and x.get("lat") and x.get("lon") for x in (a, b)):
+            nej = max(nej, (km((a["lon"], a["lat"]), (b["lon"], b["lat"])), n, m), key=lambda x: x[0])
+    d, n, m = nej
+    jm = lambda x: bez_otazniku(kn.meno(x))
+    return kn.t["mapa_daleko"].format(a=jm(n), b=jm(m), km=round(d), slovo=sklon(round(d), kn.t["km_slova"])) if n else ""
 
 
 def mapa_strana(kn):
@@ -2032,9 +1849,11 @@ def mapa_strana(kn):
         fx0, fy0, fx1, fy1 = rel["x0"], rel["y0"], rel["x1"], rel["y1"]
         s = max(W / (fx1 - fx0), H / (fy1 - fy0))
         ox = (W - (fx1 - fx0) * s) / 2
-        P_ = lambda lon, lat: ((merc(lon, lat, z)[0] - fx0) * s + ox, (merc(lon, lat, z)[1] - fy0) * s)
+        vys = [(merc(b["lon"], b["lat"], z)[1] - fy0) * s for b in body.values()]
+        oy = -min(max(0, max(vys) + 12 - H * .66), max(0, min(vys) - 14), (fy1 - fy0) * s - H)   # reliéf ze starší verze je vyšší
+        P_ = lambda lon, lat: ((merc(lon, lat, z)[0] - fx0) * s + ox, (merc(lon, lat, z)[1] - fy0) * s + oy)
         src = priprav(kn, podklad("relief.jpg"), "relief.jpg", sirka=2600)
-        podkl = (f'<image href="{src}" x="{ox:.2f}" y="0" width="{(fx1 - fx0) * s:.2f}" height="{(fy1 - fy0) * s:.2f}" '
+        podkl = (f'<image href="{src}" x="{ox:.2f}" y="{oy:.2f}" width="{(fx1 - fx0) * s:.2f}" height="{(fy1 - fy0) * s:.2f}" '
                  f'preserveAspectRatio="none"/>')
     else:   # bez podkladů: obce na čistém papíře
         z = 11
@@ -2046,8 +1865,7 @@ def mapa_strana(kn):
         s = H / Hm
         P_ = lambda lon, lat: ((merc(lon, lat, z)[0] - fx0) * s, (merc(lon, lat, z)[1] - fy0) * s)
         podkl = f'<rect width="{W}" height="{H}" fill="#F7F5F0"/>'
-    vaz = (0, 15.0 - OD_VAZBY + 3) if vpravo else (W - (15.0 - OD_VAZBY + 3), W)
-    vnitrni = 6.0 if vpravo else W - 6.0          # popisky nejméně 15 mm od vazby (18 mm bílého okraje + 6 mm)
+    vnitrni = 16.0 if vpravo else W - 16.0        # popisky nejméně 16 mm od hřbetu
     dolni = H * 0.66                               # spodní třetina patří textu
     o = [f'<svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" class="mapa-svg">', podkl]
     obs = []   # obsazené obdélníky (x0, y0, x1, y1)
@@ -2198,11 +2016,11 @@ def mapa_strana(kn):
     leg = "".join(f'<li><span class="bod" style="background:{kn.barva_rodu[k]}"></span>{E(nazev_rodu(kn, k))}</li>'
                   for k in rody(kn) if k in kn.barva_rodu)
     zdroj = t["mapa_zdroj"] if rel else t["mapa_zdroj_bez"]
-    return (f'<section class="strana mapa-str {"vpravo" if vpravo else "vlevo"}">{kotva("k-mapa")}<div class="orez">'
-            f'<div class="mapa-ram">{"".join(o)}<div class="mapa-mlha"></div></div>'
+    return (f'<section class="strana mapa-str {"vpravo" if vpravo else "vlevo"}">{kotva("k-mapa")}'
+            f'{"".join(o)}<div class="mapa-mlha"></div>'
             f'<div class="mapa-txt"><h2>{E(t["k_mapa"])}</h2>'
-            f'<p class="mapa-veta">{E(typo(t["mapa_veta"]))}</p><ul class="mapa-leg">{leg}</ul>'
-            f'<p class="mapa-klic">{E(typo(t["mapa_klic"]))}</p><p class="zdroj">{E(zdroj)}</p></div></div></section>')
+            f'<p class="mapa-veta">{E(typo(nejdal(kn) or t["mapa_veta"]))}</p><ul class="mapa-leg">{leg}</ul>'
+            f'<p class="mapa-klic">{E(typo(t["mapa_klic"]))}</p><p class="zdroj">{E(zdroj)}</p></div></section>')
 
 
 def kapitola_doba(kn):
@@ -2291,7 +2109,7 @@ def pramen_obrazku(kn, r):
 
 
 def tkanina_strana(kn):
-    """Celostránková kresba na začátku Životů: vlákna všech prapraprarodičů se splétají až k čtenáři (vlakna.py)."""
+    """Celostránková kresba před rody: vlákna všech prapraprarodičů se splétají až k čtenáři (vlakna.py)."""
     P, lide = kn.d["P"], {}
     for m in range(2, 32):
         g = m.bit_length() - 1
@@ -2301,34 +2119,7 @@ def tkanina_strana(kn):
             lide[m] = (" ".join(cast[:-1]) or cast[0], cast[-1] if len(cast) > 1 else "", "" if zije(P[n]) else typo(kn.roky(n)))
     barvy = [kn.barva_rodu.get(kn.kanon((kn.ego << 3) + i), BARVY[i]) for i in range(8)]
     svg = vlakna.tkanina(lide, barvy, kn.t["ty"])
-    return svg and (f'<section class="strana mapa-str tkanina-str">{svg}<div class="st-h" style="left:23mm"><h2 class="h2-maly">{E(kn.t["k_tkanina"])}</h2></div></section>')
-
-
-def mapa_paru(kn, par):
-    """Pruh reliéfu se dvěma rodišti a cestou mezi nimi; jen když je vedou podklady mapy a obce jsou od sebe dál."""
-    rel, M = jload(os.path.join(PODKLADY, "relief.json"), None), kn.d["MISTA"]
-    obce = [misto_nar(kn.d["P"][n]) for n in par]
-    if not rel or not podklad("relief.jpg") or not MAGICK or len(obce) != 2 or obce[0] == obce[1]:
-        return ""
-    if any(not isinstance(M.get(o), dict) or not M[o].get("lat") or not M[o].get("lon") for o in obce):
-        return ""
-    sr, vr = rel["x1"] - rel["x0"], rel["y1"] - rel["y0"]
-    b = [((x - rel["x0"]) / sr, (y - rel["y0"]) / sr) for x, y in (merc(M[o]["lon"], M[o]["lat"], rel["z"]) for o in obce)]
-    (xa, ya), (xb, yb) = b
-    sir = max(abs(xb - xa) * 1.7, abs(yb - ya) * 1.7 * 165 / 58, .3)
-    vys = sir * 58 / 165
-    if sir > 1 or vys > vr / sr:
-        return ""
-    x0, y0 = min(max((xa + xb) / 2 - sir / 2, 0), 1 - sir), min(max((ya + yb) / 2 - vys / 2, 0), vr / sr - vys)
-    img = priprav(kn, podklad("relief.jpg"), f"cesta_{par[0]}.jpg", crop=(x0, y0 * sr / vr, x0 + sir, (y0 + vys) * sr / vr), sirka=1600)
-    (xa, ya), (xb, yb) = (((x - x0) / sir * 165, (y - y0) / sir * 165) for x, y in b)
-    if xa > xb:
-        obce, (xa, ya, xb, yb) = obce[::-1], (xb, yb, xa, ya)
-    oblouk = f"M{xa:.1f},{ya:.1f} Q{(xa + xb) / 2:.1f},{min(ya, yb) - 11:.1f} {xb:.1f},{yb:.1f}"
-    bod = lambda x, y, o, kon: (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.5" fill="#6E2B2B" stroke="#fff" stroke-width=".5"/>'
-                                f'<text x="{x + (3 if kon == "start" else -3):.1f}" y="{y + 5:.1f}" text-anchor="{kon}" class="cs-o">{E(o)}</text>')
-    return (f'<div class="cesta"><img src="{img}" alt=""><svg viewBox="0 0 165 58" xmlns="http://www.w3.org/2000/svg"><path d="{oblouk}" fill="none" stroke="#B0893C" '
-            f'stroke-width=".9" stroke-dasharray="2.2 1.5" stroke-linecap="round"/>{bod(xa, ya, obce[0], "end" if xa > 40 else "start")}{bod(xb, yb, obce[1], "start" if xb < 125 else "end")}</svg></div>')
+    return svg and (f'{zacni(kn, "k-tkanina")}<section class="strana mapa-str tkanina-str">{kotva("k-tkanina")}{svg}<div class="st-h" style="left:22mm"><h2 class="h2-maly">{E(kn.t["k_tkanina"])}</h2></div></section>')
 
 
 def zivot_paru(kn, dite):
@@ -2359,8 +2150,9 @@ def zivot_paru(kn, dite):
     return dict(hlava=hlava, vety=vety, prouzky="".join(prouzek_jmena(kn, n) for n in mrtvi), par=mrtvi)
 
 
-def radek_predka(kn, n, prij, jm):
-    """Položka rejstříku předků: číslo, značka, příjmení a jméno, pod tím roky, obec a povolání. Blízcí mají stranu života."""
+def radek_predka(kn, n, prij, jm, vypravi):
+    """Položka rejstříku předků: číslo, značka, příjmení a jméno, pod tím roky, obec a povolání. Strana stojí u těch, o kterých
+    kniha vypráví (`vypravi`)."""
     p, t = kn.d["P"][n], kn.t
     s = stav(p)
     det = [typo(kn.roky(n))] if kn.roky(n) else []
@@ -2370,44 +2162,10 @@ def radek_predka(kn, n, prij, jm):
     pv = None if zije(p) else povolani(p)
     if pv:
         det.append(pv)
-    blizky = kn.rel_gen(n) <= GEN_ZIVOTY
-    strana = f'<span class="toc-bod"></span><span class="cs" data-o="o{n}">{kn.strany.get("o%d" % n, "000")}</span>' if blizky else ""
-    return (f'<div class="lr rj">{"" if blizky else kotva("o%d" % n)}<span class="lr-c">{kn.cislo(n)}</span>'
+    strana = f'<span class="toc-bod"></span><span class="cs" data-o="o{n}">{kn.strany.get("o%d" % n, "000")}</span>' if vypravi else ""
+    return (f'<div class="lr rj">{"" if vypravi else kotva("o%d" % n)}<span class="lr-c">{kn.cislo(n)}</span>'
             f'<span class="zn {s}">{znacka(s)}</span><span class="lr-jm"><b>{E(prij)}</b> {E(jm)}{strana}</span>'
             f'<span class="lr-d">{E(" · ".join(det))}</span></div>')
-
-
-GEN_ZIVOTY = 4
-
-
-ZIV_NEJVIC = dict(rukopis=3, veta=3, mapa=2)   # víckrát by se z obrázku stala šablona
-
-
-def kapitola_predkove(kn):
-    """Životy praprarodičů a jejich rodičů: jedna velká tkanina a pak dvojice. Velký rukopis, větu nebo mapu má jen ta,
-    která ji má čím naplnit, a jen několik; ostatní jsou krátké odstavce."""
-    t, P = kn.t, kn.d["P"]
-    pary = [zivot_paru(kn, d_) for g in range(3, GEN_ZIVOTY + 1) for d_ in sorted({n // 2 for n in kn.osoby if kn.rel_gen(n) == g}) if kn.kanon(d_) in kn.mnoz]
-    if not pary:
-        return ""
-    volne = lambda: [x for x in pary if x["vety"] and "co" not in x]
-    for x in [x for x in volne() if x["prouzky"]][:ZIV_NEJVIC["rukopis"]]:
-        x["co"] = f'<div class="ziv-pr{" jeden" if x["prouzky"].count("<figure") == 1 else ""}">{x["prouzky"]}</div>'
-    velke = sorted(((zivot.vyjimecnost(k, v), i, k, v) for i, x in enumerate(volne()) for k, v in x["vety"]), key=lambda y: (-y[0], y[1]))
-    kandidati, druhy = volne(), {}
-    for bodu, i, k, v in velke:
-        x = kandidati[i]
-        if bodu and "co" not in x and druhy.get(k, 0) < 2 and sum(druhy.values()) < ZIV_NEJVIC["veta"]:
-            druhy[k] = druhy.get(k, 0) + 1
-            x["vety"] = [y for y in x["vety"] if y[1] != v]   # co stojí velké, v odstavci už není
-            x["co"] = f'<p class="ziv-veta">{E(typo(zivot.samostatne(v)))}</p>'
-    M = kn.d["MISTA"]
-    km = lambda x: zivot.daleko([zivot.udalost(P[n].get("f", []), "birth", M) for n in x["par"]], M) if len(x["par"]) == 2 else 0
-    for x in [x for x in sorted(volne(), key=lambda x: -(km(x) or 0)) if (km(x) or 0) >= 10][:ZIV_NEJVIC["mapa"]]:
-        if mapa := mapa_paru(kn, x["par"]):
-            x["co"] = mapa
-    clanky = "".join(x.get("prazdne") or f'<article class="ziv">{x["hlava"]}{x.get("co", "")}<p>{inline(" ".join(v for _, v in x["vety"]), kn)}</p></article>' for x in pary)
-    return f'{tkanina_strana(kn)}<section class="kapitola predkove"{pata(kn, t["k_predkove"])}>{otvirak(kn, "k-predkove", "", t["k_predkove"])}{clanky}</section>'
 
 
 PREDCI = {"cs": ("předek", "předci", "předků"), "sk": ("predok", "predkovia", "predkov")}
@@ -2530,65 +2288,49 @@ def otazky_rodina(kn, kolik=9):
 
 
 def pribeh_otazky(kn):
-    if kn.L.j == "cs":
-        return [
-            ("Dětství", "Kde ses {narodil|narodila} a jak vypadal dům, kde jsi {vyrůstal|vyrůstala}? Kdo v něm žil a co jste spolu dělali?"),
-            ("Práce", "Čím {jsi chtěl|jsi chtěla} být jako dítě a čím ses {stal|stala}?"),
-            ("Láska a rodina", "Jak ses {seznámil|seznámila} s tím, koho máš rád? Kdo k tvé rodině patří?"),
-            ("Co chci předat dál", "Co {bys chtěl|bys chtěla} předat dětem a vnoučatům: radu, zvyk, příběh?"),
-        ]
-    return [
-        ("Detstvo", "Kde si sa {narodil|narodila} a ako vyzeral dom, kde si {vyrastal|vyrastala}? Kto v ňom žil a čo ste spolu robili?"),
-        ("Práca", "Čím si {chcel|chcela} byť ako dieťa a čím si sa {stal|stala}?"),
-        ("Láska a rodina", "Ako si sa {zoznámil|zoznámila} s tým, koho máš rád? Kto patrí k tvojej rodine?"),
-        ("Čo chcem odovzdať ďalej", "Čo by si {chcel|chcela} odovzdať deťom a vnúčatám: radu, zvyk, príbeh?"),
-    ]
+    """Náměty na vlastní příběh: jedna věta nad prázdnými řádky, ne dotazník."""
+    return ("Kde {jsi vyrůstal|jsi vyrůstala}, co tě živí, koho máš rád a co bys jednou {chtěl|chtěla} předat dál." if kn.L.j == "cs"
+            else "Kde {si vyrastal|si vyrastala}, čo ťa živí, koho máš rád a čo by si raz {chcel|chcela} odovzdať ďalej.")
 
 
 def otazky(kn):
-    """Nejvýš pět otázek do rodiny: napřed co hledání ještě neví, pak ke svatbám a událostem, které někdo může pamatovat."""
+    """Nejvýš tři otázky do rodiny: napřed co hledání ještě neví, pak ke svatbám a událostem, které někdo může pamatovat."""
     otevrene = [kn.L.cisti(kn.L.preloz(str(x[0]))) for x in kn.d["ISSUES"] if isinstance(x, (list, tuple)) and len(x) >= 2
-                and re.match(r"\s*(Otevřen|Otvoren)", str(x[1]))][:2]
-    return otevrene + otazky_rodina(kn, 5 - len(otevrene))
+                and re.match(r"\s*(Otevřen|Otvoren)", str(x[1]))][:1]
+    return otevrene + otazky_rodina(kn, 3 - len(otevrene))
 
 
 def linky(n, trida=""):
     return f'<div class="linky {trida}">' + '<div class="lin"></div>' * n + "</div>"
 
 
-def kapitola_konec(kn, c):
+def kapitola_konec(kn):
+    """Strany, které dopíše čtenář: tři otázky pro rodinu, dvojstrana na vlastní příběh, fotky a potomci."""
     t = kn.t
-    out = [f'<section class="kapitola konec"{pata(kn, t["casti"][4])}><span class="kotva" style="right:0;top:0">QQk-konecQQ</span>']
-    kap = []
-    oq = otazky(kn)
-    if oq:
+    out, kap = [f'<section class="kapitola konec"{pata(kn, t["casti"][4])}>{kotva("k-konec")}'], []
+    if oq := otazky(kn):
         kap.append(("x-otazky", t["k_otazky"]))
         out.append(f'<div class="konec-blok">{kotva("x-otazky")}<h3>{E(t["k_otazky"])}</h3>'
-                   + "".join(f'<div class="otazka"><p class="ot-t">{inline(x, kn)}</p>{linky(3)}</div>' for x in oq) + "</div>")
+                   + "".join(f'<div class="otazka"><p class="ot-t">{inline(x, kn)}</p>{linky(4)}</div>' for x in oq) + "</div>")
     kap.append(("x-pribeh", t["k_pribeh"]))
-    out.append(f'<div class="konec-blok{" nova-strana" if oq else ""}">{kotva("x-pribeh")}<h3>{E(t["k_pribeh"])}</h3></div>')
-    for i, (nadpis, otazka) in enumerate(pribeh_otazky(kn)):
-        out.append(f'<div class="psani{" nova-strana" if i == 2 else ""}"><div class="ps-h">{E(ty(nadpis, kn))}</div>'
-                   f'<p class="ps-q">{inline(ty(otazka, kn), kn)}</p>{linky(10 if i < 2 else 11)}</div>')
-    kap.append(("x-fotky", t["k_fotky"]))
-    ramy = "".join(f'<div class="ram-b"><div class="ram"><span>{E(t["fotka"])}</span></div>{linky(1, "ram-pop")}</div>'
-                   for _ in range(4))
-    out.append(f'<div class="konec-blok nova-strana">{kotva("x-fotky")}<h3>{E(t["k_fotky"])}</h3>'
-               f'<div class="ramy">{ramy}</div></div>')
-    kap.append(("x-potomci", t["k_potomci"]))
+    out.append(f'</section>{zacni(kn, "x-pribeh")}<section class="kapitola konec"{pata(kn, t["casti"][4])}>{kotva("x-pribeh")}<h3>{E(t["k_pribeh"])}</h3>'
+               f'<p class="ps-q">{inline(ty(pribeh_otazky(kn), kn), kn)}</p>{linky(16)}</section>'
+               f'<section class="kapitola konec"{pata(kn, t["casti"][4])}>{linky(20)}</section>')
+    rohy = "".join(f'<i class="roh r{i}"></i>' for i in range(4))
+    ram = f'<div class="fotka-vlepit">{rohy}</div>{linky(1)}'
+    out.append(f'<section class="kapitola konec"{pata(kn, t["casti"][4])}><h3>{E(t["k_fotky"])}</h3>{ram * 2}</section>')
     ja, deti, vnoucata = t["potomci"]
     box = lambda c, popis: f'<div class="pt {c}"><span class="pt-l">{E(popis)}</span></div>'
     strom = (f'<div class="potomci"><div class="pt-rada">{box("pt-ja", ja)}</div>'
              f'<div class="pt-rada">{"".join(box("pt-d", deti) for _ in range(3))}</div>'
              f'<div class="pt-rada">{"".join(box("pt-v", vnoucata) for _ in range(6))}</div></div>')
-    out.append(f'<div class="konec-blok nova-strana">{kotva("x-potomci")}<h3>{E(t["k_potomci"])}</h3>'
-               f'{strom}{linky(8)}</div>')
-    out.append("</section>")
+    out.append(f'<section class="kapitola konec"{pata(kn, t["casti"][4])}><h3>{E(t["k_potomci"])}</h3>{strom}{linky(8)}</section>')
     return "\n".join(out), kap
 
 
 # ── přílohy ──
-def kapitola_prilohy(kn):
+def kapitola_prilohy(kn, hotovo):
+    """Rejstřík a prameny; `hotovo` = čísla předků, kteří mají v knize svou stranu."""
     P, t, K = kn.d["P"], kn.t, kn.d["KONF"]
     def klic(n):
         cast = bez_otazniku(P[n]["n"]).split()
@@ -2596,7 +2338,7 @@ def kapitola_prilohy(kn):
     polozky, pis = [], None
     for n in sorted(kn.osoby, key=klic):
         if stav(P[n]) == "unk":
-            if kn.rel_gen(n) > GEN_ZIVOTY:   # odkaz na něj musí někam vést
+            if str(n) not in hotovo:   # odkaz na něj musí někam vést
                 polozky.append(kotva("o%d" % n))
             continue
         cast = bez_otazniku(P[n]["n"]).split()
@@ -2605,7 +2347,7 @@ def kapitola_prilohy(kn):
         if p1 != pis:
             polozky.append(f'<div class="rj-pismeno">{E(p1)}</div>')
             pis = p1
-        polozky.append(radek_predka(kn, n, prij, jm))
+        polozky.append(radek_predka(kn, n, prij, jm, str(n) in hotovo))
     leg = "".join(f'<li><span class="zn {k}">{znacka(k)}</span> <b>{E(t["st"][k])}</b>: {E(t["legenda"][k])}</li>'
                   for k in ("doc", "prob", "plow", "fam"))
     cisla = t["uvod_cisla"].format(jmeno=E(kn.v.get("jmeno") or t["vztah"]["o"]))
@@ -2643,8 +2385,9 @@ def zadni(kn):
             f'<div class="za-linka"></div><p>{E(kn.v.get("zadni") or kn.t["zadna"])}</p></div></section>')
 
 
-def poznamky(kn):
-    return f'<section class="kapitola poznamky"><h3>{E(kn.t["k_poznamky"])}</h3>{linky(25)}</section>'
+def poznamky(kn, prvni=True):
+    nadpis = f'<h3>{E(kn.t["k_poznamky"])}</h3>' if prvni else ""
+    return f'<section class="kapitola konec"{pata(kn, kn.t["casti"][4])}>{nadpis}{linky(18 if prvni else 20)}</section>'
 
 
 PISMA_REZY = [("KText", "Newsreader-Light.ttf", 300, "normal"), ("KText", "Newsreader-Regular.ttf", 400, "normal"),
@@ -2670,51 +2413,44 @@ def css_pisma(adr_html):
     return "\n".join(out)
 
 
-CSS = r"""/* Rodinná kniha (tools/kniha.py): A4, kroužková vazba po delší straně. Zrcadlové okraje 25 vnitřní / 20 vnější /
-   22 nahoře / 30 dole mm, text 11/15,5 pt na 115 mm, škála 8 / 9 / 11 / 13 / 30 / 40 / 64 pt. Písma Newsreader a
-   Hanken Grotesk (SIL OFL 1.1, kniha/pisma/). Celostránkové strany (předěly, otvíráky rodů, mapa) mají okraj 0;
-   do 15 mm od vazby na nich nic důležitého není. */
-@page { size: 210mm 297mm; margin: 22mm 20mm 30mm 25mm;
+CSS = r"""/* Rodinná kniha (tools/kniha.py): 210 × 260 mm, šitá vazba. Zrcadlové okraje 24 nahoře / 28 dole / 26 k hřbetu / 22 vně.
+   Písma Newsreader a Hanken Grotesk (SIL OFL 1.1, kniha/pisma/). Celostránkové strany mají okraj 0. Kapitoly rodů
+   doplňuje kapitola.py, přehledy prehledy.py. */
+@page { size: 210mm 260mm; margin: 24mm 22mm 28mm 26mm;
   @bottom-right { content: none; font: 400 8pt KSans, "Segoe UI", Arial, sans-serif; color: #5E6369; white-space: nowrap; }
   @bottom-left { content: none; font: 400 8pt KSans, "Segoe UI", Arial, sans-serif; color: #5E6369; white-space: nowrap; }
   @bottom-right-corner { content: counter(page); text-align: left; padding-left: 3mm;
     font: 600 9pt KSans, "Segoe UI", Arial, sans-serif; color: #16233F; } }
-@page :left { margin: 22mm 25mm 30mm 20mm; @bottom-right-corner { content: none; }
+@page :left { margin: 24mm 26mm 28mm 22mm; @bottom-right-corner { content: none; }
   @bottom-left-corner { content: counter(page); text-align: right; padding-right: 3mm;
     font: 600 9pt KSans, "Segoe UI", Arial, sans-serif; color: #16233F; } }
 @page hola { @bottom-left-corner { content: none; } @bottom-right-corner { content: none; } }
 @page plna { margin: 0; @bottom-left-corner { content: none; } @bottom-right-corner { content: none; } }
 
 :root { --ink: #17191C; --acc: #16233F; --zlato: #B0893C; --zlato-t: #8C6A2A; --krev: #6E2B2B; --mut: #5E6369;
-  --zdroj: #6E737A; --hair: #D5D9DE; --tint: #F1F3F6; --lh: 15.5pt; }
+  --zdroj: #6E737A; --hair: #D5D9DE; --tint: #F1F3F6; --krem: #F4ECDA; --lh: 16.5pt; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font: 400 11pt/var(--lh) KText, "Iowan Old Style", Georgia, "Times New Roman", serif; color: var(--ink);
+body { margin: 0; font: 400 11.5pt/var(--lh) KText, "Iowan Old Style", Georgia, "Times New Roman", serif; color: var(--ink);
   text-align: left; hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 7 3 4; orphans: 2; widows: 2;
   font-kerning: normal; font-variant-numeric: oldstyle-nums proportional-nums; font-optical-sizing: auto; }
 h1, h2, h3, h4 { font-weight: 400; hyphens: none; break-after: avoid; margin: 0; }
+h2 { font: 300 40pt/1.06 KText, serif; letter-spacing: -.005em; margin: 3mm 0 0; }
+h3 { font: 500 13pt/18pt KText, serif; color: var(--acc); margin: 8mm 0 2.5mm; }
+h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 p { margin: 0; text-indent: 1.1em; }
-p.prvni, h2 + p, h3 + p, h4 + p, blockquote + p, aside + p, figure + p, .ot-lead + p, ul + p, .lede + p, .linie-pr + p,
-.kick + p { text-indent: 0; }
+p.prvni, h2 + p, h3 + p, h4 + p, blockquote + p, aside + p, figure + p, .ot-lead + p, ul + p, .lede + p, .kick + p { text-indent: 0; }
 strong { font-weight: 600; } em { font-style: italic; }
 ul { margin: 2mm 0 3mm; padding-left: 4.5mm; } li { margin-bottom: .8mm; }
 .kotva { position: absolute; font-size: 1px; line-height: 1px; color: #fff; white-space: nowrap; }
 .kapitola, .strana { break-before: page; position: relative; }
-.prazdna { page: hola; height: 1mm; }
-.nova-strana { break-before: page; }
-/* háček velkého písmene nad řádkem by bez odsazení zůstal na konci předchozí strany */
-.nova-strana, .priloha, .poznamky { padding-top: 1.5mm; }
-.ot-lead, .pc-lead, .uvod-t p, .lede, .otv-ctx { hyphens: manual; }
-.mira p, .mira h3, .mira h4, .rj-pismeno { position: relative; top: 1.5pt; }
-.kick { font: 600 7.5pt/1.6 KSans, "Segoe UI", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--zlato-t); }
-
+.obalka, .predsadka, .predel-c, .mapa-str, .zadni, .vypln { page: plna; width: 210mm; height: 259.9mm; overflow: hidden; }   /* o desetinu nižší než papír */
+.kick { font: 600 7.5pt/1.6 KSans, "Segoe UI", Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--zlato-t); }
+.h2-maly { font-size: 30pt; line-height: 1.2; }
 .zdroj { display: block; text-indent: 0; font: 400 8pt/1.4 KSans, sans-serif; color: var(--zdroj); }
 figure { margin: 5mm 0 6mm; break-inside: avoid; position: relative; }
 figure img { display: block; max-width: 100%; margin: 0; }
 figcaption { font: 400 8.5pt/1.4 KSans, "Segoe UI", Arial, sans-serif; color: var(--zdroj); margin-top: 1.8mm; hyphens: manual; }
-.pop-co { display: block; font: 400 8.5pt/1.4 KSans, sans-serif; color: var(--zdroj); }
-
 .obr-c { color: #6E737A; }
 blockquote { margin: 4mm 0; padding-left: 5mm; border-left: .8pt solid var(--zlato); font-style: italic; }
 blockquote p { text-indent: 0; }
@@ -2722,146 +2458,97 @@ blockquote p { text-indent: 0; }
 .box p { text-indent: 0; }
 .box-stitek { font: 600 7.5pt/1 KSans, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--acc); margin-bottom: 2mm; }
 .sref { color: var(--mut); font-size: .86em; white-space: nowrap; }
-.mira { width: 115mm; margin: 0 auto; }
-.mira > .siroky, .mira .siroky { margin-left: -25mm; margin-right: -25mm; width: 165mm; max-width: none; }
-.orez { position: absolute; inset: 0; overflow: hidden; }
-/* o desetinu nižší než papír: zaokrouhlení by jinak pustilo proužek pozadí na další stranu */
-.obalka, .predsadka, .predel-c, .otv, .mapa-str, .zadni { height: 296.9mm !important; }
-
-/* stav předka */
-
+.mira { width: 125mm; margin: 0 auto; }
+.lede, .ot-lead { text-indent: 0; font: italic 400 13pt/18pt KText, serif; color: #33373C; hyphens: manual; }
+.lede { margin: 0 0 6mm; } .ot-lead { max-width: 130mm; margin-top: 4mm; }
+.otvirak { position: relative; margin-bottom: 9mm; break-inside: avoid; break-after: avoid; } .otvirak h2 { margin-top: 0; }
+.inic::first-letter { -webkit-initial-letter: 3; initial-letter: 3; font: 300 11pt KText, serif; color: var(--rod, var(--acc)); margin-right: 2mm; }
+.vineta { display: block; }
+.vypln .vineta { position: absolute; left: 50%; top: 50%; width: 90mm; transform: translate(-50%, -50%); opacity: .55; }
 .zn { display: inline-block; width: 3.6mm; text-align: center; font: 600 7.5pt/1 KSans, sans-serif; }
 .zn.doc { color: var(--acc); } .zn.prob { color: var(--zlato-t); } .zn.plow, .zn.unk, .zn.mh { color: #767676; } .zn.fam { color: var(--krev); }
 
-/* obálka */
-.obalka { page: plna; width: 210mm; height: 297mm; background: var(--acc); color: #fff; position: relative; overflow: hidden; }
-.ob-rody { position: absolute; left: 24mm; right: 24mm; top: 24mm; font: 500 7.5pt/1.7 KSans, sans-serif;
-  letter-spacing: .22em; text-transform: uppercase; color: #C9D1DE; }
-.ob-foto { position: absolute; left: 24mm; right: 24mm; top: 42mm; height: 120mm; }
+/* desky, předsádka, titul, tiráž, obsah */
+.obalka { background: var(--acc); color: #fff; }
+.ob-foto { position: absolute; left: 22mm; right: 22mm; top: 24mm; height: 126mm; }
 .ob-foto img { width: 100%; height: 100%; object-fit: cover; }
-.ob-kresba { position: absolute; left: 14mm; right: 14mm; top: 58mm; }
-.ob-kresba svg { width: 100%; }
-.ob-titul { position: absolute; left: 24mm; right: 24mm; bottom: 60mm; }
-.ob-titul h1 { font: 300 48pt/1.02 KText, serif; letter-spacing: -.01em; color: #fff; }
-.ob-pod { text-indent: 0; margin-top: 5mm; font: italic 300 15pt/1.3 KText, serif; color: #D9DFE8; }
-.ob-pata { position: absolute; left: 24mm; right: 24mm; bottom: 22mm; padding-top: 4mm; border-top: .4pt solid var(--zlato);
+.ob-kresba { position: absolute; left: 16mm; right: 16mm; top: 34mm; } .ob-kresba svg { width: 100%; }
+.ob-titul { position: absolute; left: 22mm; right: 22mm; top: 164mm; }
+.ob-titul h1 { font: 300 46pt/1.02 KText, serif; letter-spacing: -.01em; color: #fff; }
+.ob-pod { text-indent: 0; margin-top: 4mm; font: italic 300 15pt/1.3 KText, serif; color: #D9DFE8; }
+.ob-pata { position: absolute; left: 22mm; right: 22mm; bottom: 18mm; padding-top: 4mm; border-top: .4pt solid var(--zlato);
   font: 500 7.5pt/1 KSans, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #E7D5AE; }
-
-/* předsádka, titul, tiráž, obsah */
-.predsadka { page: plna; width: 210mm; height: 297mm; background: #F6F2EA; }
-.ps-vejir { position: absolute; left: -105mm; bottom: -6mm; width: 420mm; opacity: .55; }
-.ps-vejir svg { display: block; width: 100%; }
-.titulni { page: hola; padding-top: 70mm; height: 240mm; }
-.ti-znak { position: absolute; left: -8.8mm; bottom: 0; width: 60mm; }
-.ti-znak svg { display: block; width: 100%; }
+.predsadka { background: var(--acc) center / cover no-repeat; }
+.ps-vejir { position: absolute; left: -105mm; bottom: -6mm; width: 420mm; opacity: .55; } .ps-vejir svg { display: block; width: 100%; }
+.titulni { page: hola; padding-top: 62mm; }
 .ti-linka, .za-linka { width: 22mm; border-top: .8pt solid var(--zlato); margin-bottom: 10mm; }
-.titulni h1 { font: 300 40pt/1.05 KText, serif; color: var(--acc); }
-.ti-pod { text-indent: 0; margin-top: 5mm; font: italic 300 15pt/1.35 KText, serif; color: var(--mut); }
+.titulni h1 { font: 300 46pt/1.05 KText, serif; color: var(--acc); }
+.ti-pod { text-indent: 0; margin-top: 5mm; font: italic 300 16pt/1.35 KText, serif; color: var(--mut); }
 .ti-autor { text-indent: 0; margin-top: 16mm; font: 500 7.5pt/1 KSans, sans-serif; letter-spacing: .18em; text-transform: uppercase; }
-.tiraz { page: hola; height: 240mm; }
-.ti-venovani { text-indent: 0; padding-top: 40mm; font: italic 300 15pt/1.45 KText, serif; color: var(--ink); max-width: 105mm; }
-.ti-tiraz { position: absolute; left: 0; bottom: 0; text-indent: 0; font: 400 7.5pt/1.5 KSans, sans-serif; color: var(--zdroj); max-width: 105mm; }
-.obsah { page: hola; padding-top: 14mm; }
-.obsah-h { font: 300 40pt/1 KText, serif; color: var(--acc); margin-bottom: 12mm; }
-.toc { list-style: none; padding: 0; margin: 0; max-width: 140mm; }
+.tiraz { page: hola; height: 205mm; }
+.ti-majitel { padding-top: 62mm; }
+.ti-venovani { text-indent: 0; font: italic 300 17pt/1.45 KText, serif; max-width: 125mm; }
+.ti-radek { text-indent: 0; width: 120mm; border-bottom: .45pt solid #C6CBD1; margin-bottom: 9mm; font: italic 400 12pt/16pt KText, serif; color: var(--mut); }
+.ti-tiraz { position: absolute; left: 0; bottom: 0; text-indent: 0; font: 400 7.5pt/1.5 KSans, sans-serif; color: var(--zdroj); max-width: 115mm; }
+.obsah { page: hola; }
+.obsah-h { margin: 0 0 9mm; color: var(--acc); }
+.toc { list-style: none; padding: 0; margin: 0; }
 .toc li { display: flex; align-items: baseline; margin: 0; }
-.toc li.uc { font: 400 13pt/1.3 KText, serif; color: var(--acc); margin-top: 6mm; }
+.toc li.uc { font: 400 15pt/1.3 KText, serif; color: var(--acc); margin-top: 6mm; }
+.toc li.uc:first-child { margin-top: 0; }
 .toc li.uc .toc-c { font: 400 13pt/1 KText, serif; color: var(--zlato-t); font-variant-numeric: lining-nums; }
-.toc li.u2 { font: 400 10.5pt/1.55 KText, serif; color: #3A3E44; }
-.toc li.u1 { font: 400 11pt/1.4 KText, serif; color: var(--ink); margin-top: 2.2mm; }
-.toc li.u1:first-of-type, .toc li.uc + li.u1 { margin-top: 6mm; }
-.toc-c { width: 12mm; flex: none; font: 500 8pt/1 KSans, sans-serif; color: var(--zlato-t); letter-spacing: .06em; }
+.toc li.u2 { font: 400 11pt/1.5 KText, serif; color: #3A3E44; }
+.toc li.u1 { font: 400 11pt/1.5 KText, serif; color: var(--ink); } .toc li.u2 + li.u1 { margin-top: 6mm; }
+.toc-c { width: 12mm; flex: none; }
 .toc-bod { flex: 1; border-bottom: .4pt dotted #B7BDC5; margin: 0 2.5mm; transform: translateY(-1.1mm); }
 .cs { font: 400 9pt/1 KSans, sans-serif; color: var(--mut); font-variant-numeric: lining-nums tabular-nums; }
 
 /* předěly částí */
-.predel-c { page: plna; width: 210mm; height: 297mm; background: var(--acc); color: #fff; }
-.pc-in { position: absolute; left: 30mm; right: 28mm; top: 64mm; }
+.predel-c { background: var(--acc); color: #fff; }
+.pc-in { position: absolute; left: 26mm; right: 26mm; top: 52mm; }
 .predel-c .kick { color: #E7D5AE; }
-.pc-num { font: 300 64pt/1 KText, serif; color: var(--zlato); margin: 7mm 0 4mm -1mm;
-  font-variant-numeric: lining-nums; }
-.predel-c h1 { font: 300 40pt/1.06 KText, serif; color: #fff; margin-bottom: 7mm; }
-.pc-lead { text-indent: 0; font: italic 400 13pt/19pt KText, serif; color: #DCE3EC; max-width: 120mm; }
-.pc-vejir { position: absolute; bottom: 0; }
-.predel-c.vpravo .pc-vejir { left: 15mm; right: -25mm; } .predel-c.vlevo .pc-vejir { left: -25mm; right: 15mm; }
-.pc-vejir svg { display: block; width: 100%; }
+.predel-c h1 { font: 300 50pt/1.04 KText, serif; letter-spacing: -.01em; color: #fff; margin: 5mm 0 8mm -.6mm; }
+.pc-lead { text-indent: 0; font: italic 300 16pt/24pt KText, serif; color: #DCE3EC; max-width: 135mm; hyphens: none; }
+.pc-vejir { position: absolute; bottom: 0; left: 0; right: 0; } .pc-vejir svg { display: block; width: 100%; }
 .pv-t { font: 600 13px KSans, sans-serif; letter-spacing: .08em; text-transform: uppercase; fill: var(--acc);
   text-anchor: middle; dominant-baseline: middle; }
 .pv-t.g1 { font: 500 19px KText, serif; letter-spacing: 0; text-transform: none; }
 .pv-t.g2 { font: 500 15px KText, serif; letter-spacing: 0; text-transform: none; }
 .pv-t.ty { font: italic 400 24px KText, serif; letter-spacing: 0; text-transform: none; }
 
-/* otvírák kapitoly v toku */
-.otvirak { position: relative; padding-top: 14mm; margin-bottom: 10mm; break-inside: avoid; break-after: avoid; }
-.otvirak h2, h2 { font: 300 40pt/1.06 KText, serif; color: var(--ink);
-  letter-spacing: -.005em; margin: 3mm 0 0; }
-.h2-maly { font-size: 30pt; line-height: 1.2; }
-.ot-lead { text-indent: 0; font: italic 400 13pt/18pt KText, serif; color: #33373C; max-width: 120mm; margin-top: 6mm; }
-h3 { font: 500 13pt/18pt KText, serif; color: var(--acc); margin: 8mm 0 2.5mm; }
-h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
+/* část I: rodiče a prarodiče */
+.rd-strana { min-height: 205mm; display: flex; flex-direction: column; justify-content: center; }
+.uvod-t { margin-bottom: 14mm; } .uvod-t p { font: italic 400 14pt/21pt KText, serif; color: #2B2F34; text-indent: 0; hyphens: none; }
+.rd h2 { font-size: 54pt; line-height: 1.02; letter-spacing: -.015em; color: var(--acc); margin: 2mm 0 0 -.8mm; }
+.rd > p { text-indent: 0; margin-top: 4mm; } .rd .rd-krat { font: italic 400 14pt/20pt KText, serif; color: var(--mut); }
+.rd-a { font: italic 300 40pt/1 KText, serif; color: var(--zlato); margin: 10mm 0; }
+.rd-foto { margin: 0 0 6mm; } .rd-foto img { max-height: 88mm; object-fit: cover; }
+.prarodice > h2 { font-size: 44pt; margin: 2mm 0 0 -.5mm; }
+.par-svatba { text-indent: 0; font: italic 400 14pt/20pt KText, serif; color: var(--mut); margin-top: 3mm; }
+.par-dva { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 11mm; padding-top: 6mm; border-top: .5pt solid var(--zlato); }
+.portret { position: relative; }
+.po-jm { font: 400 15pt/19pt KText, serif; color: var(--ink); margin: 1mm 0 2.5mm; } .po-jm span { display: block; font: 400 9pt/14pt KSans, sans-serif; color: var(--mut); }
+.po-text { text-indent: 0; }
+.vzpominka { margin: 6mm 0 0; padding: 0; border: 0; break-inside: avoid; }
+.vzpominka p { font: italic 300 13pt/19pt KText, serif; color: #23272C; }
+.vzpominka.velka { margin-top: 13mm; } .vzpominka.velka p { font-size: 20pt; line-height: 29pt; hyphens: none; }
+.vz-kdo { display: block; margin-top: 2mm; font: 400 9pt/1.4 KSans, sans-serif; color: var(--zlato-t); }
 
-/* část I */
-.uvod-t { margin: 0 0 10mm; }
-.uvod-t p { font: italic 400 13pt/18pt KText, serif; color: #2B2F34; text-indent: 0; }
-.rodice { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; }
-.rodice-spolu { break-inside: avoid; } .rodice-spolu .rodic { display: block; }
-.rodic { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
-.ram-foto { height: 86mm; border: .5pt solid #D6CFC0; background: #FAF7F0; display: flex; align-items: center;
-  justify-content: center; margin-bottom: 4mm; }
-.ram-foto span { font: 600 6.8pt/1 KSans, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #857A62; }
-.foto-blok { margin-bottom: 4mm; }
-.foto-blok.vedle { margin: 6mm 0 8mm; }
-.foto-blok.vedle .ram-foto { height: min(118mm, var(--foto, 118mm)); }
-.bez-uvodu .foto-blok:not(.na-portret) .ram-foto { height: 118mm; }
-.par-foto { margin: 6mm 0 8mm; }
-.par-foto img { width: auto; max-width: 100%; max-height: var(--foto, 118mm); flex: none; }
-.par-foto { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 7mm; }   /* fotka na výšku: popisek vedle */
-.par-foto figcaption { flex: 1 1 42mm; }
-.par-portret { margin: 0 0 4mm; }
-.par-portret img { width: 100%; height: min(90mm, var(--foto, 90mm)); object-fit: cover; object-position: center 30%; }
-.par-fotky { margin: 6mm 0 4mm; } .na-portret .ram-foto { height: min(90mm, var(--foto, 90mm)); margin-bottom: 2mm; }
-.portret { position: relative; break-inside: avoid; }
-.po-jm { font: 400 15pt/19pt KText, serif; color: var(--ink); margin-top: 1mm; }
-
-.po-text { text-indent: 0; font-size: 10.5pt; line-height: 15pt; }
-.par-h { font: 300 30pt/1.2 KText, serif; color: var(--ink); margin: 2mm 0 2mm; }
-.par-svatba { text-indent: 0; font: italic 400 11pt/15pt KText, serif; color: var(--mut); }
-.par-dva { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }
-.vzpominka { margin: 5mm 0; padding: 0 0 0 5mm; border-left: 1.2pt solid var(--zlato); break-inside: avoid; }
-.vzpominka p { font: italic 300 13pt/18pt KText, serif; color: #23272C; }
-.vzpominka.mala p { font-size: 11pt; line-height: 15.5pt; }
-.vz-kdo { display: block; margin-top: 1.5mm; font: 400 9pt/1.4 KSans, sans-serif; color: var(--zlato-t); }
-.strom-str { background: #F6F2EA; }
-.strom-str svg, .tkanina-str svg { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; }
-.st-h { position: absolute; top: 17mm; } .st-h h2 { margin: 1.5mm 0 0; }
-.st-p { position: absolute; bottom: 14mm; width: 66mm; text-indent: 0; font: 400 7.5pt/1.45 KSans, sans-serif; color: var(--mut); hyphens: manual; }
+/* rodokmen a tkanina */
+.strom-str, .tkanina-str { background: #F6F2EA; }
+.strom-str svg, .tkanina-str svg { position: absolute; left: 0; top: 0; width: 210mm; height: 260mm; }
+.st-h { position: absolute; top: 14mm; } .st-h h2 { margin: 1mm 0 0; }
+.st-p { position: absolute; bottom: 11mm; width: 66mm; text-indent: 0; font: 400 7.5pt/1.45 KSans, sans-serif; color: var(--mut); hyphens: manual; }
 .st-c { fill: none; stroke: #B0893C; stroke-width: .3; } .st-v { stroke-width: .22; opacity: .75; }
 .st-k { fill: #fff; stroke: #DCCFAE; stroke-width: .2; } .st-n { fill: none; stroke-dasharray: 1.1 .9; }
 .st-j { font-family: KText, serif; font-weight: 500; fill: #17191C; } .st-r, .st-sj, .st-s { font-family: KSans, sans-serif; fill: #5E6369; }
 .st-s { font-weight: 600; letter-spacing: .12em; fill: #8C6A2A; } .st-sj { fill: #3A3E44; }
 .st-ty { font: italic 500 5px KText, serif; fill: #16233F; text-anchor: middle; }
+.tk-j, .tk-j4 { font-family: KText, serif; fill: var(--ink); } .tk-j4 { font-size: 3.05px; } .tk-r { font: 400 2.4px KSans, sans-serif; fill: var(--mut); }
+.tk-ty { font: italic 500 5px KText, serif; fill: #fff; }
 
-/* část II: otvírák rodu (celá strana) */
-.otv { page: plna; width: 210mm; height: 297mm; }
-.otv-img { position: absolute; top: 0; height: 163mm; background-size: cover; background-position: center; }
-.otv.vpravo .otv-img { left: 18mm; right: 0; } .otv.vlevo .otv-img { left: 0; right: 18mm; }
-.kruh { position: absolute; width: 7mm; height: 7mm; margin: -3.5mm 0 0 -3.5mm; border: 1.6pt solid #A87A1E;
-  border-radius: 50%; box-shadow: 0 0 0 1pt rgba(255,255,255,.9), inset 0 0 0 1pt rgba(255,255,255,.9); }
-.otv-pop { position: absolute; top: 166mm; }
-.otv-txt { position: absolute; top: 184mm; }
-.otv.vpravo .otv-pop, .otv.vpravo .otv-txt { left: 30mm; right: 24mm; }
-.otv.vlevo .otv-pop, .otv.vlevo .otv-txt { left: 24mm; right: 30mm; }
-.otv.bez-img .otv-txt { top: 96mm; }
-.otv h2 { display: flex; align-items: baseline; margin: 2mm 0 0; font-size: 40pt; line-height: 1; }
-.otv-cislo { margin-left: auto; font: 300 64pt/1 KText, serif; font-variant-numeric: lining-nums; }
-.otv-ctx { text-indent: 0; font: 400 13pt/18pt KText, serif; color: var(--acc); margin: 5mm 0 6mm; max-width: 140mm; }
-.vzpominka.hlas { max-width: 140mm; margin: 0; }
-.vzpominka.hlas p { font-size: 12pt; line-height: 17pt; }
-
-/* část II: tělo rodu */
-.rod-telo h3 { margin-top: 5mm; }
-.jen-text .mira p { font-size: 12.5pt; line-height: 18.5pt; } .jen-text h3 { margin-top: 10mm; }
-.linie-pr { display: flex; font: 400 9pt/1.35 KSans, sans-serif; color: var(--mut); padding: 0; margin-bottom: 8mm; }
+/* část II: řada předků pod jménem rodu, příběhy, proužek rukopisu */
+.linie-pr { display: flex; font: 400 9pt/1.35 KSans, sans-serif; color: var(--mut); padding: 0; }
 .pr-o { flex: 1 1 0; min-width: 0; position: relative; }
 .pr-o em { display: block; height: 4.4mm; font: 400 8pt/1.2 KSans, sans-serif; white-space: nowrap; }
 .pr-o b { display: block; padding-top: 4.4mm; font-weight: 600; color: var(--acc); white-space: nowrap; }
@@ -2874,262 +2561,165 @@ h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 .pr-tri::after { display: none; } .pr-tri::before { border-top-style: dotted; }
 .pr-ty b { font: italic 400 11pt/1.1 KText, serif; margin-left: .3mm; }
 .linie-pr.husta .pr-o b { font-size: 8.2pt; padding-right: 1mm; overflow: hidden; text-overflow: ellipsis; } .linie-pr.husta .pr-o em, .linie-pr.husta .pr-o i { font-size: 7.5pt; }
-.lede { text-indent: 0; font: italic 400 13pt/18pt KText, serif; color: #2B2F34; margin: 0 0 6mm; }
-.inic::first-letter { -webkit-initial-letter: 3; initial-letter: 3; font: 300 11pt KText, serif; color: var(--rod, var(--acc)); margin-right: 2mm; }
-.rod-kratky { position: relative; break-inside: avoid; }
-.rod-kratky + .rod-kratky { margin-top: 16mm; }
-.rod-kratky h2 { display: flex; align-items: baseline; margin: 1mm 0 0; }
-.rod-kratky .otv-cislo { font-size: 40pt; color: var(--rod); }
-.rod-kratky .otv-ctx { font-size: 12pt; line-height: 17pt; margin: 2mm 0 6mm; }
-.rod-kratky .linie-pr { margin: 0 0 6mm; width: 165mm; }
-.mp { position: relative; margin: 0 0 6mm; break-inside: avoid; }
-
-.rod-vin { break-inside: avoid; break-before: avoid; margin-top: 9mm; } .vineta { display: block; height: 40mm; margin: 0 auto; }
-.dum { margin: 8mm 0 2mm; }
-.dum-f { margin: 5mm 0 4mm; }
-.dum.s-obr { display: grid; grid-template-columns: 74mm 1fr; gap: 7mm; align-items: start; break-inside: avoid; margin-top: 6mm; }
-.dum.s-obr .dum-f { margin: 0; }
-.dum.s-obr h3 { margin-top: 0; }
-.dum.s-obr p { font-size: 10.5pt; line-height: 15pt; }
-.doklad .dk-img img { max-height: 31mm; object-fit: cover; object-position: center; }
-.dum-img { position: relative; }
-.dum-img img { width: 100%; }
-.doklad { margin: 6mm 0 0; }
-.dk-img { position: relative; }
-.dk-img img { width: 100%; }
-.svorka { position: absolute; left: -5mm; width: 2.6mm; border: 1pt solid var(--zlato); border-right: none; }
-.dk-cteni { display: block; font: italic 400 11pt/15.5pt KText, serif; color: var(--ink); margin: 1.5mm 0 0; }
-.pribeh { position: relative; margin-bottom: 8mm; }
-.pribeh + .pribeh { break-before: page; }
-
-/* část III: mapa */
-.mapa-str { page: plna; width: 210mm; height: 297mm; }
-.mapa-ram { position: absolute; top: 0; bottom: 0; width: 192mm; }
-.mapa-str.vpravo .mapa-ram { left: 18mm; } .mapa-str.vlevo .mapa-ram { left: 0; }
-.mapa-svg { display: block; width: 192mm; height: 297mm; }
-.mapa-mlha { position: absolute; left: 0; right: 0; bottom: 0; height: 36%;
-  background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,.9) 30%, #fff 62%); }
-.mapa-txt { position: absolute; bottom: 30mm; }
-.mapa-str.vpravo .mapa-txt { left: 30mm; right: 24mm; } .mapa-str.vlevo .mapa-txt { left: 24mm; right: 30mm; }
-.mapa-veta { text-indent: 0; font: italic 400 13pt/18pt KText, serif; color: #2B2F34; margin: 4mm 0 5mm; max-width: 125mm; }
-.mapa-leg { list-style: none; padding: 0; columns: 4; column-gap: 4mm; margin: 0 0 3mm; font: 400 8pt/1.7 KSans, sans-serif; }
-.mapa-leg li { margin: 0; white-space: nowrap; }
-.mapa-leg .bod { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: 50%; margin-right: 1.6mm; vertical-align: -.2mm; }
-.mapa-klic { text-indent: 0; font: 400 7.5pt/1.45 KSans, sans-serif; color: var(--zdroj); max-width: 130mm; margin-bottom: 1.5mm; }
-.mapa-svg text { font-family: KSans, sans-serif; }
-.m-obec { font: 500 2.82px KSans, sans-serif; fill: #1E232A; }
-.m-obec.hl { font-weight: 600; font-size: 3.35px; }
-.m-reka { font: italic 400 2.47px KText, serif; fill: #5F8299; letter-spacing: .08em; text-anchor: middle; }
-.m-mesto { font: italic 400 2.4px KText, serif; fill: #5E6369; }
-.m-mesto.velke { font-size: 2.65px; fill: #3A3E44; }
-.mapa-svg .halo { fill: #F7F4EC; }
-.zn-svg { width: 2.6mm; height: 2.6mm; vertical-align: -.35mm; }
-.m-mer { font: 500 2.3px KSans, sans-serif; fill: #3A3E44; }
+.pribeh { position: relative; margin-bottom: 8mm; } .pribeh + .pribeh { break-before: page; }
+.pribeh .vzpominka + .vzpominka { margin-top: 10mm; } .pribeh .vzpominka p { font-size: 15pt; line-height: 22pt; }
+.ziv-jm { font: 300 22pt/1.2 KText, serif; color: var(--acc); margin: .5mm 0 2.5mm; } .ziv-jm > span { position: relative; }
+.pj { margin: 0; } .pj-o { position: relative; }
+.pj-o img { display: block; width: 100%; aspect-ratio: 5.2; object-fit: cover; }
+.pj-o span { position: absolute; border: .8pt solid var(--zlato); border-radius: .6mm; }
+.pj figcaption { margin-top: 1mm; font-size: 8pt; }
 
 /* co se u nás opakuje */
-.opakuje .otvirak { margin-bottom: 8mm; }
-.op { break-inside: avoid; }
-.op-h { font: 300 24pt/1.15 KText, serif; color: var(--acc); margin: 0 0 2.5mm; }
-.op-t p { text-indent: 0; hyphens: manual; }
-.op-t b { font-weight: 600; } .op-b0 { color: #16233F; } .op-b1 { color: #876413; } .op-b2 { color: #8E2C2C; }
 .op-svg { display: block; width: 100%; }
+.op-h { font: 300 22pt/1.15 KText, serif; color: var(--acc); margin: 0 0 2.5mm; }
+.op-t p { text-indent: 0; hyphens: manual; font-size: 11pt; line-height: 16pt; }
+.op-t b { font-weight: 600; } .op-svg + .op-dva .op-t:first-child .op-b0 { color: #16233F; } .op-svg + .op-dva .op-t:first-child .op-b2 { color: #8E2C2C; }
 .op-jm { font-family: KText, serif; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
 .op-ty { font: italic 500 4px KText, serif; fill: #16233F; text-anchor: middle; }
 .op-str { font: 500 2.5px KSans, sans-serif; letter-spacing: .04em; fill: #5E6369; }
-.op-velky .op-f { width: 100%; }
-.op-velky .op-t { width: 125mm; margin: 10mm auto 0; } .op-velky .op-t p { font-size: 13pt; line-height: 19pt; }
-.op-maly { display: grid; grid-template-columns: 78mm 1fr; column-gap: 9mm; align-items: center; }
-.op-maly .op-t p { font-size: 11pt; line-height: 15.5pt; }
-.op-maly .op-str { font-size: 4px; } .op-maly .op-ty { font-size: 5px; }
-.op-maly + .op-maly { margin-top: 12mm; }
+.op-dva { display: grid; grid-template-columns: 1fr 1fr; gap: 11mm; } .op-svg + .op-dva { margin-top: 9mm; }
+.op-jeden { grid-template-columns: 130mm; } .op-jeden .op-t p { font-size: 12.5pt; line-height: 18.5pt; }
 
-/* část III: doba */
-.doba .otvirak { margin-bottom: 7mm; }
-.osa { width: 100%; }
-.osa-u { display: grid; grid-template-columns: 24mm 1fr; break-inside: avoid; }
-.osa-rok { font: 300 20pt/1 KText, serif; color: var(--zlato-t); font-variant-numeric: lining-nums;
-  padding-top: 1mm; }
-.osa-t { position: relative; border-left: .5pt solid #DCCFAE; padding: 0 0 3mm 7mm; }
+/* část III: mapa a doba */
+.mapa-svg { display: block; position: absolute; left: 0; top: 0; width: 210mm; height: 260mm; }
+.mapa-mlha { position: absolute; left: 0; right: 0; bottom: 0; height: 40%;
+  background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,.9) 26%, #fff 48%); }
+.mapa-txt { position: absolute; bottom: 14mm; left: 24mm; right: 24mm; }
+.mapa-veta { text-indent: 0; font: italic 400 13pt/18pt KText, serif; color: #2B2F34; margin: 3mm 0 4mm; max-width: 135mm; hyphens: none; }
+.mapa-leg { list-style: none; padding: 0; columns: 4; column-gap: 4mm; margin: 0 0 3mm; font: 400 8pt/1.7 KSans, sans-serif; }
+.mapa-leg li { margin: 0; white-space: nowrap; }
+.mapa-leg .bod { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: 50%; margin-right: 1.6mm; vertical-align: -.2mm; }
+.mapa-klic { text-indent: 0; font: 400 7.5pt/1.45 KSans, sans-serif; color: var(--zdroj); max-width: 140mm; margin-bottom: 1mm; }
+.mapa-svg text { font-family: KSans, sans-serif; }
+.m-obec { font: 500 2.82px KSans, sans-serif; fill: #1E232A; } .m-obec.hl { font-weight: 600; font-size: 3.35px; }
+.m-reka { font: italic 400 2.47px KText, serif; fill: #5F8299; letter-spacing: .08em; text-anchor: middle; }
+.m-mesto { font: italic 400 2.4px KText, serif; fill: #5E6369; } .m-mesto.velke { font-size: 2.65px; fill: #3A3E44; }
+.mapa-svg .halo { fill: #F7F4EC; }
+.m-mer { font: 500 2.3px KSans, sans-serif; fill: #3A3E44; }
+.osa-u { display: grid; grid-template-columns: 27mm 1fr; break-inside: avoid; }
+.osa-rok { font: 300 22pt/1 KText, serif; color: var(--zlato-t); font-variant-numeric: lining-nums; padding-top: 1mm; }
+.osa-t { position: relative; border-left: .5pt solid #DCCFAE; padding: 0 0 5mm 8mm; }
 .osa-t::before { content: ""; position: absolute; left: -1.4mm; top: 2mm; width: 2.8mm; height: 2.8mm; border-radius: 50%;
   background: #fff; border: .6pt solid #9AA0A7; }
 .osa-u:last-child .osa-t { padding-bottom: 0; }
 .osa-u.rodina .osa-t::before { background: var(--acc); border-color: var(--acc); }
 .osa-u.kus .osa-t::before { background: var(--zlato); border-color: var(--zlato); }
 .osa-u.rodina h4 { color: var(--acc); }
-.osa-t h4 { font: 500 11.5pt/15pt KText, serif; margin: 0; }
-.osa-t p { text-indent: 0; font-size: 10pt; line-height: 13.6pt; }
+.osa-t h4 { font: 500 12.5pt/16.5pt KText, serif; margin: 0; }
+.osa-t p { text-indent: 0; font-size: 10.5pt; line-height: 15pt; }
 
-/* rodinné listy */
-.rl-uvod { width: 150mm; margin: 0 0 8mm; font-size: 10pt; line-height: 14.5pt; }
-.rl-uvod p { text-indent: 0; margin-bottom: 2.5mm; }
-.legenda { list-style: none; padding: 0; margin: 3mm 0 4mm; }
-.legenda li { margin-bottom: 2.2mm; padding-left: 30mm; text-indent: -30mm; }
-
-.ziv { position: relative; break-inside: avoid; margin-top: 10mm; }
-.otvirak + .ziv { margin-top: 0; }
-.ziv-jm { font: 300 22pt/1.2 KText, serif; color: var(--acc); margin: .5mm 0 2.5mm; }
-.ziv-jm > span { position: relative; }
-.ziv p { text-indent: 0; font-size: 11.5pt; line-height: 16.5pt; }
-.ziv .ziv-veta { margin: 4mm 0 5mm; padding-left: 6mm; border-left: 1.2pt solid var(--zlato); font: italic 300 18pt/25pt KText, serif; color: var(--krev); }
-.ziv-pr { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; margin: 3mm 0 4mm; }
-.ziv-pr.jeden { grid-template-columns: 110mm; }
-.cesta { position: relative; height: 58mm; margin: 3mm 0 4mm; } .cesta img, .cesta svg { position: absolute; inset: 0; width: 165mm; height: 58mm; }
-.cs-o { font: 500 4px KText, serif; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: .9px; stroke-linejoin: round; }
-.tkanina-str { background: #F6F2EA; }
-.tk-j, .tk-j4 { font-family: KText, serif; fill: var(--ink); } .tk-j4 { font-size: 3.05px; } .tk-r { font: 400 2.4px KSans, sans-serif; fill: var(--mut); }
-.tk-ty { font: italic 500 5px KText, serif; fill: #fff; }
-
-.rl { position: relative; padding: 3.4mm 0 4mm; border-top: .4pt solid var(--hair); break-inside: avoid; }
-
-/* značka strany vpravo, jinak by s ní zmizelo i číslo předka (odstran_kotvy) */
-
-.legenda.zn-leg li { padding-left: 5mm; text-indent: -5mm; }
-.zn-leg .zn { text-indent: 0; text-align: left; width: 3.9mm; }
-
-.pj { margin: 0 0 3mm; } .pj-o { position: relative; }
-.pj-o img { display: block; width: 100%; aspect-ratio: 5.2; object-fit: cover; }
-.pj-o span { position: absolute; border: .8pt solid var(--zlato); border-radius: .6mm; }
-.pj figcaption { margin-top: 1mm; font-size: 8pt; }
-
-
-.lr { position: relative; break-inside: avoid; display: grid; grid-template-columns: 10mm 4mm 1fr; padding: .9mm 0 1mm;
-  border-bottom: .3pt solid #E7EAEE; }
-.lr-c { font: 500 8.6pt/1.45 KSans, sans-serif; color: #5E6369; font-variant-numeric: lining-nums tabular-nums; }
-.lr-jm { font-size: 9.6pt; line-height: 12.6pt; }
-.lr-d { grid-column: 3; font: 400 8.8pt/1.35 KSans, sans-serif; color: var(--mut); font-variant-numeric: lining-nums; }
-
-/* část IV: teď je řada na tobě */
-.konec-blok { position: relative; }
-.konec-blok.navazuje { margin-top: 12mm; }
-.konec-blok h3 { font: 300 30pt/1.2 KText, serif; color: var(--ink); margin: 0 0 2.5mm; }
-
-.otazka { position: relative; break-inside: avoid; margin: 0 0 6mm; }
-.konec-blok h3 { break-after: avoid; }
-
-.ot-t { text-indent: 0; font-size: 11pt; line-height: 15.5pt; margin-bottom: 1mm; }
-.linky { margin-top: 1mm; }
-.lin { height: 8.4mm; border-bottom: .45pt solid #C6CBD1; }
-.psani { position: relative; break-inside: avoid; margin: 0 0 10mm; }
-.psani:not(.nova-strana) { margin-top: 4mm; }
-.ps-h { font: 300 22pt/1.3 KText, serif; color: var(--acc); margin-bottom: 1.6mm; }
-.ps-q { text-indent: 0; font: italic 400 11pt/15.5pt KText, serif; color: var(--mut); margin-bottom: 2.5mm; }
-.ramy { display: grid; grid-template-columns: 1fr 1fr; column-gap: 9mm; row-gap: 0; }
-.ram { height: 78mm; border: .5pt solid #D6CFC0; background: #FAF7F0; display: flex; align-items: center; justify-content: center; }
-.ram span { font: 600 6.8pt/1 KSans, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #857A62; }
-.ram-pop { margin: 1mm 0 6mm; }
-.ram-b { break-inside: avoid; }
-.potomci { margin-top: 6mm; }
-.pt-rada { display: flex; justify-content: center; gap: 5mm; margin-bottom: 9mm; }
-.pt { border: .5pt solid #B7BDC5; height: 24mm; position: relative; }
-.pt-ja { width: 66mm; border-color: var(--acc); } .pt-d { width: 52mm; } .pt-v { width: 25mm; height: 30mm; }
-.pt-l { position: absolute; left: 2mm; top: 1.6mm; font: 500 7pt/1 KSans, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #767C84; }
-
-/* rejstřík a přílohy */
-.rejstrik { columns: 2; column-gap: 10mm; }
-.rj-pismeno { font: 300 14pt/1.3 KText, serif; color: var(--zlato-t); margin: 2mm 0 .6mm; break-after: avoid; }
+/* rejstřík a prameny */
+.rl-uvod { margin: 0 0 7mm; font-size: 10pt; line-height: 14.5pt; } .rl-uvod p { text-indent: 0; margin-bottom: 2.5mm; }
+.legenda { list-style: none; padding: 0; margin: 3mm 0 4mm; columns: 2; column-gap: 10mm; }
+.legenda li { margin-bottom: 1.6mm; padding-left: 5mm; text-indent: -5mm; break-inside: avoid; }
+.legenda .zn { text-indent: 0; text-align: left; width: 3.9mm; }
+.rejstrik { columns: 3; column-gap: 7mm; }
+.rj-pismeno { font: 300 14pt/1.3 KText, serif; color: var(--zlato-t); margin: 1.5mm 0 .4mm; break-after: avoid; }
 .rj-pismeno:first-child { margin-top: 0; }
-.lr-jm { display: flex; align-items: baseline; gap: 1.2mm; } .lr-jm b { font-weight: 600; }
-.rj .toc-bod { transform: translateY(-.8mm); margin: 0 1mm; }
-.priloha { position: relative; margin-bottom: 8mm; }
-.priloha + .priloha { break-before: page; }
-.priloha + .priloha.navazuje { break-before: auto; margin-top: 5mm; }
-.priloha h3 { margin-top: 0; font: 300 30pt/1.2 KText, serif; color: var(--ink); }
-.pramene { font: 400 9pt/1.45 KSans, sans-serif; padding-left: 4mm; }
-.pramene li { margin-bottom: 1mm; }
+.lr { position: relative; break-inside: avoid; display: grid; grid-template-columns: 7.5mm 3.6mm 1fr; padding: .6mm 0 .7mm; border-bottom: .3pt solid #E7EAEE; }
+.lr-c { font: 500 7.5pt/1.5 KSans, sans-serif; color: #5E6369; font-variant-numeric: lining-nums tabular-nums; }
+.lr-jm { font-size: 9pt; line-height: 11.8pt; display: flex; align-items: baseline; gap: 1.2mm; hyphens: none; } .lr-jm b { font-weight: 600; }
+.lr-jm .cs { font-size: 8pt; } .rj .toc-bod { transform: translateY(-.8mm); margin: 0 .5mm; }
+.lr-d { grid-column: 3; font: 400 7.6pt/1.35 KSans, sans-serif; color: var(--mut); font-variant-numeric: lining-nums; }
+.priloha { position: relative; margin-bottom: 8mm; padding-top: 1.5mm; }
+.priloha + .priloha { break-before: page; } .priloha + .priloha.navazuje { break-before: auto; margin-top: 5mm; }
+.priloha h3 { margin: 0 0 2.5mm; font: 300 30pt/1.2 KText, serif; color: var(--ink); }
+.pramene { font: 400 8.5pt/1.45 KSans, sans-serif; padding-left: 4mm; } .pramene li { margin-bottom: 1mm; }
 .po-arch { list-style: none; padding: 0; }
 .pr-arch { font-weight: 600; color: var(--acc); margin-top: 3mm; }
 .pr-arch ul { columns: 2; column-gap: 10mm; list-style: none; padding: 0; margin: 1mm 0 0; font-weight: 400; color: var(--ink); }
 .pr-arch .li-r { color: var(--zdroj); }
-.pr-obr { columns: 2; column-gap: 10mm; }
-.pr-obr li { break-inside: avoid; }
-.zadni { page: plna; width: 210mm; height: 297mm; background: var(--acc); }
-.za-in { position: absolute; left: 50mm; right: 50mm; bottom: 46mm; text-align: center; }
-.za-vejir svg { width: 100%; }
-.zadni .za-linka { margin: 10mm auto 6mm; }
+.pr-obr { columns: 2; column-gap: 10mm; } .pr-obr li { break-inside: avoid; }
+
+/* část IV: teď je řada na tobě */
+.konec h3 { font: 300 40pt/1.1 KText, serif; color: var(--ink); margin: 0 0 6mm; }
+.otazka { position: relative; break-inside: avoid; margin: 0 0 11mm; }
+.ot-t { text-indent: 0; font: 400 13pt/19pt KText, serif; margin-bottom: 1mm; hyphens: none; }
+.ps-q { text-indent: 0; font: italic 400 13pt/19pt KText, serif; color: var(--mut); margin-bottom: 4mm; max-width: 140mm; hyphens: none; }
+.lin { height: 9.6mm; border-bottom: .45pt solid #C6CBD1; }
+.fotka-vlepit { position: relative; width: 118mm; height: 78mm; margin: 0 auto; }
+.roh { position: absolute; width: 9mm; height: 9mm; background: linear-gradient(135deg, #D9C79C 50%, transparent 50%); }
+.r0 { left: 0; top: 0; } .r1 { right: 0; top: 0; transform: rotate(90deg); } .r2 { right: 0; bottom: 0; transform: rotate(180deg); } .r3 { left: 0; bottom: 0; transform: rotate(270deg); }
+.fotka-vlepit + .linky { width: 118mm; margin: 0 auto 6mm; }
+.potomci { margin: 6mm 0 10mm; }
+.pt-rada { display: flex; justify-content: center; gap: 5mm; margin-bottom: 9mm; }
+.pt { border: .5pt solid #B7BDC5; height: 22mm; position: relative; }
+.pt-ja { width: 66mm; border-color: var(--acc); } .pt-d { width: 50mm; } .pt-v { width: 23mm; height: 28mm; }
+.pt-l { position: absolute; left: 2mm; top: 1.6mm; font: 500 7pt/1 KSans, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #767C84; }
+.zadni { background: var(--acc); }
+.za-in { position: absolute; left: 60mm; right: 60mm; bottom: 34mm; text-align: center; } .za-vejir svg { width: 100%; }
+.zadni .za-linka { margin: 8mm auto 6mm; }
 .zadni p { text-indent: 0; font: 500 7.5pt/1.6 KSans, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #E7D5AE; }
-.poznamky h3 { font: 300 30pt/1.2 KText, serif; color: var(--ink); margin: 0 0 4mm; }
 """
 
-SPAD = 3   # spadávka v mm pro tiskárnu
-# Stejná sazba na papíru o spadávku větším: okraje stránek narostou o SPAD, celostránkové strany dostanou SPAD jako
-# průhledný rámeček (pozadí jde pod ním až na kraj) a obrázky, které sahají k ořezu, se od vazby o kousek zvětší.
-CSS_TISKARNA = f"""
-@page {{ size: {210 + 2 * SPAD}mm {297 + 2 * SPAD}mm; margin: {22 + SPAD}mm {20 + SPAD}mm {30 + SPAD}mm {25 + SPAD}mm;
-  @bottom-right {{ padding-bottom: {SPAD}mm; }} @bottom-left {{ padding-bottom: {SPAD}mm; }}
-  @bottom-right-corner {{ padding-bottom: {SPAD}mm; }} @bottom-left-corner {{ padding-bottom: {SPAD}mm; }} }}
-@page :left {{ margin: {22 + SPAD}mm {25 + SPAD}mm {30 + SPAD}mm {20 + SPAD}mm; }}
-@page plna {{ margin: 0; }}
-.obalka, .predsadka, .predel-c, .otv, .mapa-str, .zadni {{ width: {210 + 2 * SPAD}mm !important;
-  height: {296.9 + 2 * SPAD}mm !important; border: {SPAD}mm solid transparent; overflow: visible; }}
-.orez {{ overflow: clip; overflow-clip-margin: {SPAD}mm; }}
-.pc-vejir {{ bottom: -{SPAD}mm; }}
-.otv-img {{ transform: scale({(163 + SPAD) / 163 + .0005:.4f}); }}
-.otv.vpravo .otv-img {{ transform-origin: left bottom; }} .otv.vlevo .otv-img {{ transform-origin: right bottom; }}
-.mapa-ram {{ transform: scale({(297 + 2 * SPAD) / 297 + .0005:.4f}); }}
-.mapa-str.vpravo .mapa-ram {{ transform-origin: left center; }} .mapa-str.vlevo .mapa-ram {{ transform-origin: right center; }}
-"""
-
-KAPITOLY_VPRAVO = ("c-1", "c-2", "c-3", "c-4", "k-predkove", "k-prilohy")
 
 
-def sestav(kn, recto=(), adr_html=VYSTUP):
-    kn.obrazky, kn.pouzite_dok, kn.pouzite_vzp, kn.pouzite_pribehy = [], set(), set(), set()
-    kn.paty, kn.kresby = {}, set()
-    t = kn.t
-    kr = rody(kn)
+def sestav(kn, navic=(), adr_html=VYSTUP):
+    """Celá kniha v HTML. `navic` = kapitoly, před které přijde strana s kresbou, aby začaly na správné straně (zacni)."""
+    KN_ = sys.modules[__name__]
+    kn.obrazky, kn.pouzite_pribehy = [], set()
+    kn.paty, kn.kresby, kn.parita = {}, set(), {}
+    kn.kp_zapisy, kn.kp_pary = set(), set()   # zápis i dvojice jsou v knize jen jednou
+    t, kr = kn.t, rody(kn)
     kn.barva_rodu = {k: BARVY[i % len(BARVY)] for i, k in enumerate(kr)}
     rozdel_vzpominky(kn)
-    tel = [("c-1", predel(kn, 1, t["casti"][1], t["cast_lead"][1]) + kapitola_nejblizsi(kn),
-            [("c-1", t["casti"][1], "c", "I"), ("k-nejblizsi", t["k_rodice"], 2, ""), ("k-strom", t["k_strom"], 2, "")])]
-    if kr:
-        rody_h, rody_k, pz = [predel(kn, 2, t["casti"][2], rody_veta(kn))], [("c-2", t["casti"][2], "c", "II")], set()
-        kn.pouzite_z = pz
-        kratke = []
-        for i, k in enumerate(kr, 1):
-            h, kratky = rod_kapitola(kn, k, i, pz)
-            if kratky:
-                kratke.append(h)
-            if kratke and (not kratky or i == len(kr)):
-                rody_h.append(f'<section class="kapitola rody-kratke"{pata(kn, t["casti"][2])}>{"".join(kratke)}</section>')
-                kratke = []
-            if not kratky:
-                rody_h.append(h)
-            rody_k.append(("r%d" % k, nazev_rodu(kn, k), 2, f"{i:02d}"))
-        ph, pk = dalsi_pribehy(kn)
-        if ph:
-            rody_h.append(ph)
-            rody_k += [(k, x, 2, "") for k, x in pk]
-        op = kapitola_opakuje(kn)
-        if op:
-            rody_h.append(op)
-            rody_k.append(("k-opakuje", t["k_opakuje"], 2, ""))
-        tel.append(("c-2", "\n".join(rody_h), rody_k))
+    data, povolani_ = op_temata(kn)
+    vety = op_vety(kn, data)
+    telo, kap = [], []
+
+    def dej(h, *polozky):
+        if h:
+            telo.append(h)
+            kap.extend(polozky)
+    dej(zacni(kn, "c-1") + predel(kn, 1, t["casti"][1], t["cast_lead"][1]) + kapitola_nejblizsi(kn), ("c-1", t["casti"][1], "c", "I"),
+        ("k-nejblizsi", t["k_rodice"], 2, ""), ("k-strom", t["k_strom"], 2, ""))
+    dej(tkanina_strana(kn))
+    dej(zacni(kn, "c-2", sude=False) + predel(kn, 2, t["casti"][2], rody_veta(kn)), ("c-2", t["casti"][2], "c", "II"))
+    for i, k in enumerate(kr, 1):
+        dej(kapitola.kapitola(KN_, kn, k, i), ("r%d" % k, nazev_rodu(kn, k), 2, ""))
+    ph, pk = dalsi_pribehy(kn)
+    dej(ph, *((k, x, 2, "") for k, x in pk))
+    dej(prehledy.remesla(KN_, kn, povolani_, vety), ("k-remesla", t["op_h"]["prace"], 2, ""))
+    dej(kapitola_opakuje(kn, vety), ("k-opakuje", t["k_opakuje"], 2, ""))
+    dej(prehledy.zivoty(KN_, kn, vety), ("k-zivoty", t["k_zivoty"], 2, ""))
     mp, kd = mapa_strana(kn), kapitola_doba(kn)
     if mp or kd:
-        osa = jload(os.path.join(ROOT, "data", "casova_osa.json"), {})
-        tel.append(("c-3", predel(kn, 3, t["casti"][3], t["cast_lead"][3]) + mp + kd,
-                    [("c-3", t["casti"][3], "c", "III")] + ([("k-mapa", t["k_mapa"], 2, "")] if mp else [])
-                    + ([("k-doba", osa.get("nadpis") or t["k_doba"], 2, "")] if kd else [])))
-    zh, zk = kapitola_konec(kn, 0)
-    tel.append(("c-4", predel(kn, 4, t["casti"][4], t["konec_lead"]) + zh,
-                [("c-4", t["casti"][4], "c", "IV")] + [(k, x, 2, "") for k, x in zk if k in ("x-otazky", "x-pribeh")]))
-    ah = kapitola_predkove(kn)
-    if ah:
-        tel.append(("k-predkove", ah, [("k-predkove", t["k_predkove"], 1, "")]))
-    pp, ppk = kapitola_prilohy(kn)
-    tel.append(("k-prilohy", pp, [(k, x, 1, "") for k, x in ppk]))
-    kap = [x for _, _, ks in tel for x in ks]
-    body = [obalka(kn), titulni(kn), obsah(kn, kap)]
-    for k, h, _ in tel:
-        if k in recto:
-            body.append('<section class="strana prazdna"></section>')
-        body.append(h)
-    css = css_pisma(adr_html) + "\n" + CSS + "\n" + css_pat(kn)
+        dej(zacni(kn, "c-3") + predel(kn, 3, t["casti"][3], t["cast_lead"][3]), ("c-3", t["casti"][3], "c", "III"))
+        dej(mp, ("k-mapa", t["k_mapa"], 2, ""))
+        dej(kd, ("k-doba", jload(os.path.join(ROOT, "data", "casova_osa.json"), {}).get("nadpis") or t["k_doba"], 2, ""))
+    hotovo = set(re.findall(r"QQo(\d+)QQ", "".join(telo)))   # kdo v knize není jinde, má kotvu v rejstříku
+    pp, ppk = kapitola_prilohy(kn, hotovo)
+    dej(pp, *((k, x, 1, "") for k, x in ppk))
+    zh, zk = kapitola_konec(kn)
+    dej(zacni(kn, "c-4") + predel(kn, 4, t["casti"][4], t["konec_lead"]) + zh, ("c-4", t["casti"][4], "c", "IV"), *((k, x, 2, "") for k, x in zk))
+    h = "\n".join([obalka(kn), predsadka(kn), titulni(kn), obsah(kn, kap), *telo])
+    for k in navic:
+        h = h.replace(f"<!--{k}-->", vypln(), 1)
+    videno = set()
+
+    def jednou(m):   # druhá kotva téhož člověka by jen přidala nejednoznačnost
+        nova = m.group(1) not in videno
+        videno.add(m.group(1))
+        return m.group(0) if nova else ""
+    h = re.sub(r'<span class="kotva">QQ([\w-]+)QQ</span>', jednou, h)
+    css = "\n".join([css_pisma(adr_html), CSS, kapitola.CSS, prehledy.CSS, css_pat(kn)])
     vlastni = os.path.join(KN, "styl.css")
     if os.path.exists(vlastni):
         css += "\n" + open(vlastni, encoding="utf-8").read()
     return (f'<!DOCTYPE html><html lang="{kn.L.j}"><head><meta charset="utf-8"><title>{E(kn.v.get("nazev", ""))}</title>'
-            f'<style>{css}</style></head><body>' + "\n".join(body) + "</body></html>")
+            f'<style>{css}</style></head><body>{h}</body></html>')
+
+
+def srovnej(kn, strany, navic):
+    """Které kapitoly potřebují před sebe stranu navíc, aby začaly na správné straně. Posun se počítá postupně."""
+    posun, nove = 0, set()
+    for k in sorted((k for k in kn.parita if k in strany), key=strany.get):
+        bez = strany[k] + posun - (k in navic)
+        posun -= k in navic
+        if bez % 2 != kn.parita[k]:
+            nove.add(k)
+            posun += 1
+    return nove
 
 
 def chrome_pdf(html_path, pdf_path):
@@ -3182,34 +2772,6 @@ def odstran_kotvy(pdf, strany):
     d.save(pdf + ".tmp", garbage=3, deflate=True)
     d.close()
     os.replace(pdf + ".tmp", pdf)
-
-
-def pro_tiskarnu(kn, hp, out):
-    """Druhé PDF se spadávkou. Když by v něm strany vyšly jinak než v knize, raději nevznikne."""
-    cil, hp2 = out[:-4] + "_tiskarna.pdf", hp[:-5] + "_tiskarna.html"
-    if os.path.exists(cil):
-        os.remove(cil)
-    open(hp2, "w", encoding="utf-8").write(open(hp, encoding="utf-8").read().replace("</style>", CSS_TISKARNA + "</style>", 1))
-    chrome_pdf(hp2, cil)
-    os.remove(hp2)
-    txt = text_pdf(cil)
-    if mapa_stran(txt) != kn.strany or pocet_stran(txt) % 2:
-        os.remove(cil)
-        print("  POZOR: PDF pro tiskárnu nevzniklo, se spadávkou se strany posunuly (nejspíš kniha/styl.css mění okraje).")
-        return
-    odstran_kotvy(cil, kn.strany)
-    try:
-        import pymupdf
-        d = pymupdf.open(cil)
-        mm = 72 / 25.4
-        for p in d:
-            w, h = p.mediabox.width, p.mediabox.height
-            p.set_trimbox(pymupdf.Rect(SPAD * mm, SPAD * mm, w - SPAD * mm, h - SPAD * mm))
-        d.saveIncr()
-        d.close()
-    except ImportError:
-        pass   # bez údaje o ořezu ho tiskárna vystředí sama
-    print(f"  → {cil} (A4 se spadávkou {SPAD} mm, pro tiskárnu)")
 
 
 def text_pdf(pdf):
@@ -3295,12 +2857,9 @@ def vyrob(vid, d, jazyk, pdf=True):
     hp = os.path.join(adr, "kniha.html")
     print(f"{vid}: {len(kn.osoby)} předků")
     co_chybi(kn)
-    vpravo = kn.d["KONF"].get("kapitoly_vpravo", False)
-    recto = set()
-    tmp = os.path.join(adr, "_pruchod.pdf")
-    txt = ""
+    navic, tmp, txt = set(), os.path.join(adr, "_pruchod.pdf"), ""
     for pruchod in range(1, 8):
-        open(hp, "w", encoding="utf-8").write(sestav(kn, recto, adr))
+        open(hp, "w", encoding="utf-8").write(sestav(kn, navic, adr))
         if not pdf:
             print(f"  → {hp}")
             return kn
@@ -3309,36 +2868,25 @@ def vyrob(vid, d, jazyk, pdf=True):
         chrome_pdf(hp, tmp)
         txt = text_pdf(tmp)
         strany = mapa_stran(txt)
-        nove = set(recto)
-        if vpravo:   # jedna změna na průchod: prázdná strana před první kapitolou, která začíná vlevo
-            sude = [k for k in KAPITOLY_VPRAVO if k in strany and strany[k] % 2 == 0]
-            if sude:
-                k = sude[0]
-                nove.symmetric_difference_update({k})
-        zmena = strany != kn.strany or nove != recto
+        nove = srovnej(kn, strany, navic)
         print(f"  průchod {pruchod}: {pocet_stran(txt)} stran, {len(strany)} kotev")
-        kn.strany, recto = strany, nove
-        if not zmena:
+        if strany == kn.strany and nove == navic:
             break
-    fin = sestav(kn, recto, adr)
+        kn.strany, navic = strany, nove
+    fin = sestav(kn, navic, adr)
     out = os.path.join(VYSTUP, f"kniha_{vid}.pdf")
-    vypln = (pocet_stran(txt) + 1) % 2   # +1 = zadní strana
-    for _ in range(3):
-        open(hp, "w", encoding="utf-8").write(fin.replace(
-            "</body>", poznamky(kn) * vypln + zadni(kn) + "</body>"))
-        if os.path.exists(out):
-            os.remove(out)
-        chrome_pdf(hp, out)
-        txt = text_pdf(out)
-        if pocet_stran(txt) % 2 == 0:
-            break
-        vypln += 1
-    if mapa_stran(txt) != kn.strany:
+    vypln_ = 2 + -(pocet_stran(txt) + 4) % 4   # aspoň dvě strany poznámek; celek i s předsádkou a zadní stranou dělitelný čtyřmi
+    open(hp, "w", encoding="utf-8").write(fin.replace(
+        "</body>", "".join(poznamky(kn, not i) for i in range(vypln_)) + predsadka(kn) + zadni(kn) + "</body>"))
+    if os.path.exists(out):
+        os.remove(out)
+    chrome_pdf(hp, out)
+    txt = text_pdf(out)
+    if mapa_stran(txt) != kn.strany or pocet_stran(txt) % 4:
         print("  POZOR: čísla stran ve finálním PDF nesedí, spusť znovu")
     odstran_kotvy(out, kn.strany)
     os.remove(tmp)
     print(f"  → {out} ({pocet_stran(txt)} stran)")
-    pro_tiskarnu(kn, hp, out)
     return kn
 
 
@@ -3347,8 +2895,8 @@ INIT_VARIANTY = {
              "její předky. jmeno/genitiv: na obálce a v textu („Předkové Petra“). rod: m/z, tvary v závěrečné kapitole "
              "(jinak podle pohlaví osoby ego). obalka = obrázek bez přípony (kniha/obrazky/, dokumenty/, zdroje/). "
              "informatori = křestní jména příbuzných, jejichž údaje jsou ve faktech v závorce; v knize z nich bude "
-             "„(podle rodiny)“. kapitoly_vpravo: true = každá kapitola začne na pravé straně (přidá prázdné strany).",
-    "jazyk": "cs", "jazyk_dat": "cs", "informatori": [], "kapitoly_vpravo": False,
+             "„(podle rodiny)“. ",
+    "jazyk": "cs", "jazyk_dat": "cs", "informatori": [],
     "varianty": {"hlavni": {"ego": 1, "jmeno": "", "genitiv": "", "rod": "", "nazev": "Odkud pocházíme",
                             "podnazev": "", "autor": "", "venovani": "", "obalka": ""}},
 }
@@ -3373,36 +2921,6 @@ def init():
     print("Výstupy (kniha/vystup/) jsou mimo git: obsahují údaje o žijících.")
 
 
-def vyrob_rody(vid, d, jazyk, cisla, pdf=True):
-    """Jen kapitoly vybraných rodů v novém formátu 210 × 260 mm, každá začíná na levé straně."""
-    kn = Kniha(vid, d, jazyk)
-    kr = rody(kn)
-    if cizi := [k for k in cisla if k not in kr]:
-        sys.exit(f"Rod {cizi[0]} v knize není (možnosti: {', '.join(map(str, kr))})")
-    kn.barva_rodu = {x: BARVY[i % len(BARVY)] for i, x in enumerate(kr)}
-    rozdel_vzpominky(kn)
-    adr = os.path.join(VYSTUP, vid)
-    os.makedirs(adr, exist_ok=True)
-    hp, out = os.path.join(adr, "rody.html"), os.path.join(VYSTUP, f"rody_{vid}.pdf")
-    kn.kp_zapisy, kn.kp_pary = set(), set()   # zápis i dvojice jsou v knize jen jednou
-    kap = [kapitola.kapitola(sys.modules[__name__], kn, k, kr.index(k) + 1) for k in cisla]
-    telo, pocet = "".join(x for x, _ in kap), sum(x for _, x in kap)
-    open(hp, "w", encoding="utf-8").write(
-        f'<!DOCTYPE html><html lang="{kn.L.j}"><head><meta charset="utf-8"><style>{css_pisma(adr)}\n{CSS}\n{kapitola.CSS}</style></head>'
-        f'<body><section class="kp-plna kp-ukazka"></section>{telo}</body></html>')
-    if not pdf:
-        print(f"  → {hp}")
-        return
-    if os.path.exists(out):
-        os.remove(out)
-    chrome_pdf(hp, out)
-    odstran_kotvy(out, {})
-    vyslo = pocet_stran(text_pdf(out)) - 1
-    print(f"  → {out} ({vyslo} stran a předsádka)")
-    if vyslo != pocet or any(x % 2 for _, x in kap):
-        print(f"  POZOR: má vyjít {pocet} stran a každá kapitola sudá ({', '.join(str(x) for _, x in kap)}), dvojstrany se posunuly: zkrať text rodu nebo životopis")
-
-
 def main():
     if sys.argv[1:2] in (["-h"], ["--help"], []):
         sys.exit(__doc__.strip())
@@ -3413,11 +2931,6 @@ def main():
     if "--jazyk" in argv:
         i = argv.index("--jazyk")
         jaz = argv[i + 1]
-        del argv[i:i + 2]
-    rod = None
-    if "--rod" in argv:
-        i = argv.index("--rod")
-        rod = [int(x) for x in argv[i + 1].split(",")]
         del argv[i:i + 2]
     args = [a for a in argv if not a.startswith("--")]
     konf = nacti_konfig()
@@ -3438,9 +2951,6 @@ def main():
             sys.exit(f"Neznámá varianta: {vid} (možnosti: {', '.join(konf['varianty'])})")
         v = konf["varianty"][vid]
         jazyk = Jazyk(jaz or v.get("jazyk") or konf["jazyk"], konf["jazyk_dat"], konf["informatori"])
-        if rod is not None:
-            vyrob_rody(vid, d, jazyk, rod, pdf)
-            continue
         vyrob(vid, d, jazyk, pdf=pdf)
     for j, ch in CHYBAJUCE.items():
         p = os.path.join(VYSTUP, f"chybejici_preklady_{j}.json")
