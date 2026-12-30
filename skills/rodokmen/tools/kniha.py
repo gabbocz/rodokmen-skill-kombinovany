@@ -28,6 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
+import kapitola
 import kresby, opakuje, osoby_data, priciny_web, sazba, vlakna, zivot  # noqa: E402
 from osoby_data import side_zije, zije  # noqa: E402
 
@@ -3372,6 +3373,28 @@ def init():
     print("Výstupy (kniha/vystup/) jsou mimo git: obsahují údaje o žijících.")
 
 
+def vyrob_rod(vid, d, jazyk, k):
+    """Jen kapitola jednoho rodu v novém formátu 210 × 260 mm, začíná na levé straně."""
+    kn = Kniha(vid, d, jazyk)
+    kr = rody(kn)
+    if k not in kr:
+        sys.exit(f"Rod {k} v knize není (možnosti: {', '.join(map(str, kr))})")
+    kn.barva_rodu = {x: BARVY[i % len(BARVY)] for i, x in enumerate(kr)}
+    rozdel_vzpominky(kn)
+    adr = os.path.join(VYSTUP, vid)
+    os.makedirs(adr, exist_ok=True)
+    hp, out = os.path.join(adr, f"rod_{k}.html"), os.path.join(VYSTUP, f"rod_{vid}_{k}.pdf")
+    telo = kapitola.kapitola(sys.modules[__name__], kn, k, kr.index(k) + 1)
+    open(hp, "w", encoding="utf-8").write(
+        f'<!DOCTYPE html><html lang="{kn.L.j}"><head><meta charset="utf-8"><style>{css_pisma(adr)}\n{CSS}\n{kapitola.CSS}</style></head>'
+        f'<body><section class="kp-plna kp-predsadka"></section>{telo}</body></html>')
+    if os.path.exists(out):
+        os.remove(out)
+    chrome_pdf(hp, out)
+    odstran_kotvy(out, {})
+    print(f"  → {out} ({pocet_stran(text_pdf(out))} stran)")
+
+
 def main():
     if sys.argv[1:2] in (["-h"], ["--help"], []):
         sys.exit(__doc__.strip())
@@ -3382,6 +3405,11 @@ def main():
     if "--jazyk" in argv:
         i = argv.index("--jazyk")
         jaz = argv[i + 1]
+        del argv[i:i + 2]
+    rod = None
+    if "--rod" in argv:
+        i = argv.index("--rod")
+        rod = int(argv[i + 1])
         del argv[i:i + 2]
     args = [a for a in argv if not a.startswith("--")]
     konf = nacti_konfig()
@@ -3402,6 +3430,9 @@ def main():
             sys.exit(f"Neznámá varianta: {vid} (možnosti: {', '.join(konf['varianty'])})")
         v = konf["varianty"][vid]
         jazyk = Jazyk(jaz or v.get("jazyk") or konf["jazyk"], konf["jazyk_dat"], konf["informatori"])
+        if rod is not None:
+            vyrob_rod(vid, d, jazyk, rod)
+            continue
         vyrob(vid, d, jazyk, pdf=pdf)
     for j, ch in CHYBAJUCE.items():
         p = os.path.join(VYSTUP, f"chybejici_preklady_{j}.json")
