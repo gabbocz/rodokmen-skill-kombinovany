@@ -3373,26 +3373,30 @@ def init():
     print("Výstupy (kniha/vystup/) jsou mimo git: obsahují údaje o žijících.")
 
 
-def vyrob_rod(vid, d, jazyk, k):
-    """Jen kapitola jednoho rodu v novém formátu 210 × 260 mm, začíná na levé straně."""
+def vyrob_rody(vid, d, jazyk, cisla):
+    """Jen kapitoly vybraných rodů v novém formátu 210 × 260 mm, každá začíná na levé straně."""
     kn = Kniha(vid, d, jazyk)
     kr = rody(kn)
-    if k not in kr:
-        sys.exit(f"Rod {k} v knize není (možnosti: {', '.join(map(str, kr))})")
+    if cizi := [k for k in cisla if k not in kr]:
+        sys.exit(f"Rod {cizi[0]} v knize není (možnosti: {', '.join(map(str, kr))})")
     kn.barva_rodu = {x: BARVY[i % len(BARVY)] for i, x in enumerate(kr)}
     rozdel_vzpominky(kn)
     adr = os.path.join(VYSTUP, vid)
     os.makedirs(adr, exist_ok=True)
-    hp, out = os.path.join(adr, f"rod_{k}.html"), os.path.join(VYSTUP, f"rod_{vid}_{k}.pdf")
-    telo = kapitola.kapitola(sys.modules[__name__], kn, k, kr.index(k) + 1)
+    hp, out = os.path.join(adr, "rody.html"), os.path.join(VYSTUP, f"rody_{vid}.pdf")
+    kap = [kapitola.kapitola(sys.modules[__name__], kn, k, kr.index(k) + 1) for k in cisla]
+    telo, pocet = "".join(x for x, _ in kap), sum(x for _, x in kap)
     open(hp, "w", encoding="utf-8").write(
         f'<!DOCTYPE html><html lang="{kn.L.j}"><head><meta charset="utf-8"><style>{css_pisma(adr)}\n{CSS}\n{kapitola.CSS}</style></head>'
-        f'<body><section class="kp-plna kp-predsadka"></section>{telo}</body></html>')
+        f'<body><section class="kp-plna kp-ukazka"></section>{telo}</body></html>')
     if os.path.exists(out):
         os.remove(out)
     chrome_pdf(hp, out)
     odstran_kotvy(out, {})
-    print(f"  → {out} ({pocet_stran(text_pdf(out))} stran)")
+    vyslo = pocet_stran(text_pdf(out)) - 1
+    print(f"  → {out} ({vyslo} stran a předsádka)")
+    if vyslo != pocet or any(x % 2 for _, x in kap):
+        print(f"  POZOR: má vyjít {pocet} stran a každá kapitola sudá ({', '.join(str(x) for _, x in kap)}), dvojstrany se posunuly: zkrať text rodu nebo životopis")
 
 
 def main():
@@ -3409,7 +3413,7 @@ def main():
     rod = None
     if "--rod" in argv:
         i = argv.index("--rod")
-        rod = int(argv[i + 1])
+        rod = [int(x) for x in argv[i + 1].split(",")]
         del argv[i:i + 2]
     args = [a for a in argv if not a.startswith("--")]
     konf = nacti_konfig()
@@ -3431,7 +3435,7 @@ def main():
         v = konf["varianty"][vid]
         jazyk = Jazyk(jaz or v.get("jazyk") or konf["jazyk"], konf["jazyk_dat"], konf["informatori"])
         if rod is not None:
-            vyrob_rod(vid, d, jazyk, rod)
+            vyrob_rody(vid, d, jazyk, rod)
             continue
         vyrob(vid, d, jazyk, pdf=pdf)
     for j, ch in CHYBAJUCE.items():
