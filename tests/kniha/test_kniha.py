@@ -200,8 +200,10 @@ try:
     ok("statická písma z kniha/pisma (ne variabilní: Type3 v PDF)", "Newsreader-Regular.ttf" in h and "font-variation-settings" not in h)
     ok("zápis z kapitoly rodu se v rodinných listech neopakuje", len(re.findall(r"img/z_ukazka_krest_jan_novak_1890[\w-]*\.jpg", h)) == 1)
     ok("prameny po archivech", h.count('class="pr-arch"') >= 1 and h.count("SOA Zámrsk") == 1)
-    ok("společná fotka prarodičů místo rámečku", 'class="par-foto"' in nejbl and "foto_ukazka_svatba" in nejbl
-       and nejbl.count('class="ram-foto"') == 3, nejbl.count('class="ram-foto"'))
+    ok("společná fotka u obou párů prarodičů, v části I žádný prázdný rámeček", nejbl.count('class="par-foto"') == 2
+       and 'class="ram-foto' not in nejbl, nejbl.count('class="ram-foto'))
+    ok("popisek fotky se ve zdrojích neopakuje", h.count("neznámí novomanželé") == 2, h.count("neznámí novomanželé"))
+    ok("žijící rodiče mají fotku, protože je u ní do_knihy", "foto_ukazka_portret_josef" in nejbl and "foto_ukazka_portret_eva" in nejbl)
     strany_stromu = re.findall(r'<section class="strana mapa-str strom-str.*?</section>', h, re.S)
     ok("rodokmen: tátova a mámina strana", len(strany_stromu) == 2 and "František Novák" in strany_stromu[0] and "Karel Dvořák" in strany_stromu[1]
        and "Karel Dvořák" not in strany_stromu[0])
@@ -312,6 +314,18 @@ try:
        and "Mlýn" in open(os.path.join(maly, "kniha", "vystup", "hlavni", "kniha.html"), encoding="utf-8").read())
     ok("kniha pro otce hlásí „dědečka“ v LINES, citaci ne", "LINES 8 („Dědeček“)" in otec and "LINES 10" not in otec
        and "životopis 4 („Děda“)" in otec and "pribeh_a.md („babička“)" in otec and "z pohledu" not in prvni, r.stdout + r.stderr[-300:])
+    dp = os.path.join(maly, "data", "dokumenty.json")
+    fotky = json.load(open(dp, encoding="utf-8"))
+    osoby[3].update(y="* 1990", f=[], note="Žijící.")
+    open(os.path.join(maly, "data", "osoby.py"), "w", encoding="utf-8").write(
+        f"P = {osoby!r}\nSAME = {{}}\nLINES = {{}}\nSIDE = []\nISSUES = []\n")
+    shutil.copyfile(os.path.join(maly, "vyrezy", "foto_a.jpg"), os.path.join(maly, "vyrezy", "foto_ziva.jpg"))
+    videt = []
+    for souhlas in ({}, {"do_knihy": "ano"}, {"do_knihy": True}):
+        json.dump(fotky + [{"img": "foto_ziva", "popis": "Marie", "osoby": [3], **souhlas}], open(dp, "w", encoding="utf-8"))
+        subprocess.run(kniha + ["hlavni", "--bez-pdf"], capture_output=True, cwd=maly)
+        videt.append("foto_ziva" in open(os.path.join(maly, "kniha", "vystup", "hlavni", "kniha.html"), encoding="utf-8").read())
+    ok("fotka žijícího jen s výslovným do_knihy: true", videt == [False, False, True], videt)
     ok("malý strom nemá kapitolu Co se u nás opakuje", "k-opakuje" not in ho)
     ok("malý strom: rodokmen bez větviček a bez prázdných pokolení", 'class="st-c st-v"' not in hm and hm.count('strom-str ') >= 1)
 finally:

@@ -86,7 +86,7 @@ Bez podkladů kniha vyjde taky: otvíráky rodů bez obrázku, mapa bez reliéfu
 podklady s sebou (`template/ukazka_kniha/`), síť nepotřebuje.
 
 Žijící lidé (poznámka „Žijící…“, rok narození v posledních 100 letech bez úmrtí, nebo otevřené „1960–“) mají v knize
-jen jméno; v otázkách pro rodinu jen jméno a věk při události, ne svatba ani místa. Sourozence ze `SIDE`, kteří mohou
+jen jméno (fotku jen se souhlasem, viz Fotky); v otázkách pro rodinu jen jméno a věk při události, ne svatba ani místa. Sourozence ze `SIDE`, kteří mohou
 žít, kniha vynechá. Zemřelí jsou v knize celí, i nedávní.
 Odkaz `[[128]]` v ručně psaném textu se vysází jako „jméno (s. 57)“ se skutečnou stranou.
 
@@ -144,8 +144,9 @@ nenahrávej ani nezveřejňuj**, předej ho uživateli.
 
 Na strany rodičů a prarodičů jde snímek z `data/dokumenty.json` (`data.md`), jehož název začíná `foto` nebo obsahuje
 `portret` a `osoby` jsou právě ti dva (společná fotka), jinak právě ten jeden. Víc možností: portrét má přednost, pak
-pořadí v souboru. Snímky hrobů, domů a dokladů (podle názvu a popisku) kniha přeskočí. Kdo fotku nemá, žije
-nebo nemá v datech jediný rok (mohl by žít), má rámeček na vlepení. Které fotky, údaje a mapy chybí, vypíše běh hned
+pořadí v souboru. Snímky hrobů, domů a dokladů (podle názvu a popisku) kniha přeskočí. Kdo fotku nemá, má
+rámeček na vlepení. Fotku toho, kdo žije nebo nemá v datech jediný rok (mohl by žít), kniha vytiskne jen
+s `"do_knihy": true` u snímku; dopiš ho, až když uživatel potvrdí, že s tím dotyčný souhlasí. Které fotky, údaje a mapy chybí, vypíše běh hned
 na začátku: projdi to s uživatelem před tiskem.
 
 ## Vlastní texty: `kniha/texty/`

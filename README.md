@@ -218,8 +218,8 @@ a pak přijdou na řadu knihy.
   </picture>
 </p>
 
-Pro příbuzné, kteří web neotevřou, a jako dárek. Vypráví o rodičích a prarodičích, kapitolu rodu otevírá stará mapa
-jeho obce a poslední část patří čtenáři: otázky pro rodinu a stránky na jeho vlastní příběh. Otázky Claude skládá
+Pro příbuzné, kteří web neotevřou, a jako dárek. Začíná fotkami rodičů a prarodičů a rodokmenem, kapitolu rodu otevírá stará mapa
+jeho obce, životy předků uvádí celostránková kresba, ve které se vlákna všech rodů sbíhají ke čtenáři, a poslední část patří čtenáři: otázky pro rodinu a stránky na jeho vlastní příběh. Otázky Claude skládá
 z dat, takže sedí na konkrétní lidi:
 
 > *V srpnu 1968 přijela vojska Varšavské smlouvy. Babička Anna Šimková tehdy měla 38 let. Kde byla 21. srpna

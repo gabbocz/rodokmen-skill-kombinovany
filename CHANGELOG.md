@@ -26,6 +26,10 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - Místo kruhového vějíře je strom: jedna strana pro tátovy předky, jedna pro máminy, šest pokolení se jmény a barvami rodů.
 - Pod předky jsou i jejich zemřelí sourozenci. Domněnky jsou čárkovaně.
 
+**Tištěná kniha: fotky rodičů**
+- Fotku žijícího rodiče nebo prarodiče může kniha vytisknout, když k ní Claude po vašem potvrzení dopíše souhlas. Bez něj zůstane rámeček na vlepení.
+- Ukázková kniha má fotky u rodičů i u všech prarodičů.
+
 **Tištěná kniha: méně, ale souvisle**
 - Kniha nic neříká dvakrát: u rodů zmizely závěrečné věty o příbuzenství, řady majitelů a kódy archivů pod obrázky. Prameny najdeš vzadu.
 - Číslování a značky jistoty jsou jen u rejstříku, v textu je místo nich slovo.

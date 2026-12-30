@@ -757,11 +757,13 @@ def obrazek(kn, meno, popis="", trida="foto"):
     plny = dok.get("popis") or popis if dok else popis
     kratky = popis or re.split(r" – výřez| – výrez| – (?:Zdroj|zdroj)|\. Zdroj:|\. Současn|\. Súčasn|\. Historick"
                                r"|\. Rodinný doklad", plny)[0]
-    if (meno, plny) not in kn.obrazky:
-        kn.obrazky.append((meno, plny))
+    cislo = ""   # do Zdrojů obrázků jde jen to, co popisek pod obrázkem neříká celé
+    if kratky != plny:
+        if (meno, plny) not in kn.obrazky:
+            kn.obrazky.append((meno, plny))
+        cislo = f'<span class="obr-c"> [{kn.t["obr"]}{sazba.NBSP}{kn.obrazky.index((meno, plny)) + 1}]</span>'
     rel = priprav(kn, src, re.sub(r"[^\w.-]", "_", meno) + ".jpg")
-    return (f'<figure class="{trida}"><img src="{rel}" alt=""><figcaption>{inline(kratky, kn)}'
-            f'<span class="obr-c"> [{kn.t["obr"]}{sazba.NBSP}{kn.obrazky.index((meno, plny)) + 1}]</span></figcaption></figure>')
+    return (f'<figure class="{trida}"><img src="{rel}" alt=""><figcaption>{inline(kratky, kn)}{cislo}</figcaption></figure>')
 
 
 # ───────────────────────── strany ─────────────────────────
@@ -985,13 +987,15 @@ def zemrel(p):
 
 def podoby(kn, osoby):
     """Fotky z dokumenty.json, na kterých jsou právě tihle lidé: „foto…“ nebo „…portret…“ v názvu, portrét první.
-    Snímky hrobů, domů a dokladů nejsou podoba. Žijící
-    a lidé bez jediného data mají v knize jen jméno."""
-    if any(x not in kn.mnoz or not zemrel(kn.d["P"][x]) for x in osoby):
+    Snímky hrobů, domů a dokladů nejsou podoba. Kdo žije nebo by mohl žít, má fotku jen s "do_knihy": true."""
+    if any(x not in kn.mnoz for x in osoby):
         return []
+    souhlas = any(not zemrel(kn.d["P"][x]) for x in osoby)
     out = []
     for x in kn.d["DOK"]:
         jm = os.path.basename(str(x.get("img", ""))).casefold()
+        if souhlas and x.get("do_knihy") is not True:
+            continue
         je_portret = re.search(r"portr[eé]t", jm)
         if ((je_portret or jm.startswith("foto")) and not neni_podoba(jm, str(x.get("popis") or ""))
                 and {kn.kanon(o) for o in x.get("osoby") or []} == set(osoby) and zdroj_obrazku(x["img"])):
@@ -2625,7 +2629,7 @@ def kapitola_prilohy(kn):
                f'<p>{E(K.get("pramene_text") or t["pramene_text"])}</p><ul class="pramene po-arch">{"".join(pr)}</ul></div>')
     obr = "".join(f'<li>{"" if m in kn.d["Z"] else "<b>[" + t["obr"] + sazba.NBSP + str(i) + "]</b> "}{inline(kn.L.preloz(p), kn)}</li>'
                   for i, (m, p) in enumerate(kn.obrazky, 1))
-    zdroje = (f'<div class="priloha navazuje">{kotva("k-obrazky")}<h4>{E(t["p_obrazky"])}</h4><ul class="pramene">{obr}'
+    zdroje = (f'<div class="priloha navazuje">{kotva("k-obrazky")}<h4>{E(t["p_obrazky"])}</h4><ul class="pramene pr-obr">{obr}'
               f'<li>{E(K.get("obrazky_text") or t["obrazky_text"])}</li>'
               + (f'<li>{E(t["mapy_text"])}</li>' if os.path.isdir(PODKLADY) else "") + '</ul></div>')
     return (f'<section class="kapitola prilohy"{pata(kn, t["k_prilohy"])}>{otvirak(kn, "k-prilohy", "", t["p_rejstrik"])}{seznam}{pramene}{zdroje}</section>',
@@ -3035,6 +3039,8 @@ h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 .pr-arch { font-weight: 600; color: var(--acc); margin-top: 3mm; }
 .pr-arch ul { columns: 2; column-gap: 10mm; list-style: none; padding: 0; margin: 1mm 0 0; font-weight: 400; color: var(--ink); }
 .pr-arch .li-r { color: var(--zdroj); }
+.pr-obr { columns: 2; column-gap: 10mm; }
+.pr-obr li { break-inside: avoid; }
 .zadni { page: plna; width: 210mm; height: 297mm; background: var(--acc); }
 .za-in { position: absolute; left: 50mm; right: 50mm; bottom: 46mm; text-align: center; }
 .za-vejir svg { width: 100%; }
