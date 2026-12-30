@@ -171,7 +171,7 @@ try:
                        errors="replace", cwd=proj)
     ok("sestavení HTML", r.returncode == 0, r.stdout[-600:] + r.stderr[-600:])
     h = open(os.path.join(proj, "kniha", "vystup", "hlavni", "kniha.html"), encoding="utf-8").read()
-    for k in ("c-1", "k-nejblizsi", "k-vejir", "c-2", "r8", "r15", "k-opakuje", "c-3", "k-mapa", "k-doba", "c-4", "k-konec",
+    for k in ("c-1", "k-nejblizsi", "k-strom", "c-2", "r8", "r15", "k-opakuje", "c-3", "k-mapa", "k-doba", "c-4", "k-konec",
               "k-predkove", "k-prilohy"):
         ok(f"kapitola {k}", f"QQ{k}QQ" in h)
     ok("pořadí: části I–IV, pak rodinné listy a přílohy",
@@ -190,7 +190,7 @@ try:
     ok("každý rod má vlastní výřez staré mapy", len(set(re.findall(r"img/stara_([\w-]+)\.jpg", h))) == 8)
     ok("mapa s reliéfem a větou o rodech", '<image href="img/relief.jpg"' in h and re.search(r"Na\strzích\sa\spoutích", h))
     ok("časová osa", h.count('class="osa-u') >= 5)
-    nejbl = h[h.index("QQk-nejblizsiQQ"):h.index("QQk-vejirQQ")]
+    nejbl = h[h.index("QQk-nejblizsiQQ"):h.index("QQk-stromQQ")]
     ok("žijící rodiče v části I jen jménem", "Josef Novák" in nejbl and "1952" not in nejbl and "1955" not in nejbl)
     ok("statická písma z kniha/pisma (ne variabilní: Type3 v PDF)", "Newsreader-Regular.ttf" in h and "font-variation-settings" not in h)
     ok("zápis z kapitoly rodu se v rodinných listech neopakuje", len(re.findall(r"img/z_ukazka_krest_jan_novak_1890[\w-]*\.jpg", h)) == 1)
@@ -198,10 +198,15 @@ try:
     ok("číslo předka není pod značkou strany", ".rl-hl .kotva { right: 0;" in h)
     ok("společná fotka prarodičů místo rámečku", 'class="par-foto"' in nejbl and "foto_ukazka_svatba" in nejbl
        and nejbl.count('class="ram-foto"') == 3, nejbl.count('class="ram-foto"'))
-    vejir = h[h.index('<svg class="vejir"'):]
-    vejir = vejir[:vejir.index("</svg>")]
-    velikosti = [float(x) / 0.3528 for x in re.findall(r'<text transform[^>]*style="font-size:([\d.]+)px"', vejir)]
-    ok("vějíř: jména předků aspoň 5,5 b.", len(velikosti) > 80 and min(velikosti) >= 5.5, velikosti and min(velikosti))
+    strany_stromu = re.findall(r'<section class="strana mapa-str strom-str.*?</section>', h, re.S)
+    ok("rodokmen: tátova a mámina strana", len(strany_stromu) == 2 and "František Novák" in strany_stromu[0] and "Karel Dvořák" in strany_stromu[1]
+       and "Karel Dvořák" not in strany_stromu[0])
+    velikosti = [float(x) / 0.3528 for x in re.findall(r'class="st-j"[^>]*font-size:([\d.]+)px', "".join(strany_stromu))]
+    ok("rodokmen: jména předků aspoň 6 b.", len(velikosti) > 80 and min(velikosti) >= 6, velikosti and min(velikosti))
+    ok("rodokmen: sourozenci podle věku, nejistý s otazníkem", re.search(r">Václav\s\(\?\)\sasi\s1914–1978<.*>Anna\s1920–1922<.*>Josef\s1923–1998<", strany_stromu[0], re.S))
+    ok("rodokmen: žijící jen jménem", "Josef Novák" in strany_stromu[0] and "1952" not in strany_stromu[0] and "1955" not in strany_stromu[1])
+    kn_ = type("K", (), dict(d=dict(SOUR={"a": dict(n="Ema", rodice=[16, None], nar="1899"), "b": dict(n="Jan", rodice=[None, 17], nar="1890")}), kanon=staticmethod(lambda n: n)))()
+    ok("sourozenci i po jednom rodiči", [x["n"] for x in K_.sourozenci(kn_, 8)] == ["Jan", "Ema"] and K_.sourozenci(kn_, 9) == [])
     ok("zápatí s názvem rodu", re.search(r'@page pata\d+ \{ @bottom-right \{ content: "Novákovi"', h) and "page:pata" in rod8)
     ok("dlouhé rody mají otvírák", "rod-kratky" not in h[h.index("<body>"):])
     ok("obálka bez fotky má kresbu vějíře", 'class="ob-kresba"' in h)
@@ -256,7 +261,6 @@ try:
     ok("bez nastavení: 2. pád z dat na obálce", "Předkové Petry" in hm)
     ok("bez nastavení: běh řekne, co chybí", all(x in r.stdout for x in ("jmeno:", "genitiv:", "Marie Dlouhá", "kniha_podklady.py")), r.stdout)
     ok("popis s dvojtečkou není řemeslo", "Vojenská služba: útvar" in hm.replace(NBSP, " ") and "Byl vojenská" not in hm.replace(NBSP, " "))
-    vejir = hm[hm.index('<svg class="vejir"'):]
     # předek dvakrát (alias mimo P), fotka bez popisku, otec bez fotky a bez poznámky
     osoby[2].update(y="1960–2015")
     del osoby[6]
@@ -290,7 +294,7 @@ try:
     ok("kniha pro otce hlásí „dědečka“ v LINES, citaci ne", "LINES 8 („Dědeček“)" in otec and "LINES 10" not in otec
        and "životopis 4 („Děda“)" in otec and "pribeh_a.md („babička“)" in otec and "z pohledu" not in prvni, r.stdout + r.stderr[-300:])
     ok("malý strom nemá kapitolu Co se u nás opakuje", "k-opakuje" not in ho)
-    ok("malý strom: vějíř jen o kruh dál", vejir[:vejir.index("</svg>")].count("<path") == 2 + 4 + 8)
+    ok("malý strom: rodokmen bez větviček a bez prázdných pokolení", 'class="st-c st-v"' not in hm and hm.count('strom-str ') >= 1)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

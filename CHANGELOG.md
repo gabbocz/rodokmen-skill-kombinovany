@@ -19,6 +19,10 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
 - U předka je proužek z matriky s jeho jménem v zlatém rámečku, pokud je v zápisu jméno označené.
 - Vzdálení předkové a rejstřík jmen jsou jeden Rejstřík předků podle abecedy.
 
+**Tištěná kniha: rodokmen na dvojstraně**
+- Místo kruhového vějíře je strom: vlevo tátova strana, vpravo mámina, šest pokolení se jmény a barvami rodů.
+- Pod předky jsou i jejich zemřelí sourozenci. Domněnky jsou čárkovaně.
+
 ## 2.0.0 – 30. 12. 2026
 
 Web je teď hlavně o lidech. Data projektu zůstávají, jak jsou, a aktualizaci Claude nabídne sám. Staré adresy fungují dál.

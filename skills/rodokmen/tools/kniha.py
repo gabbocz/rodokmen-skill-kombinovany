@@ -81,7 +81,7 @@ T = {
            "plow": "jedna z možností; uvádíme ji, aby bylo vidět, kam stopa vede.",
            "fam": "podle rodinných dokladů a vzpomínek."},
   symboly="* narození · × sňatek · † úmrtí · čp. číslo popisné domu",
-  k_vejir="Vějíř předků", k_mapa="Kde žili", k_rody="Rody", k_pribehy="Příběhy",
+  k_mapa="Kde žili", k_rody="Rody", k_pribehy="Příběhy",
   k_predkove="Životy předků", k_konec="Teď je řada na tobě", k_prilohy="Přílohy", obsah="Obsah",
   p_zoznam="Seznam předků", p_pramene="Prameny", p_obrazky="Zdroje obrázků",
   obalka_pre="Předkové {genitiv}",
@@ -93,7 +93,6 @@ T = {
   uvod_cisla=("Každý předek má v knize své číslo. Otec osoby s číslem <i>n</i> má číslo 2<i>n</i>, matka 2<i>n</i>+1: "
               "{jmeno} má jedničku, rodiče dvojku a trojku, prarodiče čísla 4 až 7. Jméno předka najdete "
               "v rejstříku na konci knihy, i se stranou, kde o něm píšeme."),
-  vejir_pop="Zatím neznámé předky ukazují prázdná pole. Barva pole říká, jak jistý je předek.",
   vzpominky="Co se v rodině vypráví",
   predkove_lead=("Rodiče, prarodiče a dvě pokolení před nimi, jak o nich mluví zápisy. Všichni ostatní předkové, "
                  "které známe, jsou v rejstříku na konci knihy."),
@@ -138,7 +137,7 @@ T = {
            "plow": "jedna z možností; uvádzame ju, aby bolo vidno, kam stopa vedie.",
            "fam": "podľa rodinných dokladov a spomienok."},
   symboly="* narodenie · × sobáš · † úmrtie · č. d. číslo domu",
-  k_vejir="Vejár predkov", k_mapa="Kde žili", k_rody="Rody", k_pribehy="Príbehy",
+  k_mapa="Kde žili", k_rody="Rody", k_pribehy="Príbehy",
   k_predkove="Životy predkov", k_konec="Teraz je rad na tebe", k_prilohy="Prílohy", obsah="Obsah",
   p_zoznam="Zoznam predkov", p_pramene="Pramene", p_obrazky="Zdroje obrázkov",
   obalka_pre="Predkovia {genitiv}",
@@ -150,7 +149,6 @@ T = {
   uvod_cisla=("Každý predok má v knihe svoje číslo. Otec osoby s číslom <i>n</i> má číslo 2<i>n</i>, matka "
               "2<i>n</i>+1: {jmeno} má jednotku, rodičia dvojku a trojku, starí rodičia čísla 4 až 7. Meno predka "
               "nájdete v registri na konci knihy, aj so stranou, kde o ňom píšeme."),
-  vejir_pop="Zatiaľ neznámych predkov ukazujú prázdne polia. Farba poľa hovorí, aký istý je predok.",
   vzpominky="Čo sa v rodine rozpráva",
   predkove_lead=("Rodičia, starí rodičia a dve pokolenia pred nimi, ako o nich hovoria zápisy. Všetci ostatní predkovia, "
                  "ktorých poznáme, sú v registri na konci knihy."),
@@ -215,6 +213,9 @@ T["cs"].update(
   dum_popis="{obec} čp. {cp} na mapě II. vojenského mapování. Zlatý kroužek ukazuje dům.", dum_h="Dům",
   vzali_se_par="{a} a {b} se vzali v roce {rok}.", jejich_dite="Jejich {dite} {jm} je {vztah}.",
   jejich_ty="Jejich {dite} jsi ty.", syn="syn", dcera="dcera", dum_rok="v roce {rok} {kdo}", dum_po_nem="po něm",
+  k_strom="Rodokmen", st_strany=("Tátova strana", "Mámina strana"), st_sour="SOUROZENCI", st_dite="dítě", st_vic="a dalších {n}",
+  st_slova=("sourozenec", "sourozenci", "sourozenců"), st_foto="Celá rodina", st_carky="Čárkovaně: spojení není doložené.",
+  st_starsi="Větvičky nahoře vedou k ještě starším předkům, najdete je v rejstříku.",
   k_opakuje="Co se u nás opakuje",
   opakuje_lead=("Rody se v tobě sešly a s nimi i to, co měly společné. Ve vějíři svítí předkové, o kterých je zrovna řeč: "
                 "vlevo ze strany tvého táty, vpravo ze strany tvé mámy."),
@@ -279,6 +280,9 @@ T["sk"].update(
   dum_popis="{obec} č. d. {cp} na mape II. vojenského mapovania. Zlatý krúžok ukazuje dom.", dum_h="Dom",
   vzali_se_par="{a} a {b} sa zobrali v roku {rok}.", jejich_dite="Ich {dite} {jm} je {vztah}.",
   jejich_ty="Ich {dite} si ty.", syn="syn", dcera="dcéra", dum_rok="v roku {rok} {kdo}", dum_po_nem="po ňom",
+  k_strom="Rodokmeň", st_strany=("Otcova strana", "Mamina strana"), st_sour="SÚRODENCI", st_dite="dieťa", st_vic="a ďalších {n}",
+  st_slova=("súrodenec", "súrodenci", "súrodencov"), st_foto="Celá rodina", st_carky="Čiarkovane: spojenie nie je doložené.",
+  st_starsi="Vetvičky hore vedú k ešte starším predkom, nájdete ich v registri.",
   k_opakuje="Čo sa u nás opakuje",
   opakuje_lead=("Rody sa v tebe stretli a s nimi aj to, čo mali spoločné. Vo vejári svietia predkovia, o ktorých je práve reč: "
                 "vľavo zo strany tvojho otca, vpravo zo strany tvojej mamy."),
@@ -406,7 +410,7 @@ def nacti(konf):
     ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
     osoby_data.doplnit_odhady(ns["P"], ns.get("SAME", {}))
     j = lambda n, dflt: jload(os.path.join(ROOT, "data", n), dflt)
-    d = dict(P=ns["P"], SIDE=ns.get("SIDE", []), LINES=ns.get("LINES", {}), SAME=ns.get("SAME", {}),
+    d = dict(P=ns["P"], SIDE=ns.get("SIDE", []), SOUR=osoby_data.sourozenci_verejni(ns.get("SOUROZENCI", {}), ns["P"], ns.get("SAME", {})), LINES=ns.get("LINES", {}), SAME=ns.get("SAME", {}),
              ISSUES=ns.get("ISSUES", []), Z={z["klic"]: z for z in j("zaznamy.json", [])}, SVAZKY=j("svazky.json", {}),
              PRIBUZNI={x["id"]: x["n"] for x in [*ns.get("ZIJICI", []), *ns.get("PARTNERI", [])] if x.get("id")},
              ZVYR=j("zvyrazneni.json", {}), DOK=j("dokumenty.json", []), MISTA=j("mista.json", {}),
@@ -550,6 +554,7 @@ class Kniha:
         self.pouzite_dok = set()
         self.pouzite_vzp = set()
         self.pole = None
+        self.strom_sudy = False
         pohl = (self.v.get("rod") or P.get(self.ego, {}).get("sex") or ("M" if self.ego > 1 and self.ego % 2 == 0
                 else "F" if self.ego > 1 else "")).upper()[:1]
         self.ctenar = {"M": "m", "F": "z", "Z": "z", "Ž": "z"}.get(pohl, "")
@@ -956,25 +961,10 @@ def zivot_radek(kn, n):
 
 
 def zivot_vety(kn, n):
-    """Věty z faktů: „Byl kovář v Holicích.“ Žijící: nic."""
-    p = kn.d["P"][n]
-    if zije(p):
+    """Věty z faktů k portrétu: povolání a co se v životě stalo; narození, svatba a úmrtí stojí vedle. Žijící: nic."""
+    if zije(kn.d["P"][n]):
         return []
-    muz = muz_osoba(kn, n)
-    sk = kn.L.j == "sk"
-    vety = []
-    for f in p.get("f", []):
-        f = kn.L.cisti(kn.L.preloz(f.strip()))
-        if not f or f[0] in "*×†" or re.match(r"^(provd|rod\.|roz\.)", f):
-            continue
-        f = f.rstrip(".")
-        if re.match(r"(?!\w*(?:tel|král|manžel|sokol)\b)\w+la?\b", f):   # „padl 1945 u Ostravy“ už sloveso má
-            vety.append(f[0].upper() + f[1:] + ".")
-        elif f[0].islower() and not re.match(r"[^,.:]{3,40}:\s", f):   # „vojenská služba: útvar 2100“ není řemeslo
-            byl = ("Bol" if muz else "Bola") if sk else ("Byl" if muz else "Byla")
-            vety.append(f"{byl} {f}.")
-        else:
-            vety.append(f[0].upper() + f[1:] + ".")
+    vety = zivot.vety([f for f in fakty_ciste(kn, n) if f.strip()[0] not in "*×†"], muz_osoba(kn, n), kn.d["MISTA"], kn.L.j)
     bio = kn.d["BIO"].get(n)
     return ([bio] if bio else []) + vety
 
@@ -1349,63 +1339,163 @@ def kapitola_nejblizsi(kn):
         out.append(f'<div class="par nova-strana" style="--foto:{vyska_fotky(texty, 172, 118):.0f}mm"><div class="kick">{E(kick)}</div><h3 class="par-h">{E(jm)}</h3>{sv}'
                    f'{fotky_paru(kn, par, jm)}'
                    f'<div class="par-dva">{"".join(texty)}</div></div>')
-    out.append(f'<div class="vejir-blok nova-strana">{kotva("k-vejir")}<div class="kick">{E(t["cast_k"][1])}</div>'
-               f'<h2 class="h2-maly">{E(t["k_vejir"])}</h2>{vejir(kn)}</div>')
-    out.append("</section>")
+    foto, dvoj = strom(kn)
+    out.append(foto + "</section>" + dvoj)
     return "\n".join(out)
 
 
-def vejir(kn, max_g=6):
-    """Celý kruh přes šířku strany (mm): otcova strana vlevo, matčina vpravo; jména v 5. a 6. pokolení asi 6 b."""
-    PT = 0.3528
-    R = [9, 23, 35, 46, 57, 69.5, 82]
-    znama = max([kn.rel_gen(n) for n in kn.osoby if stav(kn.d["P"][n]) != "unk"] or [1])
-    max_g = min(max_g, max(3, znama + 1))   # malý strom: nejvýš jeden prázdný kruh navíc, zato větší písmo
-    zv = R[6] / R[max_g]
-    R = [r_ * zv for r_ in R]
-    PIS = {g: b * min(zv, 1.4) for g, b in {1: 8.5, 2: 9, 3: 8.5, 4: 7.5, 5: 6.6, 6: 6.2}.items()}
-    fill = {"doc": "#D9E0EA", "prob": "#F1E8D4", "plow": "#F6F2EA", "fam": "#EBDDDD", "unk": "#FFFFFF", "mh": "#F6F2EA"}
-    out = ['<svg class="vejir" viewBox="-82.5 -82.5 165 165" xmlns="http://www.w3.org/2000/svg">',
-           f'<circle r="{R[0]}" fill="#16233F"/>']
-    jm = kn.v.get("jmeno") or (kn.meno(kn.ego) if kn.ego in kn.d["P"] else "")
-    out.append(f'<text class="v0" style="font-size:{min(9 * min(zv, 1.4) * PT, (2 * R[0] - 2) / max(1, len(krestni(jm))) / .52):.2f}px">{E(krestni(jm))}</text>')
-    pts = lambda rr, a: (rr * math.cos(a), -rr * math.sin(a))
-    for g in range(1, max_g + 1):
-        r, r1, cnt = R[g - 1], R[g], 1 << g
-        for i in range(cnt):
-            n = (kn.ego << g) + i
-            a0, a1 = math.pi * (1.5 - 2 * i / cnt), math.pi * (1.5 - 2 * (i + 1) / cnt)
-            p = kn.p(n)
-            (x0, y0), (x1, y1), (x2, y2), (x3, y3) = pts(r, a0), pts(r1, a0), pts(r1, a1), pts(r, a1)
-            out.append(f'<path d="M{x0:.2f},{y0:.2f} L{x1:.2f},{y1:.2f} A{r1},{r1} 0 0 1 {x2:.2f},{y2:.2f} '
-                       f'L{x3:.2f},{y3:.2f} A{r},{r} 0 0 0 {x0:.2f},{y0:.2f} Z" fill="{fill[stav(p)] if p else "#FFFFFF"}" '
-                       f'stroke="#9AA3B0" stroke-width=".12"/>')
-            if not p:
+STROM_G = 6   # tolik pokolení má ve stromu jména; další jsou větvičky a v rejstříku
+
+
+def sourozenci(kn, n):
+    """Zemřelí sourozenci předka ze SOUROZENCI (kdo může žít, chybí) podle roku narození."""
+    rod = {kn.kanon(2 * n), kn.kanon(2 * n + 1)}
+    ven = [x for x in kn.d["SOUR"].values() if any(isinstance(r, int) and kn.kanon(r) in rod for r in x["rodice"])]
+    return sorted(ven, key=lambda x: int((re.findall(r"\d{4}", str(x.get("nar") or "")) or [9999])[0]))
+
+
+def strom_strana(kn, koren, matka, vpravo, koreny):
+    """Jedna strana rodokmenu v mm: dole čtenář, nad ním rodič a jeho předkové, pod každým jeho sourozenci."""
+    t, P = kn.t, kn.d["P"]
+    x0, x1 = (18, 198) if vpravo else (12, 192)
+    sir, cx = x1 - x0, (x0 + x1) / 2
+    clovek = lambda n: (P[kn.kanon(n)] if kn.kanon(n) in kn.mnoz and stav(P[kn.kanon(n)]) != "unk" else None)
+    vrstvy = [[(koren << g) + i for i in range(1 << g)] for g in range(0, 8)]
+    obe = [[(k << g) + i for k in koreny for i in range(1 << g)] for g in range(0, 8)]   # řádky obou stran ve stejné výšce
+    znama = max(g for g, v in enumerate(obe, 1) if any(clovek(n) for n in v))
+    G = min(STROM_G, max(znama, 2))
+    stred = lambda g, i: x0 + sir * (i + .5) / (1 << (g - 1))
+    slot = lambda g: sir / (1 << (g - 1))
+    hlavy = {kn.kanon(k): kn.barva_rodu[k] for k in rody(kn)}
+
+    def barva(n):
+        while n >= koren:
+            if kn.kanon(n) in hlavy:
+                return hlavy[kn.kanon(n)]
+            n //= 2
+        return "#16233F"
+    domnenka = lambda p: ' stroke-dasharray="1.1 .9"' if p is None or stav(p) in ("prob", "plow", "mh") else ""
+    o, videt_domnenky = [], False
+
+    def cara(d, p):
+        nonlocal videt_domnenky
+        videt_domnenky |= p is not None and bool(domnenka(p))
+        o.append(f'<path d="{d}" class="st-c"{domnenka(p)}/>')
+
+    def txt(x, y, text, vel, trida, misto=None, kotveni="middle", otoc=False):
+        vel = min(vel, misto / max(1, len(text)) / .5) if misto else vel
+        poz = f'transform="translate({x:.2f},{y:.2f}) rotate(-90)"' if otoc else f'x="{x:.2f}" y="{y:.2f}"'
+        o.append(f'<text {poz} class="{trida}" text-anchor="{kotveni}" style="font-size:{vel:.2f}px">{E(typo(text))}</text>')
+    roky = lambda n, p: "" if zije(p) else kn.roky(kn.kanon(n))
+    jmeno_s = lambda x: (x["n"].split()[0] if x["n"] else t["st_dite"])
+
+    def radek_s(x):
+        a, b = (next(iter(re.findall(r"\d{4}", str(x.get(k) or ""))), "") for k in ("nar", "um"))
+        a = "asi " * bool(a and re.search(r"asi|kolem|okolo", str(x["nar"]))) + a
+        return jmeno_s(x) + " (?)" * (x.get("vazba") in ("prob", "mh")) + (f" {a}–{b}" if a and b else f" *{a}" if a and not x.get("mrtve") else f" {a}" if a else f" †{b}" if b else "")
+
+    # výšky: nahoře sloupce na výšku (5. a 6. pokolení), pod nimi karty s místem na sourozence
+    VYS = {1: 13, 2: 13, 3: 13, 4: 14.5}
+    sloupec = {5: 34, 6: 29}
+    karty = range(1, min(G, 4) + 1)
+    potreba = {g: max([len(sourozenci(kn, kn.kanon(n))) for n in obe[g - 1] if clovek(n)] or [0]) for g in karty}
+    for strop in range(8, 0, -1):   # velké rodiny: kratší výpis sourozenců, dokud se strom nevejde pod nadpis
+        mezera = {g: 12 + (5 + 3.5 * min(potreba[g], strop) if potreba[g] and g > 1 else 0) for g in karty}
+        volno = (262 - 50 - sum(sloupec[g] + 6 for g in range(5, G + 1)) - (8 if znama > G else 0) - sum(VYS[g] for g in karty)
+                 - sum(mezera[g] for g in karty if g > 1))
+        if volno / max(1, len(karty) - 1) >= -3:
+            break
+    navic = max(-6, min(16, volno / max(1, len(karty) - 1)))
+    horni, y = {}, 262
+    for g in karty:
+        y -= (mezera[g] + navic if g > 1 else 0) + VYS[g]
+        horni[g] = y
+    for g in range(5, G + 1):
+        y -= 6 + sloupec[g]
+        horni[g] = y
+
+    for g in range(2, G + 1):   # čáry pod karty
+        for i in range(0, 1 << (g - 1), 2):
+            otec, mama = vrstvy[g - 1][i], vrstvy[g - 1][i + 1]
+            if not clovek(otec // 2) or not (clovek(otec) or clovek(mama)):
                 continue
-            am, rm = (a0 + a1) / 2, (r + r1) / 2
-            x, y = pts(rm, am)
-            casti = bez_otazniku(p["n"]).split()
-            radky = [casti[0], " ".join(casti[1:])]
-            if 2 <= g <= 4 and not zije(p) and kn.roky(kn.kanon(n)):
-                radky.append(kn.roky(kn.kanon(n)))
-            st = math.degrees(am) % 360
-            if g == 1:
-                rot, mist = 0, r1 - r - 2.4
-            elif g <= 4:   # podél oblouku, v dolní půlce otočené, ať se čte zleva doprava
-                rot, mist = (90 - st if st < 180 else 270 - st), (a0 - a1) * rm - 2
-            else:          # paprskovitě
-                rot, mist = (-st if st < 90 or st > 270 else 180 - st), r1 - r - 1
-            fs = min(PIS[g] * PT, mist / max(1, max(len(x_) for x_ in radky[:2])) / 0.5)
-            krok = fs * 1.12
-            t = "".join(f'<tspan x="0" y="{(j - (len(radky) - 1) / 2) * krok:.2f}"'
-                        + (f' style="font-size:{fs * .82:.2f}px;fill:#555B66"' if j == 2 else "") + f'>{E(x_)}</tspan>'
-                        for j, x_ in enumerate(radky) if x_)
-            out.append(f'<text transform="translate({x:.2f},{y:.2f}) rotate({rot:.1f})" style="font-size:{fs:.2f}px" class="vt">{t}</text>')
-    out.append("</svg>")
-    leg = "".join(f'<span class="vl"><span class="vl-b" style="background:{fill[k]}"></span>{E(kn.t["st"][k])}</span>'
-                  for k in ("doc", "prob", "plow", "fam"))
-    return (f'<figure class="vejir-f siroky">{"".join(out)}<figcaption class="vejir-pop">{leg}<br>'
-            f'{E(kn.t["vejir_pop"])}</figcaption></figure>')
+            xs, dolu = (stred(g, i) + stred(g, i + 1)) / 2, horni[g - 1]
+            for n, xn in ((otec, stred(g, i)), (mama, stred(g, i + 1))):
+                p = clovek(n)
+                if g <= 4:
+                    cara(f"M{xn:.2f},{horni[g] + VYS[g] / 2:.2f}H{xs:.2f}", p)
+                elif p:
+                    cara(f"M{xn:.2f},{horni[g] + sloupec[g]:.2f}v2.6H{xs:.2f}", p)
+            od = horni[g] + (VYS[g] / 2 if g <= 4 else sloupec[g] + 2.6)
+            if g == 6:   # až ke jménu ve sloupci pod ní
+                jm5 = bez_otazniku(clovek(otec // 2)["n"])
+                dolu += max(0, sloupec[5] - 4 - len(jm5) * .52 * 3.2)
+            o.append(f'<path d="M{xs:.2f},{od:.2f}V{dolu:.2f}" class="st-c"/>')
+    if znama > G:   # ještě starší pokolení: větvičky beze jmen
+        for i, n in enumerate(vrstvy[G - 1]):
+            for k, dx in ((2 * n, -1), (2 * n + 1, 1)):
+                if clovek(n) and clovek(k):
+                    o.append(f'<path d="M{stred(G, i):.2f},{horni[G] - 1:.2f}q0,-3 {dx * slot(G) / 4:.2f},-5.5" class="st-c st-v"/>')
+    cara(f"M{cx},{horni[1] + VYS[1]}V271", clovek(koren))
+    o.append(f'<circle cx="{cx}" cy="277" r="7" fill="#B0893C"/><text x="{cx}" y="278.4" class="st-ty">{E(t["ty"])}</text>')
+
+    for g in range(1, G + 1):
+        for i, n in enumerate(vrstvy[g - 1]):
+            p, x, y = clovek(n), stred(g, i), horni[g]
+            if not p:
+                if g <= 4 and g > 1 and clovek(n // 2) and clovek(n ^ 1):   # druhý z páru není znám
+                    w = min(slot(g) - 2, 40)
+                    o.append(f'<rect x="{x - w / 2:.2f}" y="{y:.2f}" width="{w:.2f}" height="{VYS[g]}" rx=".8" class="st-k st-n"/>')
+                    txt(x, y + VYS[g] / 2 + .9, t["nezn_o"] if n % 2 == 0 else t["nezn_m"], 2.6, "st-r", w - 2)
+                continue
+            jm = bez_otazniku(p["n"])
+            krest, prij = krestni(jm), " ".join(jm.split()[1:])
+            sour, b, rk = sourozenci(kn, kn.kanon(n)), barva(n), roky(n, p)
+            if g <= 4:
+                w = min(slot(g) - 2, 54)
+                o.append(f'<rect x="{x - w / 2:.2f}" y="{y:.2f}" width="{w:.2f}" height="{VYS[g]}" rx=".8" class="st-k"/>'
+                         f'<rect x="{x - w / 2:.2f}" y="{y:.2f}" width="{w:.2f}" height="1.1" rx=".5" fill="{b}"/>')
+                if g <= 3:
+                    txt(x, y + (6.6 if rk else 8), jm, 4.3 if g < 3 else 3.9, "st-j", w - 3)
+                    if rk:
+                        txt(x, y + 10.6, rk, 2.8, "st-r", w - 3)
+                else:
+                    for j, (tx, vel, tr) in enumerate(((krest, 3.1, "st-j"), (prij, 3.1, "st-j"), (rk, 2.4, "st-r"))):
+                        if tx:
+                            txt(x, y + 4.9 + j * 3.7, tx, vel, tr, w - 1.6)
+                if sour:
+                    ly, lx, kot = (y + 2.6, x + w / 2 + 5, "start") if g == 1 else (y + VYS[g] + 4.2, x, "middle")
+                    vejde = 4 if g == 1 else max(1, int((mezera[g] + navic - 9) / 3.5))
+                    txt(lx, ly, t["st_sour"], 1.95, "st-s", kotveni=kot)
+                    vypsat = sour if len(sour) <= vejde else sour[:max(vejde - 1, 0)]
+                    radky = [radek_s(q) for q in vypsat] + ([t["st_vic"].format(n=len(sour) - len(vypsat))] if len(vypsat) < len(sour) else [])
+                    vel = 2.7 if g == 1 else min(2.7, (slot(g) - 2) / max(map(len, radky)) / .5)
+                    for j, q in enumerate(radky):
+                        txt(lx, ly + 3.6 + 3.5 * j, q, vel, "st-sj", None, kot)
+                continue
+            dole = y + sloupec[g]
+            o.append(f'<rect x="{x - slot(g) * .42:.2f}" y="{dole - .9:.2f}" width="{slot(g) * .84:.2f}" height=".9" fill="{b}"/>')
+            radky = [(jm, 3.2, "st-j"), (rk, 2.45, "st-r"), (f'{len(sour)} {sklon(len(sour), t["st_slova"])}', 2.2, "st-sj")] if g == 5 else [(jm, 2.6, "st-j"), (rk, 2, "st-r")]
+            radky = [q for q in radky if q[0] and (q[2] != "st-sj" or sour)]
+            krok = 3.6 if g == 5 else 2.45
+            for j, (tx, vel, tr) in enumerate(radky):
+                txt(x + (j - (len(radky) - 1) / 2) * krok + vel * .32, dole - 2.4, tx, vel, tr, sloupec[g] - 3, "start", True)
+    pozn = ([t["st_carky"]] if videt_domnenky else []) + ([t["st_starsi"]] if znama > G else [])
+    return (f'<section class="strana mapa-str strom-str {"vpravo" if vpravo else "vlevo"}">{"" if matka else kotva("k-strom")}{kotva("k-strom2") if matka else ""}'
+            f'<div class="orez"><svg viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">{"".join(o)}</svg></div>'
+            f'<div class="st-h" style="left:{x0}mm"><div class="kick">{E(t["k_strom"])}</div><h2 class="h2-maly">{E(t["st_strany"][matka])}</h2></div>'
+            f'<p class="st-p" style="left:{x0}mm">{E(typo(" ".join(pozn)))}</p></section>')
+
+
+def strom(kn):
+    """Rodokmen na dvojstraně: vlevo tátova strana, vpravo mámina. Vazba tak nikoho nepřetne."""
+    strany = [(k, m) for m, k in enumerate((kn.kanon(2 * kn.ego), kn.kanon(2 * kn.ego + 1))) if k in kn.mnoz and stav(kn.d["P"][k]) != "unk"]
+    out = []
+    if kn.strom_sudy and len(strany) == 2:   # aby obě poloviny ležely proti sobě: strana na společnou fotku
+        out.append(f'<div class="nova-strana strom-foto"><h3 class="gen">{E(kn.t["st_foto"])}</h3>{ram_foto(kn, kn.t["fotka"], "", 4)}</div>')
+    zac = kn.strany.get("k-strom")
+    zac = int(zac) if str(zac).isdigit() else 2
+    return "".join(out), "".join(strom_strana(kn, k, m, (zac + i) % 2 == 1, [x for x, _ in strany]) for i, (k, m) in enumerate(strany))
 
 
 def vejir_kresba(kn, max_g=7):
@@ -2899,13 +2989,16 @@ h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 .vzpominka.mala p { font-size: 11pt; line-height: 15.5pt; }
 .vz-kdo { display: block; margin-top: 2mm; font: 600 7.5pt/1.4 KSans, sans-serif; letter-spacing: .14em; text-transform: uppercase;
   color: var(--zlato-t); font-style: normal; }
-.vejir-blok { position: relative; }
-.vejir-f { margin-top: 12mm; }
-.vejir { width: 100%; }
-.vejir text { font-family: KText, Georgia, serif; text-anchor: middle; dominant-baseline: middle; fill: #1E232A; }
-.vejir .v0 { fill: #fff; }
-.vejir-pop { text-align: center; margin-top: 6mm; }
-.vl { display: inline-block; margin: 0 2.5mm; } .vl-b { display: inline-block; width: 3mm; height: 3mm; border: .4pt solid #9AA3B0; margin-right: 1.4mm; vertical-align: -.4mm; }
+.strom-str { background: #F6F2EA; }
+.strom-str svg { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; }
+.st-h { position: absolute; top: 17mm; } .st-h h2 { margin: 1.5mm 0 0; }
+.st-p { position: absolute; bottom: 14mm; width: 66mm; text-indent: 0; font: 400 7.5pt/1.45 KSans, sans-serif; color: var(--mut); hyphens: manual; }
+.st-c { fill: none; stroke: #B0893C; stroke-width: .3; } .st-v { stroke-width: .22; opacity: .75; }
+.st-k { fill: #fff; stroke: #DCCFAE; stroke-width: .2; } .st-n { fill: none; stroke-dasharray: 1.1 .9; }
+.st-j { font-family: KText, serif; font-weight: 500; fill: #17191C; } .st-r, .st-sj, .st-s { font-family: KSans, sans-serif; fill: #5E6369; }
+.st-s { font-weight: 600; letter-spacing: .12em; fill: #8C6A2A; } .st-sj { fill: #3A3E44; }
+.st-ty { font: italic 500 5px KText, serif; fill: #16233F; text-anchor: middle; }
+.strom-foto .foto-blok { margin-top: 10mm; } .strom-foto .ram-foto { height: 140mm; }
 
 /* část II: otvírák rodu (celá strana) */
 .otv { page: plna; width: 210mm; height: 297mm; }
@@ -3189,7 +3282,7 @@ def sestav(kn, recto=(), adr_html=VYSTUP):
     kn.barva_rodu = {k: BARVY[i % len(BARVY)] for i, k in enumerate(kr)}
     rozdel_vzpominky(kn)
     tel = [("c-1", predel(kn, 1, t["casti"][1], t["cast_lead"][1]) + kapitola_nejblizsi(kn),
-            [("c-1", t["casti"][1], "c", "I"), ("k-nejblizsi", t["k_rodice"], 2, ""), ("k-vejir", t["k_vejir"], 2, "")])]
+            [("c-1", t["casti"][1], "c", "I"), ("k-nejblizsi", t["k_rodice"], 2, ""), ("k-strom", t["k_strom"], 2, "")])]
     if kr:
         rody_h, rody_k, pz = [predel(kn, 2, t["casti"][2], rody_veta(kn))], [("c-2", t["casti"][2], "c", "II")], set()
         kn.pouzite_z = pz
@@ -3423,7 +3516,9 @@ def vyrob(vid, d, jazyk, pdf=True):
             if sude:
                 k = sude[0]
                 nove.symmetric_difference_update({k})
-        zmena = strany != kn.strany or nove != recto
+        sudy = kn.strom_sudy != ("k-strom2" in strany and strany.get("k-strom", 0) % 2 == 1)   # rodokmen patří na protější strany
+        zmena = strany != kn.strany or nove != recto or sudy != kn.strom_sudy
+        kn.strom_sudy = sudy
         print(f"  průchod {pruchod}: {pocet_stran(txt)} stran, {len(strany)} kotev")
         kn.strany, recto = strany, nove
         if not zmena:

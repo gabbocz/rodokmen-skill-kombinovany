@@ -11,9 +11,11 @@ vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v pol
 1. **Obálka** (tmavě modrá; bez fotky ji zdobí zlatá kresba vějíře předků čtenáře), krémová předsádka
    s vějířem, titulní strana, tiráž s věnováním, obsah na jednu stranu.
 2. **Část I. Tvoji nejbližší**: úvod (`kniha/texty/uvod.md`, jinak krátký text pro čtenáře), rodiče a dvojice prarodičů
-   jako lidé: fotka (viz Fotky), vztah ke čtenáři, roky a místa, řemeslo jako věta („Byl zámečník…“),
-   svatba („Vzali se v roce 1948 v Holicích.“), vzpomínky z `data/vzpominky.json`. Pak vějíř předků: celý kruh do
-   6. pokolení, u malého stromu jen o jeden prázdný kruh dál, než sahají známí předkové.
+   jako lidé: fotka (viz Fotky), vztah ke čtenáři, roky a místa, povolání a život ve větách („Živil se jako zámečník…“),
+   svatba („Vzali se v roce 1948 v Holicích.“), vzpomínky z `data/vzpominky.json`. Pak
+   *Rodokmen* na dvojstraně: vlevo tátova strana, vpravo mámina, u každé dole čtenář. Šest pokolení má jména, starší jen
+   větvičky; pod předkem jsou jeho zemřelí sourozenci ze `SOUROZENCI` (od 5. pokolení jen počet, děti sourozenců ne),
+   nedoložené spojení je čárkovaně. Začínal-li by na pravé straně, předchází mu strana *Celá rodina* na společnou fotku.
 3. **Část II. Rody**: předěl s větou „Neseš v sobě osm rodů. Byli mezi nimi…“ a kapitola na každý rod z `LINES`
    (bez `LINES` čtyři prarodiče), v pořadí:
    - *otvírák* na celou stranu: stará mapa domovské obce rodu (II. vojenské mapování) v horních 55 % strany, bez

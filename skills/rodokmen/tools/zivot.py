@@ -5,7 +5,7 @@ tak, jak to ve faktu stojí. Sám nic nespouští.
 """
 import re
 import export_struktura as X
-import opakuje, priciny
+import opakuje, priciny, sazba
 
 MESICE = {"cs": "ledna února března dubna května června července srpna září října listopadu prosince".split(),
           "sk": "januára februára marca apríla mája júna júla augusta septembra októbra novembra decembra".split()}
@@ -17,7 +17,7 @@ SLOVA = {
     "sk": dict(roce="v roku", pred="pred rokom", pred_dnem="pred", po="po roku", po_dni="po", asi="asi ", mezi="v rokoch {a} až {b}", obec="v obci",
                narozen="Narodil{a} sa", krest="Pokrsten{y} bol{a}", zemrel="Zomrel{a}", vek="vo veku {v} rokov", pohreb=("Pochovali ho", "Pochovali ju"),
                prace="Živil{a} sa ako", prace2="V zápisoch stojí aj ako", byl="bol{a}", snatek=("Oženil sa", "Vydala sa"), partner=("nevesta", "ženích"),
-               vzali="Zobrali sa", pochazi="Pochádzal{a}", zil="Žil{a}", bydliste="Bydlisko: ", pricina="Príčina smrti: ", provd="Vydatá", poradi=" ({n}. sobáš)", nejiste="dátum nie je istý", cp="č. d."),
+               vzali="Zobrali sa", pochazi="Pochádzal{a}", zil="Žil{a}", bydliste="Bydlisko: ", pricina="Príčina smrti: ", provd="Vydatá", poradi=" ({n}. sobáš)", nejiste="dátum nie je istý", cp=f"č.{sazba.NBSP}d."),
 }
 _SLOVESO = re.compile(r"(?!\w*(?:tel|král|kráľ|manžel|sokol|orel)\b)\w+(?:l|la)\b")
 _TRPNY = re.compile(r"(?!(?:člen|syn|jelen|kmen)\b)\w+(?:en|ena|[lv]án|[lv]ána|jat|jata|ený|ená|[lv]aný|[lv]aná)\b")
@@ -49,7 +49,7 @@ def kde(e, mista, j):
         t = f'{SLOVA[j]["obec"]} {e["placeName"]}'
     if t and e.get("placeUncertain"):
         t += " (?)"
-    return t + (f' {SLOVA[j]["cp"]} {e["house"]}' if e.get("house") else "")
+    return t + (f' {SLOVA[j]["cp"]}{" " if j == "cs" else sazba.NBSP}{e["house"]}' if e.get("house") else "")
 
 
 def _veta(*casti):
