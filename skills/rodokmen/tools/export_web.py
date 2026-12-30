@@ -10,6 +10,7 @@ Spouští se z web/ příkazem `npm run data` (nebo přímo `python3 -I tools/ex
 """
 import datetime, hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402 – čte osoby.py jen jako data
+import priciny_web  # noqa: E402
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -44,7 +45,7 @@ def jload(name, default):
 
 def load_people():
     ns = osoby_data.soubor(os.path.join(DATA, "osoby.py"))
-    for name, default in (("P", {}), ("SIDE", []), ("LINES", {}), ("ISSUES", []), ("HYPOTEZY", []), ("SAME", {}), ("ZIJICI", [])):
+    for name, default in (("P", {}), ("SIDE", []), ("LINES", {}), ("ISSUES", []), ("HYPOTEZY", []), ("SAME", {}), ("ZIJICI", []), ("SOUROZENCI", {})):
         ns.setdefault(name, default)
     return ns
 
@@ -340,6 +341,22 @@ def side_web(s, P, SAME, recs):
     return dict(name=jmeno.split()[0] if nezletily else f"{jmeno} (* {rok})", text="", records=[])
 
 
+def kin_web(SOUROZENCI, P, SAME, slugs, recs):
+    """Zemřelí sourozenci předků a jejich děti (osoby.py SOUROZENCI) pro strom. Kdo může žít, chybí úplně."""
+    from export_struktura import parse_date
+    verejni = osoby_data.sourozenci_verejni(SOUROZENCI, P, SAME)
+
+    def rodic(r):
+        if isinstance(r, str):
+            return r
+        return SAME.get(r, r) if r in slugs else None
+
+    return [dict(id=i, n=x["n"], sex=x["sex"], rodice=[rodic(r) for r in x["rodice"]], st=x["vazba"],
+                 born=parse_date(str(x.get("nar") or ""))[0], died=parse_date(str(x.get("um") or ""))[0],
+                 stillborn=bool(x.get("mrtve")), **({"half": True} if x.get("polorody") else {}), text=x.get("t", ""), records=[r for r in x.get("r", []) if r in recs])
+            for i, x in verejni.items() if any(rodic(r) is not None for r in x["rodice"])]
+
+
 def build_living(ZIJICI, P, SAME, slugs, people, families, docs_cfg, cfg):
     """Žijící příbuzní (data/osoby.py ZIJICI) pro web: stránky /dnes/<slug>/, strom „Naše rodina dnes“, blok sourozenců.
     Pravidla soukromí hlídá tady, ne jen v datech: nezletilí bez příjmení a roku, dospělí jen jméno, rok a vztahy."""
@@ -589,6 +606,13 @@ def memories(slugs, living):
             out.append(dict(id=v["id"], people=people, text=v["text"], verbatim=bool(v.get("doslova")),
                             teller=teller, told=v.get("kdy", ""), fact=v.get("zajimavost") or None,
                             **({"houses": v["domy"]} if v.get("domy") else {})))   # id domu z domy.json: karta domu na stránce obce
+            nahravka = v.get("zvuk")
+            sekundy = None
+            if nahravka:
+                import zvuk
+                sekundy = zvuk.over(os.path.join(ROOT, "zvuk"), nahravka)[0]
+            if sekundy:
+                out[-1]["zvuk"] = dict(soubor=nahravka, sekundy=sekundy)
     return out
 
 
@@ -620,8 +644,12 @@ def main():
     osoby_data.doplnit_odhady(P, SAME)
     recs = {r["key"]: r for r in record_rows()}
     zivi = [osoby_data.side_zije(s, P, SAME) for s in SIDE]
-    skryte = {r for s, z in zip(SIDE, zivi) if z for r in s.get("r", [])} \
-        - {r for p in P.values() for r in p.get("r", [])} - {r for s, z in zip(SIDE, zivi) if not z for r in s.get("r", [])}
+    sourozenci = ns["SOUROZENCI"]
+    verejni = osoby_data.sourozenci_verejni(sourozenci, P, SAME)
+    skryte = ({r for s, z in zip(SIDE, zivi) if z for r in s.get("r", [])}
+              | {r for i, x in sourozenci.items() if i not in verejni for r in x.get("r", [])}) \
+        - {r for p in P.values() for r in p.get("r", [])} - {r for s, z in zip(SIDE, zivi) if not z for r in s.get("r", [])} \
+        - {r for x in verejni.values() for r in x.get("r", [])}
     recs = {k: v for k, v in recs.items() if k not in skryte}   # zápis jen o žijícím by ho prozradil
 
     slugs, used = {}, set()
@@ -777,12 +805,18 @@ def main():
                         if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) in (2, 3))],   # jiné hlásí kontrola.py
                 stats=stats, hypotheses=hypotheses,
                 docs=[dict(img=d["img"], caption=d.get("popis", ""), people=[slugs[k] for k in d.get("osoby", []) if k in slugs],
+                           **({"alone": True} if len(d.get("osoby", [])) == 1 else {}), **({"face": True} if d.get("jen_portret") else {}),
                            **({"houses": d["domy"]} if d.get("domy") else {}))   # fotka domu: i na jeho kartě
                       for d in docs_cfg if os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))])
+    kin = kin_web(sourozenci, P, SAME, slugs, recs)
+    if kin:
+        site["kin"] = kin
     enrich_for_new_web(site, P, slugs, SAME, ZIJICI, recs)
     for i in site["issues"]:   # pracovní stav na web nesmí, ani když rozšířený export spadl
         i.pop("note", None)
     add_dates(site, slugs)
+    for radek in priciny_web.vypis(*priciny_web.dopln(site, cfg, jload("zaznamy.json", []), prep, jload("pole_zapisu.json", {}))):
+        print(radek)
 
     write(os.path.join(WEB, "src", "data", "site.json"), json.dumps(scrub(site), ensure_ascii=False, indent=1))
     gen_dir = os.path.join(WEB, "src", "generated")
@@ -870,6 +904,15 @@ def main():
         tmp = nakresleno_json + ".tmp"
         write(tmp, json.dumps(nakresleno, ensure_ascii=False, sort_keys=True))
         os.replace(tmp, nakresleno_json)
+    # nahrávky ke vzpomínkám: jen ty, na které web ukazuje; vyřazená nesmí na webu zůstat
+    nahravky = {m["zvuk"]["soubor"] for m in site.get("memories", []) if m.get("zvuk")}
+    zvuk_dst = os.path.join(WEB, "public", "zvuk")
+    for f in os.listdir(zvuk_dst) if os.path.isdir(zvuk_dst) else []:
+        if f not in nahravky:
+            os.remove(os.path.join(zvuk_dst, f))
+    for f in nahravky:
+        os.makedirs(zvuk_dst, exist_ok=True)
+        shutil.copy2(os.path.join(ROOT, "zvuk", f), os.path.join(zvuk_dst, f))
     print(f"{len(people)} osob, {len(families)} rodin, {len(records)} zápisů, {len(lines)} rodů, {len(places)} míst; "
           f"zkopírováno {copied} obrázků; přihlášení "
           + (('zapnuté' if gated else 'VYPNUTÉ (web je otevřený)') if os.path.exists(os.path.join(WEB, "prihlaseni.sablona.html"))

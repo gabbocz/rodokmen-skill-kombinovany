@@ -49,6 +49,18 @@ def test_dum_podle_let(stopy):
     assert detail.index("1818 Sňatek Marie") < detail.index("1848 Josef Dubina") < detail.index("1850 ")
 
 
+def test_co_chybi_domu(stopy, tmp_path):
+    out = stopy("domy", "--chybi").stdout
+    assert out.startswith("Lhota čp. 12 (3 předci): není v domy.json; chybí majitelé, stará mapa, osud domu, text (kontext), fotka")
+    assert "Dějiny domu" in out
+    hotovo = dict(id="lhota-12", obec="Lhota", cp=12, kontext="Statek.", mapa=dict(obrazek="x.jpg", georef={"body": []}), udalosti=[dict(rok=1866, co="shořel")],
+                  majitele=dict(rada=[dict(rok=1820, kdo="Josef Dubina")]))
+    (tmp_path / "data" / "domy.json").write_text(json.dumps({"domy": [hotovo]}), encoding="utf-8")
+    assert "chybí fotka" in stopy("domy", "--chybi", "lhota").stdout
+    (tmp_path / "data" / "dokumenty.json").write_text(json.dumps([dict(img="d", domy=["lhota-12"])]), encoding="utf-8")
+    assert "nic nechybí" in stopy("domy", "--chybi").stdout
+
+
 def test_nic_se_neopakuje_a_spatne_pouziti(stopy):
     assert "se neopakuje" in stopy("kmotri", zaznamy=[]).stdout
     assert "žádném domě" in stopy("domy", "Jinde").stdout

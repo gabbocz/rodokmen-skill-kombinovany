@@ -7,7 +7,7 @@ interface Props { lang: Lang }
 const t = useT(Astro.props.lang);
 ---
 <aside class="nudge" id="picker-nudge" aria-labelledby="nudge-title" hidden>
-  <p><strong id="nudge-title">{t('picker.title')}</strong> {t('nudge.text')}</p>
+  <p><strong id="nudge-title">{t('picker.title')}</strong> <span>{t('nudge.text')}</span></p>
   <div class="nudge-actions">
     <button class="btn" type="button" data-nudge="open">{t('nudge.choose')}</button>
     <button class="btn quiet" type="button" data-nudge="later">{t('nudge.later')}</button>
@@ -27,8 +27,9 @@ const t = useT(Astro.props.lang);
     .nudge:not([hidden]) { animation: nudge-in var(--dur-overlay) var(--ease-enter); }
   }
   @keyframes nudge-in { from { opacity: 0; translate: 0 var(--travel-m); } }
-  @media (max-width: 767.98px) {
-    .nudge { left: var(--sp-3); right: var(--sp-3); width: auto;
+  @media (max-width: 767.98px) {   /* one slim line: the page behind it stays readable */
+    .nudge { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px var(--sp-4); left: var(--sp-3); right: var(--sp-3); width: auto;
       bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--sp-3)); }
+    .nudge p { margin: 0; } .nudge p span { display: none; } .nudge-actions { flex-wrap: nowrap; }
   }
 </style>

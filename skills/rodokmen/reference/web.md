@@ -1,10 +1,10 @@
 # Rodinný web – stavba, nastavení, zveřejnění
 
 Web je statický (Astro, vyhledávání Pagefind), česky a volitelně slovensky (`/sk/`) a anglicky (`/en/`). Data bere z `data/` přes
-`tools/export_web.py` (`npm run data`). Pět částí: **Domů** (kdo jsme, odkud, dveře do stromu, příběhů, míst a doby,
-výročí dne, vzpomínka dne), **Strom** (vějíř předků, na telefonu žebřík; karta osoby pod vějířem), **Příběhy** (rodové
-příběhy, Vzpomínky, Doby a události, Jak se žilo, U nás v rodině se zajímavostmi, Jména), **Místa** (mapa obcí s rody a sňatky, stránka obce s domy
-na starých mapách a posuvníkem tehdy/dnes) a **Archiv** (Co přibylo, Co hledáme s přehledem pokrytí, Zápisy, Fotky).
+`tools/export_web.py` (`npm run data`). Pět částí: **Domů** (kdo jsme, odkud, čísla, dveře do rodokmenu, příběhů, míst a dob,
+výročí dne, vzpomínka dne), **Rodokmen** (vějíř předků, celý strom a seznam; „Ukaž mi“ rozsvítí nemoci, povolání, jména, rodiště a věk), **Příběhy** (rodové
+příběhy, Jak se žilo, Vzpomínky, U nás v rodině se zajímavostmi a příjmeními, stránky dob), **Místa** (mapa obcí s rody a sňatky, stránka obce s domy
+na starých mapách a posuvníkem tehdy/dnes) a **Archiv** (Co přibylo, Stále zkoumáme s přehledem pokrytí, Zápisy, Fotky).
 Zápis: snímek s lupou, vedle překlad a přepis; u označených zápisů klik na slova ukáže jejich místo na snímku.
 Stránka osoby: shrnutí, vzpomínky, co prožila, životní cesta se zdroji, fotky, rodina, „Jak to víme“ se zápisy.
 **Kdo jsi?** (výběr v hlavičce): návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu
@@ -45,13 +45,14 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
  "sourozenci": {"nadpis": "Petr, Eva a Jan", "text": "…", "osoby": [1, "eva", "jan"]},
  "obrazek_uvod": "holice_1905",
  "obrazek_uvod_tady": [0.14, 0.56, 0.8, 0.88],
- "mapa": {"kraje": {"B": "Východní Čechy", "D": "Vysočina", "B_v": "ve východních Čechách"},
+ "mapa": {"kraje": {"B": "Východní Čechy", "D": "Vysočina"},
           "obce": {"holice": {"kraj": "B", "popisek": [14, 4]}, "pardubice": {"kraj": "B", "popisek": [-13, -5], "kratce": "Pardubice"}}},
- "uvod": {"nadpis": "Lákavý nadpis", "odstavce": ["2–3 věty, které chytí"], "foto": "klic_obrazku_ve_vyrezech", "foto_popis": "…"},
+ "uvod": {"kratce": "Vede ke kovářům z Holic a mlynářům na Chrudimce.", "nadpis": "Lákavý nadpis", "odstavce": ["2–3 věty, které chytí"], "foto": "klic_obrazku_ve_vyrezech", "foto_popis": "…"},
  "pribeh": {"menu": "Příběh Nováků", "rod": 8, "tlacitko": "Přečíst příběh Nováků"},
  "zajimavosti_na_uvodu": [{"nadpis": "Nejstarší předek", "text": "Kovář Jan, asi 1825."}]
 }
 ```
+- `"priciny_umrti": true` (zeptej se, bez něj nic): kapitola Nemoci od šesti předků a řádek u osoby. Předem řekni, že ukáže všechny zemřelé, i nedávné, a každou příčinu, i sebevraždu; žijící nikdy.
 - `kontakt.jmeno` je ve 3. pádě („Napište Petrovi na …“).
 - **Přihlášení:** otázka, na kterou zná odpověď jen rodina (ne snadno dohledatelná na sociálních sítích).
   Odpověď se porovnává bez diakritiky a velkých písmen a musí obsahovat písmena nebo číslice z latinky (azbuka
@@ -60,7 +61,8 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   proto ať ji uživatel nepoužívá jako heslo jinde. Bez odpovědi nasazení (`npm run nasadit-cloudflare`, `nasadit`, `deploy-caprover`)
   skončí chybou; otevřený web jen výslovně přes `"otevreny": true` v `prihlaseni`.
   Je to lehká ochrana proti náhodným návštěvníkům, ne bankovní zabezpečení – citlivé věci na web nepatří.
-- `uvod`: `nadpis` a `odstavce` ukáže úvodní stránka pod názvem webu. `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes
+- `uvod`: `kratce` = jedna přirozená věta (do 140 znaků) o tom, kam rodokmen vede, stojí na úvodní stránce pod názvem; čí je, říká řádek nad ní,
+  tak to neopakuj. Bez ní se vezme první věta z `odstavce`, není-li dlouhá. `nadpis` a `odstavce` otevírají knihu. `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes
   `vyrez.py`), na úvodu jen tehdy, když není `obrazek_uvod`; `foto_popis` je jeho popisek.
 - **Jazyky webu** (`jazyky`): čeština je vždy, `sk` a `en` přidej, když je v rodině kdo čte. Zeptej se při prvním nastavení
   webu; bez `jazyky` je web česky a anglicky. Popisky, příbuzenská slova a data přeloží web sám. Dlouhé texty
@@ -82,7 +84,7 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   v pixelech a krátký název. Bez `mapa` je jedna mapa všech obcí a úvod neříká kraj. Reliéf pod mapou: jednou
   `python3 -I tools/slusne.py web/tools/build_relief.py` (potřebuje `numpy` a `Pillow`; meze v souboru nastav kolem obcí,
   rozšíří se samy). Když reliéf chybí nebo nestačí, `npm run data` to napíše.
-- **Doby** (`web/src/data/doby.json`): obecná sada dob českých zemí. Doplň texty o svých obcích, obrázky (Wikimedia
+- **Doby** (`web/src/data/doby.json`, stránka V čase): obecná sada dob českých zemí. Doplň texty o svých obcích, obrázky (Wikimedia
   Commons s licencí) a případně vlastní doby; začátek doby je `od` (den zlomu) nebo první rok v `roky`.
 - `pribeh`: `menu` a `tlacitko` pojmenuj podle hlavního rodu („Příběh Novákových“), `rod` = číslo rodu (8–15).
   Bez vyplněného `uvod` ukáže úvodní stránka aspoň název a `lead` příběhu. Viz `pribehy.md`.
@@ -107,6 +109,7 @@ stojí. Začni předky, které rodina zná nejlíp (čísla 4–31), dál pokra�
 - Stačí 5–8 polí: datum, dům, jméno, rodiče, kmotři nebo svědci. Pole, u kterého si místem nejsi jistý, vynech.
 - Jména označ `id` `dite`, `otec`, `matka`, `zenich`, `nevesta`, `jmeno` (zemřelý), rámeček těsně kolem křestního jména:
   web je vyřízne jako rukopis do U nás v rodině a do oválů lidí bez fotky.
+- Příčinu smrti označ `id` `pricina`, rámeček jen kolem ní (nejvýš čtyři slova): je-li zapnutá kapitola o příčinách, ukáže se rukopisem.
 - Čteš přitom zápis znovu zblízka: najdeš-li chybu v přepisu, oprav nejdřív ji (`matriky.md` → Sporná čtení).
 - Po opravě přepisu změněná slova přestanou být klikací; `kontrola.py` řekne, který zápis označit znovu.
 
@@ -230,6 +233,23 @@ uživatele, po úpravě `npm test` a kontrola na mobilu i počítači. Co kde je
 
 ## Vějíř jako plakát
 `python3 -I tools/fan_chart.py vystupy/` → SVG a HTML (a PNG, je-li nainstalovaný Google Chrome, na Windows i Microsoft Edge) k tisku.
+
+## Kontrola verze
+Poslední řádek `tools/verze.py` říká, co dál:
+- `NOVA_VERZE_SKILLU` → jednou větou řekni, že vyšla nová verze, a poraď, jak aktualizovat skill (vypíše jak);
+  projekt aktualizuj až z nového skillu (po restartu), nikdy ne z klonu GitHubu. `PROJEKT_NOVEJSI` → jen poraď
+  aktualizovat skill. `SKILL_NEZJISTEN` → spusť kontrolu znovu ze `SKILL_DIR`.
+- `AKTUALIZUJ_PROJEKT` → nabídni `python3 -I SKILL_DIR/tools/novy_projekt.py <složka projektu>` (data zůstanou,
+  vlastní úpravy webu a `tools/` se sloučí s novou šablonou), pak ve `web/` `npm install`. Má-li projekt vlastní web,
+  který šablonu nahradil, nabídni jen `novy_projekt.py <složka projektu> --jen-nastroje` (web zůstane beze změny). Výpis projdi s uživatelem
+  podle `reference/web.md` → Aktualizace staršího projektu. Odmítne-li, připomeň to až příště. Po aktualizaci ať
+  uživatel restartuje Claude Code (změny v `.claude/settings.json` se jinak nemusí projevit). Hlásí-li výpis
+  „Hlídač sítě: vypnutý“, zeptej se, jestli ho zapnout (`--hlidac`, vysvětlení v `reference/instalace.md`).
+  Po aktualizaci spusť `python3 -I tools/aron_img.py odkazy`: odkazy na ARON z dřívějších verzí otevírají knihu na
+  jiném snímku – opraví je `… odkazy --opravit`.
+- Sezení bez sítě (plánování kola, práce z disku): kontrolu verze přeskoč; `sdileni.py najdi/hledej` taky potřebuje
+  síť, místo nich `pamet.py obec`, `precteno.py`, deník a uložené snímky.
+- Hlídač sítě kontrolu zamítne (starší projekt) → spusť ji přes brzdu: `python3 -I tools/slusne.py SKILL_DIR/tools/verze.py <složka projektu>`.
 
 ## Aktualizace staršího projektu
 Znovu spusť `python3 -I SKILL_DIR/tools/novy_projekt.py <složka projektu>`. Data (`data/`, výřezy) zůstanou. Projekt má

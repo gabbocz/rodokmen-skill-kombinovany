@@ -190,7 +190,7 @@ def test_rozdil():
        "1 NAME Josef Karel /Novák/" in osoby_v["@I2@"] and "2 DATE 12 MAR 1952" in osoby_v["@I2@"]
        and "KOTVA" in osoby_v["@I2@"] and "FAMC" in osoby_v["@I2@"], osoby_v["@I2@"])
     ok("--rozdil: nová chráněná osoba dál bez údajů", all("RESN privacy" in b for k, b in osoby_v.items()
-       if k not in ("@I2@", "@I3@") and ("Žijící osoba" in b or "Chráněná osoba" in b)))
+       if k not in ("@I2@", "@I3@") and "Žijící osoba" in b))
     ok("--rozdil: přehled – kotvy, nové, postup", "## 1. Kotvy" in prehled and "## 2. Nové osoby" in prehled
        and "Kontrola duplicit" in prehled and "--ged-id --zapsat" in prehled, prehled[:600])
     ok("--rozdil: nová osoba na obsazeném místě ve stromu (4 × František Novák, jiný rok)",

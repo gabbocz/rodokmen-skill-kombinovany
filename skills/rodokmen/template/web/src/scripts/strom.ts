@@ -1,12 +1,12 @@
 // Strom island: takes over the build-time fan and ladder (src/views/StromView.astro) and adds re-rooting with the
-// animated (a0, a1, r0, r1) transition, the card under the fan (decision 6), hover path dimming, search, the
+// animated (a0, a1, r0, r1) transition, hover path dimming, search, the
 // keyboard model, Seznam mode, ?osoba= history, and on phones the ladder with a FLIP re-root and the compass.
 // Geometry, labels and markup come from src/lib/fan-core.ts, the same code the build ran.
 // Motion: durations and curves read from the CSS tokens).
 import { whenShown } from './shown';
-import { bezier, createFan, esc, type FanData, type FanPerson, type Frame, type Geo, type Item } from '../lib/fan-core';
-import { openPageHtml } from '../lib/open-page';
-import { measure } from './person';          // also wires the record drawer and the photo lightbox
+import { bezier, createFan, type FanData, type FanPerson, type Frame, type Geo, type Item } from '../lib/fan-core';
+import './person';          // the record drawer
+import { familyTree, type Hit, type Mode } from './tree';
 
 const root = document.getElementById('strom')!;
 const data = JSON.parse(document.getElementById('fan-data')!.textContent!) as FanData;
@@ -38,12 +38,13 @@ const homeK = () => data.me?.[html.dataset.viewer ?? ''] ?? 1;
 const asked = new URLSearchParams(location.search).get('osoba');
 // A repeated ancestor has one address for both places; the entry's state remembers which one was open (reload, Back).
 const kept = history.state?.ftK as number | undefined;
+const params = new URLSearchParams(location.search);    // replaceState below drops the view's own
 const askedK = kept && F.byK.get(kept)?.slug === asked ? kept : kOfSlug(asked);
-const st = { k: asked ? askedK : homeK(), hist: [] as number[], mode: 'fan' as 'fan' | 'list', unk: false, auto: !asked };
+const st = { k: asked ? askedK : homeK(), hist: [] as number[], mode: 'fan' as Mode, unk: false, auto: !asked };
 const urlOf = (k: number) => F.treeUrl(F.byK.get(k) ?? null);
 history.replaceState({ ...(history.state ?? {}), ftK: st.k }, '', urlOf(st.k) + location.hash);
 
-interface View { show(k: number, how: 'init' | 'none' | 'move', o?: { after?: () => void; fromEl?: Element | null; dir?: string }): void; refresh(): void }
+interface View { paint(): void; pick(p: FanPerson): void; mark?(set: Set<number> | null): void; show(k: number, how: 'init' | 'none' | 'move', o?: { after?: () => void; fromEl?: Element | null; dir?: string }): void; refresh(): void }
 let active: View;
 
 /** Re-root on a person: history entry, then the visible view animates. */
@@ -71,36 +72,37 @@ window.addEventListener('popstate', (e) => {
 
 /* ---------------------------------------------------------------- search combobox (fan and ladder) */
 let uid = 0;
-function searchBox(onPick: (p: FanPerson) => void) {
+function searchBox() {
   const id = `tr-s${++uid}`;
   const wrap = document.createElement('div');
   wrap.className = 'tr-search';
-  wrap.innerHTML = `<label class="tr-sr" for="${id}i"></label><input id="${id}i" type="search" role="combobox" aria-autocomplete="list"
+  wrap.innerHTML = `<button type="button" class="tr-find" aria-label="${S.search_label}"></button><label class="tr-sr" for="${id}i"></label><input id="${id}i" type="search" role="combobox" aria-autocomplete="list"
     aria-expanded="false" aria-controls="${id}l" autocomplete="off" spellcheck="false"><ul id="${id}l" role="listbox" class="tr-results" hidden></ul>`;
   const input = wrap.querySelector('input')!, list = wrap.querySelector('ul')!;
   wrap.querySelector('label')!.textContent = S.search_label;
   input.placeholder = S.search;
-  let hits: FanPerson[] = [], act = -1;
+  let hits: (FanPerson | Hit)[] = [], act = -1;
   const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); act = -1; };
   const paint = () => {
     list.innerHTML = hits.length
       ? hits.map((p, i) => `<li role="option" id="${id}o${i}" data-i="${i}" aria-selected="${i === act}">
-          <span class="tr-res-dot" style="background:${F.lineColour(p)}" aria-hidden="true"></span>
+          <span class="tr-res-dot" style="background:${'run' in p ? p.dot : F.lineColour(p)}" aria-hidden="true"></span>
           <span class="tr-res-name"></span><span class="tr-res-meta"></span></li>`).join('')
       : `<li class="tr-res-none" role="option" aria-disabled="true"></li>`;
     if (hits.length) list.querySelectorAll('li').forEach((li, i) => {
-      li.querySelector('.tr-res-name')!.textContent = F.full(hits[i]);
-      li.querySelector('.tr-res-meta')!.textContent = [hits[i].yrs, F.rel(hits[i])].filter(Boolean).join(' · ');
+      const p = hits[i];
+      li.querySelector('.tr-res-name')!.textContent = 'run' in p ? p.name : F.full(p);
+      li.querySelector('.tr-res-meta')!.textContent = 'run' in p ? p.meta : [p.yrs, F.rel(p)].filter(Boolean).join(' · ');
     });
     else list.firstElementChild!.textContent = S.no_hit;
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     if (act >= 0) input.setAttribute('aria-activedescendant', `${id}o${act}`); else input.removeAttribute('aria-activedescendant');
   };
-  const pick = (i: number) => { const p = hits[i]; if (!p) return; input.value = ''; close(); onPick(p); };
+  const pick = (i: number) => { const p = hits[i]; if (!p) return; input.value = ''; close(); if ('run' in p) p.run(); else if (st.mode === 'tree') tree.jump(p); else { if (st.mode === 'list') setMode('fan'); active.pick(p); } };
   input.addEventListener('input', () => {
     if (!input.value.trim()) { close(); return; }
-    hits = F.search(input.value);
+    hits = [...tree.search(input.value), ...F.search(input.value)].slice(0, 9);
     act = hits.length ? 0 : -1;
     paint();
   });
@@ -110,45 +112,12 @@ function searchBox(onPick: (p: FanPerson) => void) {
     else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden) pick(Math.max(0, act)); }
     else if (e.key === 'Escape') { e.stopPropagation(); if (!list.hidden) close(); else input.value = ''; }
   });
-  input.addEventListener('blur', () => setTimeout(close, 120));
+  input.addEventListener('blur', () => setTimeout(() => { close(); wrap.classList.remove('is-open'); }, 160));
   list.addEventListener('mousedown', (e) => {
     const li = (e.target as Element).closest<HTMLElement>('li[data-i]');
     if (li) { e.preventDefault(); pick(Number(li.dataset.i)); }
   });
   return wrap;
-}
-
-/* ---------------------------------------------------------------- the card under the fan (decision 6) */
-const cards = new Map<string, Promise<HTMLElement>>();
-function loadCard(slug: string): Promise<HTMLElement> {
-  let pr = cards.get(slug);
-  if (!pr) {
-    pr = fetch(`${data.urls.card}${slug}/`).then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then((text) => {
-      const tpl = document.createElement('template');
-      tpl.innerHTML = text;
-      const art = tpl.content.querySelector<HTMLElement>('article.pcard');
-      if (!art) throw new Error('no card');
-      return art;
-    });
-    pr.catch(() => cards.delete(slug));
-    cards.set(slug, pr);
-  }
-  return pr;
-}
-/** Relationship chips in a card, for the viewer picked on this device (same rules as ftApplyViewer). */
-function applyCardRel(el: ParentNode) {
-  const j = el.querySelector('script.card-rel');
-  if (!j) return;
-  let map: Record<string, Record<string, string | [string, string]>> = {};
-  try { map = JSON.parse(j.textContent || '{}'); } catch { /* keep the build's words */ }
-  const row = map[F.viewer] ?? map.nobody ?? {};
-  el.querySelectorAll<HTMLElement>('[data-rel]').forEach((c) => {
-    const r = row[c.dataset.rel!];
-    const short = Array.isArray(r) ? r[0] : r || '', long = Array.isArray(r) ? r[1] : '';
-    c.textContent = short;
-    c.hidden = !short;
-    if (long) c.title = long; else c.removeAttribute('title');
-  });
 }
 
 /* =====================================================================================================
@@ -170,7 +139,6 @@ function fanView(): View {
   const cardIn = cardEl.querySelector<HTMLElement>('.tr-card-in')!;
   const listEl = sec.querySelector<HTMLElement>('.tr-list')!;
   const live = sec.querySelector<HTMLElement>('#tr-live')!;
-  sec.querySelector('.tr-searchslot')!.append(searchBox(pickSearch));
 
   let R = 580, frame: Frame = F.makeFrame(1, 580), run = 0, kbK = 1, marked: Set<number> | null = null, seq = 1;
   let raf = 0, settle = 0;
@@ -188,8 +156,11 @@ function fanView(): View {
   }
 
   function sizeUp() {
-    const W = stage.clientWidth || 1000;
-    R = Math.round(Math.max(260, Math.min(W / 2 - 44, window.innerHeight - 300, 600)));
+    const W = stage.clientWidth || 1000, widest = Math.min(W / 2 - 44, 600);
+    R = Math.round(Math.max(260, Math.min(widest, window.innerHeight - (stage.getBoundingClientRect().top + scrollY) - 44)));
+    // a low window scrolls a little rather than lose a generation
+    const every = F.makeFrame(1, R, true).D;
+    for (let r = R; r <= Math.min(widest, R + 180); r += 10) if (F.makeFrame(1, r).D === every) { R = r; break; }
     const w = 2 * (R + 44), h = R + 42, cy = R + 36;
     svg.setAttribute('width', String(w));
     svg.setAttribute('height', String(h));
@@ -224,7 +195,7 @@ function fanView(): View {
   function update(newK: number, how: 'init' | 'none' | 'move', after?: () => void) {
     const T = timing();
     const old = frame;
-    frame = F.makeFrame(newK, R);
+    frame = F.makeFrame(newK, R, true);
     const myRun = ++run;
     clearMarks(); hoverOff(); gOver.querySelectorAll('.ring-focus').forEach((el) => el.remove());   // the ring belongs to the old layout
     const animate = how === 'move' && T.move > 0;
@@ -278,7 +249,7 @@ function fanView(): View {
       renderLabels(false); paintHub(); hubEl.classList.remove('is-fading');
       after?.();
     }
-    paintCard(); paintButtons(); paintList(); announce(how);
+    paintCard(); paintBar(); paintList(); announce(how); tree?.onFrame();
   }
 
   function renderLabels(animate: boolean) {
@@ -300,33 +271,7 @@ function fanView(): View {
   }
   function paintCard() {
     stemSlot.innerHTML = F.stemMarkup(frame.k, 'tr-stem');
-    if (frame.k === 1) {
-      cardEl.classList.remove('has-pcard');
-      cardIn.classList.remove('is-loading');
-      cardIn.innerHTML = F.rootCard();
-      return;
-    }
-    cardEl.classList.add('has-pcard');
-    const want = frame.k, p = F.byK.get(want)!;
-    cardIn.classList.add('is-loading');
-    loadCard(p.slug).then((art) => {
-      if (frame.k !== want) return;
-      const wrap = document.createElement('div');
-      wrap.className = 'tr-pcard is-in';
-      wrap.append(art.cloneNode(true));
-      cardIn.replaceChildren(wrap);
-      applyCardRel(cardIn); measure(cardIn);
-      cardIn.classList.remove('is-loading');
-    }, () => {
-      if (frame.k !== want) return;
-      cardIn.innerHTML = `<p class="tr-hint">${esc(S.card_failed)}</p>${openPageHtml({ href: F.personUrl(p), label: S.open, name: F.full(p), dir: 'past' })}`;
-      cardIn.classList.remove('is-loading');
-    });
-  }
-  function paintButtons() {
-    sec.querySelector<HTMLButtonElement>('[data-act="back"]')!.disabled = !st.hist.length;
-    sec.querySelector<HTMLButtonElement>('[data-act="start"]')!.disabled = frame.k === 1;
-    sec.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === st.mode)));
+    cardIn.innerHTML = frame.k === 1 ? F.rootCard() : '';
   }
   function paintList() { if (st.mode === 'list') listEl.innerHTML = F.listMarkup(frame.k, { unk: st.unk, goto: true }); }
   function announce(how: string) {
@@ -350,7 +295,7 @@ function fanView(): View {
     const it = n.__item;
     applyOn(chainOf(it));
     tip.replaceChildren();
-    const line = (txt: string, tag: 'b' | 'span' | 'i') => { const el = document.createElement(tag); el.textContent = txt; tip.append(el, document.createElement('br')); };
+    const line = (txt: string, tag: 'b' | 'span') => { const el = document.createElement(tag); el.textContent = txt; tip.append(el, document.createElement('br')); };
     if (it.kind === 'known') {
       document.dispatchEvent(new CustomEvent('rodokmen:person-hover', { detail: { slug: it.p.slug } }));
       if (it.k === 1) { line(S.us, 'b'); line(S.us_life, 'span'); }
@@ -359,9 +304,7 @@ function fanView(): View {
         const meta = [it.p.yrs, F.rel(it.p)].filter(Boolean).join(' · ');
         if (meta) line(meta, 'span');
         if (it.p.st !== 'doc') line(S[`st_${it.p.st}`], 'span');
-        line(it.rel === 0 ? S.tip_hub : S.tip_focus, 'i');
       }
-      if (it.k !== frame.k) loadCard(it.p.slug).catch(() => {});        // prefetch: the click will be instant
     } else line(F.slotText(it), 'b');
     tip.lastElementChild?.remove();
     tip.hidden = false;
@@ -416,13 +359,14 @@ function fanView(): View {
     kbK = k;
     if (focus) (n as unknown as HTMLElement).focus({ preventScroll: true });
   }
-  function pickSearch(p: FanPerson) {
-    if (st.mode === 'list') setMode('fan');
+  /** One press: the path to us lights up and the person's quick card opens; a second press opens their page. */
+  function look(k: number, keyboard = false) { markPath(k); tree.open(k, segOf(k), keyboard); }
+  function pick(p: FanPerson) {
     const k = p.k, f = frame.k, dd = (31 - Math.clz32(k)) - (31 - Math.clz32(f));
-    if (k === f || (dd >= 1 && dd <= Math.min(3, frame.D) && (k >> dd) === f)) { markPath(k); return; }
+    if (k === f || (dd >= 1 && dd <= Math.min(3, frame.D) && (k >> dd) === f)) { look(k); return; }
     const target = k >= 4 ? k >> 2 : 1;                       // land them in ring 2, fully labelled
-    if (target === f) { markPath(k); return; }
-    go(target, { after: () => markPath(k) });
+    if (target === f) { look(k); return; }
+    go(target, { after: () => look(k) });
   }
   const openPage = (k: number) => { const p = F.byK.get(k); if (p && k !== 1) location.href = F.personUrl(p); };
 
@@ -431,10 +375,11 @@ function fanView(): View {
     if (!a) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;    // new tab: let the link work
     const k = Number(a.dataset.k);
-    if (k === frame.k) { if (k === 1) e.preventDefault(); return; }                 // hub: open the person page
     e.preventDefault();
-    go(k);
+    if (k > 1) look(k, !e.detail);
   });
+  svg.addEventListener('dblclick', (e) => { const a = (e.target as Element).closest<SVGElement>('a.seg'); if (a) openPage(Number(a.dataset.k)); });
+  hubEl.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || frame.k === 1) return; e.preventDefault(); look(frame.k); });
   svg.addEventListener('pointerover', (e) => {
     const n = (e.target as Element).closest<SVGElement>('.seg') as SegNode | null;
     if (n && !n.__exit) hoverOn(n, e as PointerEvent);
@@ -463,52 +408,44 @@ function fanView(): View {
       next = ring[ring.indexOf(cur) + (e.key === 'ArrowRight' ? 1 : -1)] ?? null;
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (e.shiftKey || cur === frame.k) openPage(cur);
-      else go(cur, { after: () => kbTo(frame.k) });
+      if (e.shiftKey) openPage(cur); else if (cur > 1) look(cur, true);
       return;
-    } else if (e.key === 'Escape') { e.preventDefault(); back(() => kbTo(frame.k)); return; }
+    } else if (e.key === 'Escape') { if (!document.querySelector('.who-card:not([hidden])')) { e.preventDefault(); back(() => kbTo(frame.k)); } return; }
     else if (e.key === 'Home') { e.preventDefault(); if (frame.k !== 1) go(1, { after: () => kbTo(1) }); return; }
     else return;
     e.preventDefault();
     if (next) kbTo(next);
   });
 
-  function setMode(mode: 'fan' | 'list') {
-    st.mode = mode;
-    root.classList.toggle('is-list', mode === 'list');
-    paintList(); paintButtons();
-  }
   sec.addEventListener('click', (e) => {
     const el = e.target as Element;
     const g = el.closest<HTMLElement>('[data-goto]');
     if (g) {
       if ((e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey) return;
       e.preventDefault();
-      if (st.mode === 'list') { setMode('fan'); window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }
+      if (st.mode !== 'fan') { setMode('fan'); window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }
       go(kOfSlug(g.dataset.goto!));
       return;
     }
-    const a = el.closest<HTMLElement>('[data-act]');
-    if (a?.dataset.act === 'back') back();
-    if (a?.dataset.act === 'start') go(1);
-    const m = el.closest<HTMLElement>('[data-mode]');
-    if (m) setMode(m.dataset.mode as 'fan' | 'list');
   });
 
   let rsT = 0, lastW = 0, lastH = 0;
   const onResize = () => {
     if (root.offsetParent === null || sec.offsetParent === null) return;              // hidden (phone layout)
-    if (stage.clientWidth === lastW && window.innerHeight === lastH) return;
+    const top = Math.round(stage.getBoundingClientRect().top + scrollY);
+    if (stage.clientWidth === lastW && window.innerHeight - top === lastH) return;
     clearTimeout(rsT);
-    rsT = window.setTimeout(() => { lastW = stage.clientWidth; lastH = window.innerHeight; sizeUp(); update(frame.k, 'none'); }, 120);
+    rsT = window.setTimeout(() => { lastW = stage.clientWidth; lastH = window.innerHeight - top; sizeUp(); update(frame.k, 'none'); }, 120);
   };
   new ResizeObserver(onResize).observe(stage);
   window.addEventListener('resize', onResize);
   document.fonts?.ready.then(() => { /* labels use the width table, nothing to re-measure */ });
 
   return {
+    paint: paintList, pick,
+    mark(set) { clearMarks(); if (set) { marked = set; applyOn(set); } },
     show(k, how, o = {}) {
-      if (how !== 'move') { sizeUp(); lastW = stage.clientWidth; lastH = window.innerHeight; }
+      if (how !== 'move') { sizeUp(); lastW = stage.clientWidth; lastH = window.innerHeight - Math.round(stage.getBoundingClientRect().top + scrollY); }
       update(k, how, o.after);
       if (how === 'init') unfold(svg);
     },
@@ -516,7 +453,6 @@ function fanView(): View {
       nodes.forEach(restyle);
       paintHub(); paintList();
       stemSlot.innerHTML = F.stemMarkup(frame.k, 'tr-stem');
-      applyCardRel(cardIn);
     },
   };
 }
@@ -531,16 +467,9 @@ function ladderView(): View {
   const dlg = sec.querySelector<HTMLDialogElement>('.ld-dlg')!;
   const compass = sec.querySelector<SVGSVGElement>('.ld-fan svg')!;
   const listEl = sec.querySelector<HTMLElement>('.ld-list')!;
-  sec.querySelector('.ld-searchslot')!.append(searchBox((p) => { if (st.mode === 'list') setMode('fan'); go(p.k, { dir: 'past' }); }));
   let shown = 0;
 
   function paintList() { if (st.mode === 'list') listEl.innerHTML = F.listMarkup(shown || st.k, { unk: st.unk }); }
-  function setMode(mode: 'fan' | 'list') {
-    st.mode = mode;
-    root.classList.toggle('is-list', mode === 'list');
-    sec.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    paintList();
-  }
   function render(k: number) {
     shown = k;
     paintList();
@@ -552,12 +481,13 @@ function ladderView(): View {
   }
   function show(k: number, how: 'init' | 'none' | 'move', o: { after?: () => void; fromEl?: Element | null; dir?: string } = {}) {
     if (how === 'init') unfold(compass);
-    if (how === 'init' && k === 1 && shown === 0) { shown = 1; setMode(st.mode); o.after?.(); return; }   // the build drew the ladder
+    if (how === 'init' && k === 1 && shown === 0) { shown = 1; paintList(); paintBar(); o.after?.(); return; }   // the build drew the ladder
     const T = timing();
     const first = o.fromEl ? (o.fromEl.querySelector('.ld-cname, b') ?? o.fromEl).getBoundingClientRect() : null;
     render(k);
-    if (how === 'init') setMode(st.mode);
-    if (how !== 'move') { o.after?.(); return; }
+    paintBar();
+    if (how !== 'move' || st.mode === 'tree') { o.after?.(); tree?.onFrame(); return; }
+    tree?.onFrame();
     const top = sec.getBoundingClientRect().top + window.scrollY - 8;
     if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
     if (st.mode === 'list') { o.after?.(); return; }
@@ -588,12 +518,21 @@ function ladderView(): View {
     if (chip) { e.preventDefault(); go(kOfSlug(chip.dataset.goto!), { fromEl: chip, dir: 'present' }); return; }
     const seg = el.closest<SVGElement>('.ld-bigfan .cseg');
     if (seg) { dlg.close(); go(Number(seg.dataset.k), { dir: 'past' }); return; }
-    const m = el.closest<HTMLElement>('[data-mode]');
-    if (m) setMode(m.dataset.mode as 'fan' | 'list');
     if (el.closest('.ld-fan')) openBig();
     if (el.closest('.ld-dlg-close') || el === dlg) dlg.close();
   });
-  return { show, refresh() { if (shown) render(shown); } };
+  return { show, paint: paintList, pick: (p) => go(p.k, { dir: 'past' }), refresh() { if (shown) render(shown); } };
+}
+
+/* ---------------------------------------------------------------- fan, list or family tree */
+function paintBar() {
+  root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === st.mode)));
+}
+function setMode(mode: Mode) {
+  st.mode = mode;
+  root.classList.toggle('is-list', mode === 'list');
+  root.classList.toggle('is-tree', mode === 'tree');
+  paintBar(); active.paint(); tree.onMode();
 }
 
 /* ---------------------------------------------------------------- the fan opens (strom.css, art review item 3) */
@@ -620,15 +559,26 @@ function mount() {
   active.show(st.k, 'init');
   root.classList.remove('is-pending');
 }
+let tree!: ReturnType<typeof familyTree>;
+root.querySelector('.tr-searchslot')!.append(searchBox());
+root.querySelector('.tr-head')!.addEventListener('click', (e) => {
+  const at = (css: string) => (e.target as Element).closest<HTMLElement>(css);
+  const m = at('[data-mode]'); if (m) { setMode(m.dataset.mode as Mode); return; }
+  if (at('.tr-find')) { const w = root.querySelector('.tr-search')!; w.classList.toggle('is-open'); if (w.classList.contains('is-open')) w.querySelector('input')!.focus(); }
+});
 mount();
-mq.addEventListener('change', mount);
+tree = familyTree({ root, fan: data, F, st, go: (k) => go(k), setMode, params, markFan: (set) => views.fan?.mark?.(set) });
+const wanted = params.get('pohled');
+if (wanted === 'strom') setMode('tree'); else if (wanted === 'seznam') setMode('list'); else tree.onFrame();
+tree.start();
+mq.addEventListener('change', () => { mount(); active.paint(); tree.onFrame(); });
 root.addEventListener('change', (e) => {
   const box = (e.target as Element).closest<HTMLInputElement>('.tr-unk-in');
   if (box) st.unk = box.checked;
 });
 document.addEventListener('rodokmen:viewer', (e) => {
   F.setViewer((e as CustomEvent<{ id: string | null }>).detail.id);
-  views.fan?.refresh(); views.ladder?.refresh();
+  views.fan?.refresh(); views.ladder?.refresh(); tree.onViewer();
   // Still where the page opened for the previous viewer: move to the new viewer's own line.
   const k = homeK();
   if (st.auto && !st.hist.length && k !== st.k) {

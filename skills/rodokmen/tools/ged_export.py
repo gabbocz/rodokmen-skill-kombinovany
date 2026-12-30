@@ -19,7 +19,7 @@ Použití (z kořene projektu, na Windows `python -I -X utf8 tools/ged_export.py
   … --vystup <soubor>  jiný výstup (.zip, s --bez-obrazku .ged, s --slozka složka; ne ve složce web/)
   … --prepsat          přepsat existující výstup (jinak nástroj skončí a nic nezmění; ve složce jen rodokmen.ged
                        a media/ – složku s jinými soubory nepřepíše nikdy)
-  … --zijici           i údaje žijících a nedávno zemřelých – jen na výslovné přání uživatele (Claude se předem
+  … --zijici           i údaje žijících – jen na výslovné přání uživatele (Claude se předem
                        zeptá); do cizí služby jen s vědomím, že údaje dostane i ona; nikdy na web
   … --rozdil <strom.ged>  sloučení se stromem na MyHeritage: jen nové osoby (bez vazby ged) a kotvy (osoby ze
                        stromu, ke kterým se nové připojují; jméno a data ze stromu) + přehled pracovni/rozdil_zmeny.md
@@ -29,8 +29,8 @@ Použití (z kořene projektu, na Windows `python -I -X utf8 tools/ged_export.py
 Čte data/osoby.py, zaznamy.json, svazky.json, prepisy.json, mista.json, dokumenty.json a obrázky z vyrezy/ (zdroje/).
 Rodiny odvozuje z Kekulého čísel, fakta (`* 14. 2. 1890 Holice čp. 112`) převádí na události GEDCOM.
 Zápis z matriky cituje u události jen tehdy, když sedí druh i rok (křest syna v `r` otce není otcovo narození);
-ostatní zápisy cituje u osoby. Žijící zůstanou ve stromu jen jako „Žijící osoba“, zemřelí do 30 let jako „Chráněná
-osoba“ (bez údajů); jejich jméno nejde ven ani v poznámce o sňatku a v názvu společného zápisu. Kotva v --rozdil má i u chráněné osoby jméno a data ze stromu (vrací jen to, co strom už má).
+ostatní zápisy cituje u osoby. Žijící zůstanou ve stromu jen jako „Žijící osoba“ (bez údajů),
+zemřelí jdou celí, i nedávní; jméno žijících jméno nejde ven ani v poznámce o sňatku a v názvu společného zápisu ani v poznámce u zemřelého. Kotva v --rozdil má i u žijícího jméno a data ze stromu (vrací jen to, co strom už má).
 Kdo nemá úmrtí ve faktech, ale zemřel podle `y` nebo se narodil před víc než 110 lety, dostane DEAT (jinak by ho
 MyHeritage ukázal jako žijícího). Povolání (OCCU) je jen řemeslo v 1. pádě, celý fakt je u něj jako poznámka.
 Na konci vypíše souhrn: co v exportu je, co vynechal a co se nepodařilo převést.
@@ -69,11 +69,9 @@ TRADES = ("bednář|cestář|cihlář|čeledín|četník|děvečka|dělní[kc]e?
 TRADE = re.compile(r"(?:(?:později|dříve|předtím|nejdřív|tehdy|též|také)\s+)?((?:[a-záčďéěíňóřšťúůýž]+(?:ý|á|í)\s+)?(?:" + TRADES
                    + r"))(?![\w-])")
 NOT_TRADE = re.compile(r"(?i)^[„\"]|\b(?:dcera|syn|vnu[kč]|vdova po|vdovec po|bratr|sestra|manžel|kmotr|svěd[ek]|otec|matka|rodiče|u\s+\w+ov[aéi])")
-PROTECT_DEATH_YEARS = 30    # nedávno zemřelí (stejná lhůta jako u archivu pro úmrtí)
 LIVING_BIRTH_YEARS = 100    # bez úmrtí a narozen v posledních 100 letech = žijící
 DEAD_BIRTH_YEARS = 110      # bez úmrtí a narozen před víc než 110 lety = zemřelý (DEAT Y); mezi tím se netvrdí nic
 MIN_PARENT_AGE = 15         # odhad narození z potomků: rodič mohl být mladý, pak může ještě žít
-RECENT_YEARS = 100          # poznámky a příčiny úmrtí jen u lidí starších než ~100 let
 CLOUD = ("Google Drive", "Můj disk", "My Drive", "GoogleDrive", "OneDrive", "Dropbox", "iCloud", "Mobile Documents")
 
 
@@ -89,7 +87,7 @@ def jload(name, default):
 
 def load_people():
     ns = osoby_data.soubor(os.path.join(DATA, "osoby.py"))
-    for name, default in (("P", {}), ("SIDE", []), ("SAME", {})):
+    for name, default in (("P", {}), ("SIDE", []), ("SAME", {}), ("ZIJICI", []), ("SOUROZENCI", {})):
         ns.setdefault(name, default)
     return ns
 
@@ -470,34 +468,62 @@ def is_protected(p, events, now, est_birth=None):
     note = (p.get("note") or "").strip()
     if note.lower().startswith("žijící") or re.search(r"(?<!\w)Žij[íú]c", note):
         return True
-    by, dy, died = life_years(p, events)
+    by, _, died = life_years(p, events)
     by = birth_year(p, events) or by or est_birth
-    if now - died_after(p, events) < PROTECT_DEATH_YEARS:   # „† po 2010“: určitě nedávno
-        return True
-    if died:
-        if dy is not None:
-            return now - dy < PROTECT_DEATH_YEARS
-        return by is not None and now - by < LIVING_BIRTH_YEARS   # „† ?“ u člověka narozeného nedávno
+    y = p.get("y") or ""
+    # „1946–po 1990“ a „doložen 1960–2012“ bez křížku říkají jen, kdy ještě žil: rozhodne narození
+    if any(e["tag"] == "DEAT" for e in events) or "†" in y or died and not re.search(r"(?i)dolož|zmín|žil|uved|jmen", y):
+        return False
     if by is None:
         return p.get("st") == "fam"
     return now - by < LIVING_BIRTH_YEARS
 
 
+_CLEN_UMRTI = re.compile(r"\*\s*(?:asi\s+)?[\d. ?/]*\d{4}(?:\s*\(\?\))?([^,;()†×]*)(?:\([^()†]*\))?\s*,?\s*†\s*(?:asi\s+)?[\d. ?/]*\d{4}")
+
+
+def side_dead(n, t):
+    """Zemřel jistě on sám? „(1865–1920)“, „(* 1920, † 1998)“ u jména, nebo v popisu † hned za jeho „* datum místo“.
+    Křížek kdekoli jinde může patřit rodiči nebo manželovi."""
+    if re.search(r"(?i)\bžij(?:e|ící)\b", f"{n} {t}"):
+        return False
+    if re.search(r"\d{4}(?:\s*\(?\?\)?)?\s*[–-]\s*†?\s*(?:asi\s+|\d+\.\s*)*\d{4}", n) or "†" in n:
+        return True
+    m = _CLEN_UMRTI.search(t)
+    return bool(m) and not re.search(r"(?<!\w)[a-záčďéěíňóřšťúůýž]{4,}", m[1])
+
+
 def side_protected(n, now, t="", anchor_birth=None):
-    """Boční příbuzný „Josef Novák (1865–1920)“: chráněný, když může žít nebo zemřel nedávno. Bez let u jména rozhodne
-    „* rok“ v popisu `t`, jinak věk předka, u kterého je zapsaný (jeho dítě bývá až o 45 let mladší). „† rok“ v popisu
-    ochranu jen přidá – může patřit někomu jinému („vdova po Janovi († 1915)“)."""
+    """Boční příbuzný „Josef Novák (1865–1920)“: chráněný, když může žít. Bez let u jména rozhodne „* rok“ v popisu `t`,
+    jinak věk předka, u kterého je zapsaný (jeho dítě bývá až o 45 let mladší). Cizí nedávný křížek v popisu
+    („vdova po Janovi († 2001)“) ochranu jen přidá."""
+    if side_dead(n, t):
+        return False
     ys = [int(x) for x in re.findall(r"\b\d{4}\b", n)]
-    if len(ys) > 1 or ys and "†" in n:
-        return now - ys[-1] < RECENT_YEARS
-    umrti, narozeni = (re.search(z + r"[^\d,;]*(?:\d{1,2}\.\s*){0,2}(\d{4})", t) for z in ("†", r"\*"))
-    if umrti and now - int(umrti[1]) < RECENT_YEARS:
+    if len(ys) > 1:
+        return now - ys[-1] < LIVING_BIRTH_YEARS
+    umrti, narozeni = (re.search(x + r"[^\d,;]*(?:\d{1,2}\.\s*){0,2}(\d{4})", t) for x in ("†", r"\*"))
+    if umrti and now - int(umrti[1]) < LIVING_BIRTH_YEARS:
         return True
     zije = re.search(r"(?i)\bžij(?:e|ící)\b", f"{n} {t}")
     by = ys[0] if ys else int(narozeni[1]) if narozeni else None
     if by:
         return now - by < LIVING_BIRTH_YEARS + (20 if zije else 0)
     return bool(zije) or anchor_birth is not None and now - anchor_birth < LIVING_BIRTH_YEARS + 45
+
+
+# Text o zemřelém z posledních 100 let může mluvit o žijících: podle příbuzenského slova se pozná i ten, kdo v datech není.
+_POTOMEK = re.compile(r"(?i)\b(?:žij(?:e|í|ící\w*)|bydlí|pra(?:vnu|vnou)\w*|vnu[kčc]\w*|vnou[čc]\w*|vdov(?:u|ě|ce|cem)(?!\s+po\b)|vdova\s+(?=(?-i:[A-ZÁ-Ž]))(?!po\b)"
+                      r"|(?:družk(?:a|u|ou)|partner\w*)\s+(?=(?-i:[A-ZÁ-Ž]))|pozůstal\w*|snach\w*|ze[ťt](?:em|e|i)?|neteř\w*|synov(?:ec|ce|ci|cem))\b")
+_PRIBUZNY = re.compile(r"(?i)\b(?:manžel\w*|žen(?:a|u|ě|ou)|druž?k(?:a|u|ou)|partner\w*|syn(?:a|ovi|em|ové|y)?|dcer\w*|bratr\w*|sestr\w*|matk\w*|ot(?:ec|ce)|teta|tety|strýc\w*)\b"
+                       r"(?:\s+((?-i:[A-ZÁ-Ž][a-zá-ž]+)))?")
+_ZDRAVI = re.compile(r"(?i)nemoc(?!ni)|rakovin|cukrovk|demenc|epilep|infarkt|mrtvic|depres|psych|postižen|\bléčí|\btrpí|alkohol")
+_MRTVY = re.compile(r"(?i)†|zemřel|zahynul|padl\b|pohřben|umřel")
+
+
+def vety(text):
+    """Věty; tečka za zkratkou, číslem a jedním písmenem větu nekončí."""
+    return [x for x in re.split(r"(?<=[^\W\d_]{5}[.;!?])\s+|(?<=[)“][.;!?])\s+|\n+", text) if x.strip()]
 
 
 # ---------- export ----------
@@ -520,13 +546,16 @@ class Export:
         self.with_changed = False
         self.warn, self.unparsed, self.unclear, self.missing = [], [], [], set()
         self.maybe_cause = []      # úmrtí s doplňkem bez „příčina:“ – vypsat, ať Claude příčinu označí
+        self._zivi, self.vynechane = None, []
         self.stats = dict(protected=0, notes_skipped=0, side_skipped=0, docs_skipped=0,
-                          rec_protected=set(), causes_skipped=0, presumed_dead=0)
+                          rec_protected=set(), presumed_dead=0)
 
     # --- načtení ---
     def load(self):
         ns = load_people()
         self.P, self.SAME, self.SIDE = ns["P"], dict(ns["SAME"]), ns["SIDE"]
+        self.ZIJICI = [z for z in ns["ZIJICI"] if isinstance(z, dict)]
+        self.SOUROZENCI = {i: x for i, x in ns["SOUROZENCI"].items() if isinstance(x, dict)}
         if 1 not in self.P:
             sys.exit("V data/osoby.py chybí výchozí osoba (číslo 1).")
         self.places = Places(jload("mista.json", {}))
@@ -640,31 +669,90 @@ class Export:
                 if est is None and k < 32:    # v linii není jediný rok: až po praprarodiče můžou žít
                     est = self.now - 20 * (k.bit_length() - 1)
             prot = not self.living and is_protected(p, events, self.now, est)
-            recent = not self.living and (dy or died_after(p, events) or by or est or 0) > self.now - RECENT_YEARS
-            self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, recent=recent, died=died,
+            self.info[k] = dict(events=events, free=free, marr=marr, protected=prot, died=died, until=dy or died_after(p, events) or None,
+                                near=not self.living and (dy or died_after(p, events) or by or est or 0) > self.now - LIVING_BIRTH_YEARS,
                                 birth=by or est or (dy - 60 if dy else None))
             if prot:
                 self.stats["protected"] += k in self.pset
                 self.stats["rec_protected"].update(self.records_of(k))
+        self.kin = {}
+        osoby_data.doplnit_odhady(self.P, self.SAME)
+        for n, (i, x) in enumerate(self.SOUROZENCI.items(), 1):
+            born, died = (parse_fact(f"{z} {x[f]}", self.places) if x.get(f) else None for z, f in (("*", "nar"), ("†", "um")))
+            prot = not self.living and osoby_data.sourozenec_zije(x, self.SOUROZENCI, self.P, self.SAME)
+            by, dy = born and born["year"], died and died["year"]
+            sid = self.kin[i] = f"S{n}"
+            self.info[sid] = dict(protected=prot, born=born, died=died, birth=by, until=dy or None,
+                                  near=not self.living and (dy or by or self.now) > self.now - LIVING_BIRTH_YEARS)
+            if prot:
+                self.stats["rec_protected"].update(r for r in x.get("r", []) if r in self.recs)
         if not self.living:
             self.stats["rec_protected"].update(
                 r for r, z in self.recs.items()
-                if self.names_protected(f"{z.get('nazev', '')} {z.get('shrnuti', '')}", self.rec_year(r)))
+                if self.names_protected(f"{z.get('nazev', '')} {z.get('shrnuti', '')}", self.rec_year(r))
+                or any(self.names_protected(self.prepisy.get(r, {}).get(x) or "", self.rec_year(r), vedle=True) for x in ("orig", "cs")))
 
-    def names_protected(self, text, when):
-        """Jmenuje text někoho, kdo může žít nebo zemřel nedávno? `when` = rok textu: kdo se narodil později, to není."""
+    def zivi(self):
+        """(slova jména, rok narození) všech, kdo můžou žít: předci, boční příbuzní i ZIJICI."""
+        if self._zivi is None:
+            lide = [(self.P[k]["n"], self.info[k]["birth"]) for k in self.everyone if self.info[k]["protected"]]
+            lide += [(s.get("n", ""), osoby_data.rok_side(s)) for s in self.SIDE
+                     if side_protected(s.get("n", ""), self.now, s.get("t", ""),
+                                       self.info.get(self.SAME.get(s.get("k"), s.get("k")), {}).get("birth"))]
+            lide += [(x.get("n", ""), osoby_data.sourozenec_rok(x)) for x in self.SOUROZENCI.values()
+                     if osoby_data.sourozenec_zije(x, self.SOUROZENCI, self.P, self.SAME)]
+            for z in self.ZIJICI:
+                rok = re.search(r"\b(?:19|20)\d\d\b", str(z.get("y") or z.get("rok") or ""))
+                lide.append((z.get("n") or "", int(rok[0]) if rok else None))
+            self._zivi = [([w for w in _plain(re.sub(r"\([^)]*\)", " ", n)).split() if len(w) > 2 and w != "roz"], b) for n, b in lide]
+            mrtvi = [_plain(re.sub(r"\([^)]*\)", " ", n)).split() for n in
+                     [self.P[k]["n"] for k in self.everyone if not self.info[k]["protected"]] + [s.get("n", "") for s in self.SIDE if side_dead(s.get("n", ""), s.get("t", ""))]]
+            self._jmenovci = {tuple(_zacatky(x) for x in (m[0], m[-1])) for m in mrtvi if len(m) > 1}
+            self._krestni_mrtvych = {_zacatky(m[0]) for m in mrtvi if m}
+        return self._zivi
+
+    def names_protected(self, text, when, vedle=False, jmenovci=True):
+        """Jmenuje text někoho, kdo může žít? `when` = rok textu: kdo se narodil později, to není. `vedle`: jméno a
+        příjmení musí stát u sebe (dlouhý přepis má Jana i Nováka z různých lidí). `jmenovci=False`: jméno, které má
+        i někdo zemřelý z rodokmenu, nestačí."""
         words = _plain(text).split()
-
-        def hit(name, born):
-            parts = [w for w in _plain(re.sub(r"\([^)]*\)", " ", name)).split() if len(w) > 2 and w != "roz"]
+        for parts, born in self.zivi():
             if len(parts) < 2 or when and (when < born if born else when <= self.now - LIVING_BIRTH_YEARS):
-                return False
-            return all(any(w.startswith(_zacatky(x)) for w in words) for x in (parts[0], parts[-1]))
+                continue
+            if not jmenovci and tuple(_zacatky(x) for x in (parts[0], parts[-1])) in self._jmenovci:
+                continue
+            a, b = ([i for i, w in enumerate(words) if w.startswith(_zacatky(x))] for x in (parts[0], parts[-1]))
+            if a and b and (not vedle or any(0 < abs(x - y) <= 2 for x in a for y in b)):
+                return True
+        return False
 
-        return any(self.info[k]["protected"] and hit(self.P[k]["n"], self.info[k]["birth"]) for k in self.everyone) \
-            or any(side_protected(s.get("n", ""), self.now, s.get("t", ""),
-                                  self.info.get(self.SAME.get(s.get("k"), s.get("k")), {}).get("birth"))
-                   and hit(s.get("n", ""), osoby_data.rok_side(s)) for s in self.SIDE)
+    def o_zivem(self, text, near, until=None):
+        """Může text u zemřelého mluvit o žijícím? U dávno zemřelých rozhodne jen jméno a rok, u ostatních i příbuzenské slovo."""
+        if self.living or not text:
+            return False
+        if not near:
+            return self.names_protected(text, until, vedle=True)
+        roky = [int(x) for x in re.findall(r"\b(?:1[5-9]|20)\d\d\b", text)]
+        osobni = bool(_ZDRAVI.search(text) or re.search(r"(?i)\bžij|\bbyt(?:em|ů)|bydlí|bydliště|\*", text))
+        if self.names_protected(text, max(roky) if roky and max(roky) < self.now - LIVING_BIRTH_YEARS else None, vedle=True, jmenovci=osobni):
+            return True
+        if _MRTVY.search(text) and not re.search(r"(?i)\bžij|pozůstal|zanechal|vdov(?:u|ě)\b", text) or roky and max(roky) < self.now - LIVING_BIRTH_YEARS:
+            return False
+        if _POTOMEK.search(text) or _ZDRAVI.search(text) and _PRIBUZNY.search(text):
+            return True
+        krestni = {_zacatky(parts[0]) for parts, _ in self.zivi() if parts} - self._krestni_mrtvych
+        return any(m[1] and _plain(m[1]).startswith(x) for m in _PRIBUZNY.finditer(text) for x in krestni)
+
+    def bez_zivych(self, kdo, text, near, until=None):
+        """Text bez vět, které mohou mluvit o žijícím; vynechané jdou do výpisu."""
+        nechat = []
+        for v in vety(text):
+            if self.o_zivem(v, near, until):
+                self.stats["notes_skipped"] += 1
+                self.vynechane.append(f"{kdo}: „{v.strip()}“")
+            else:
+                nechat.append(v)
+        return text if len(nechat) == len(vety(text)) else " ".join(x.strip() for x in nechat)
 
     def marriage_note(self, k, e):
         """Sňatek, který nepatří žádné rodině v exportu. Jméno partnera jen tehdy, když je jisté, že nežije."""
@@ -822,7 +910,7 @@ class Export:
 
     def record_title(self, key):
         if key in self.stats["rec_protected"] and not self.living:
-            return "Zápis s chráněnou osobou"
+            return "Zápis s žijící osobou"
         return self.recs[key].get("nazev", key)
 
     def sour_id(self, key):
@@ -870,10 +958,12 @@ class Export:
         L = [f"0 @I{k}@ INDI"]
         if self.personal_photo:
             L.append(f"1 RIN MH:I{k}")   # bez RIN osoby FTB osobní fotku (_PARENTRIN) nepřiřadí
-        if inf["protected"]:   # zemřelí do 30 let nejsou „žijící“ – jen chránění
-            L += [f"1 NAME {'Chráněná osoba' if inf['died'] else 'Žijící osoba'}", f"1 SEX {self.sex(k)}", "1 RESN privacy"]
+        if inf["protected"]:
+            L += ["1 NAME Žijící osoba", f"1 SEX {self.sex(k)}", "1 RESN privacy"]
             L += [f"1 FAMC {x}" for x in self.famc.get(k, [])] + [f"1 FAMS {x}" for x in self.fams_of.get(k, [])]
             return L
+        def cisty(text):
+            return self.bez_zivych(p["n"], text, inf["near"], inf["until"] or inf["birth"])
         clean = re.sub(r"\s+", " ", re.sub(r"\([^)]*\)", "", p["n"]).replace("?", "")).strip()
         parts = clean.split()
         suffix = parts.pop() if len(parts) > 2 and parts[-1] in ("ml.", "st.", "mladší", "starší") else ""
@@ -903,24 +993,24 @@ class Export:
             L += ev
             own = [n for n in e["notes"] if n != "datum čteno nejistě"]
             if e["tag"] == "DEAT" and (e["extra"] or e["cause"] or own):
-                if inf["recent"]:   # u nedávno zemřelých nic (i v závorce může být příčina – zdravotní údaj)
-                    self.stats["causes_skipped"] += 1
-                    e["notes"], e["extra"] = [n for n in e["notes"] if n == "datum čteno nejistě"], ""
-                else:   # příčina jen výslovně „příčina: …“; ostatní doplňky („58 let“, „(zápal plic)“) jsou poznámky
-                    if not e["cause"]:
-                        self.maybe_cause.append(f"{k} {p['n']}: „{e['raw']}“")
-                    if e["cause"]:
-                        L += gtext(2, "CAUS", e["cause"])
-                    if e["extra"]:
-                        e["notes"].append(e["extra"])
+                # příčina jen výslovně „příčina: …“; ostatní doplňky („58 let“, „(zápal plic)“) jsou poznámky
+                if not e["cause"]:
+                    self.maybe_cause.append(f"{k} {p['n']}: „{e['raw']}“")
+                if e["cause"]:
+                    L += gtext(2, "CAUS", e["cause"])
+                if e["extra"]:
+                    e["notes"].append(e["extra"])
             elif e["extra"]:
                 e["notes"].append(e["extra"])
             for n in e["notes"]:
-                L += gtext(2, "NOTE", n)
+                if n := cisty(n):
+                    L += gtext(2, "NOTE", n)
             for r in by_event.get(id(e), []):
                 L += self.citation(2, r, st)
         L += self.presumed_dead(k)
         for f in free_out:
+            if not (f := cisty(f)):
+                continue
             occ = occupation(f)
             if occ:
                 L += gtext(1, "OCCU", occ[0]) + ([f"2 DATE {occ[1]}"] if occ[1] else [])
@@ -934,17 +1024,17 @@ class Export:
         if st != "doc":
             L += gtext(1, "NOTE", "Původ údajů: " + STATUS.get(st, st))
         if p.get("note"):
-            if inf["recent"]:
-                self.stats["notes_skipped"] += 1
-            else:
-                L += gtext(1, "NOTE", p["note"])
+            if note := cisty(p["note"]):
+                L += gtext(1, "NOTE", note)
         for s in self.SIDE:
             if self.canon(s.get("k")) != k:
                 continue
             if not self.living and side_protected(s.get("n", ""), self.now, s.get("t", ""), self.info[k]["birth"]):
                 self.stats["side_skipped"] += 1
                 continue
-            L += gtext(1, "NOTE", "Příbuzný: " + s.get("n", "") + (" – " + s["t"] if s.get("t") else ""))
+            rok = osoby_data.rok_side(s) or inf["birth"]    # roky v popisu bývají i data hledání
+            t = self.bez_zivych(s.get("n", ""), s.get("t") or "", not self.living and (rok or self.now) > self.now - 150, rok)
+            L += gtext(1, "NOTE", "Příbuzný: " + s.get("n", "") + (" – " + t if t else ""))
         marr_recs = {r for f in self.fams for r in f.get("mrecs", []) if k in (f["h"], f["w"])}
         for r in self.records_of(k):
             if r in used or r in marr_recs:
@@ -980,8 +1070,10 @@ class Export:
             st = "doc" if all(self.P[x].get("st") == "doc" for x in (f["h"], f["w"])) else "prob"
             ev, _ = self.event_lines(e, [], st)
             L += ev
+            near = any(self.info[x]["near"] for x in (f["h"], f["w"]))
             for n in e["notes"] + ([e["extra"]] if e["extra"] else []):
-                L += gtext(2, "NOTE", n)
+                if n := self.bez_zivych(self.P[f["h"]]["n"], n, near):
+                    L += gtext(2, "NOTE", n)
             for r in f["mrecs"]:
                 L += self.citation(2, r, st)
         return L
@@ -1005,8 +1097,11 @@ class Export:
             persons = list(dict.fromkeys(c for c in (self.canon(k) for k in d.get("osoby", [])) if c))
             if not persons:
                 continue
-            if not self.living and any(self.doc_protected(o) for o in d.get("osoby", [])):
+            if not self.living and (any(self.doc_protected(o) for o in d.get("osoby", []))
+                                    or self.o_zivem(d.get("popis") or "", any(self.info[c]["near"] for c in persons))):
                 self.stats["docs_skipped"] += 1
+                if not any(self.doc_protected(o) for o in d.get("osoby", [])):
+                    self.vynechane.append(f"obrázek {key}: „{d.get('popis')}“")
                 continue
             if is_portrait(key):
                 if len(persons) != 1:
@@ -1166,9 +1261,8 @@ class Export:
         L = [f"0 @I{k}@ INDI"]
         if self.personal_photo:
             L.append(f"1 RIN MH:I{k}")
-        # I u chráněné osoby: kotva jen vrací do stromu, co v něm už je (jméno, data ze stromu) – nic z projektu.
-        hidden = "Chráněná osoba" if self.info[k]["died"] else "Žijící osoba"
-        L += self.tree_name_lines(ind) or [f"1 NAME {hidden if self.info[k]['protected'] else self.P[k]['n']}"]
+        # I u žijícího: kotva jen vrací do stromu, co v něm už je (jméno, data ze stromu) – nic z projektu.
+        L += self.tree_name_lines(ind) or [f"1 NAME {'Žijící osoba' if self.info[k]['protected'] else self.P[k]['n']}"]
         sx = [n["val"].strip() for n in self.tree_sub(ind, "SEX")]
         L.append(f"1 SEX {sx[0] if sx else self.sex(k)}")
         for tag in ("BIRT", "DEAT"):
@@ -1297,6 +1391,65 @@ class Export:
             L += [f"- {k} {self.P[k]['n']}: {c}" for k, c in rozpory]
         return "\n".join(L) + "\n"
 
+    def siblings(self):
+        """SOUROZENCI jako osoby se skutečnými rodiči; s --rozdil se neposílají (ve stromu je nelze spárovat)."""
+        if self.diff_path:
+            return []
+        by_id = {f["id"]: f for f in self.fams}
+        pairs = {(f["h"], f["w"]): f["id"] for f in self.fams}
+        kept, todo = {}, dict(self.SOUROZENCI)
+        while todo:
+            ready = [i for i, x in todo.items() if all(not isinstance(p, str) or p in kept for p in x.get("rodice", []))]
+            if not ready:
+                break
+            for i in ready:
+                x = todo.pop(i)
+                par = [self.kin[p] if isinstance(p, str) else p and self.canon(p) for p in x.get("rodice", [])]
+                if len(par) == 2 and any(par):
+                    kept[i] = par
+        for i, (fa, mo) in kept.items():
+            sid = self.kin[i]
+            fid = pairs.get((fa, mo))
+            if not fid:
+                fid = pairs[(fa, mo)] = f"@F{len(self.fams) + 1}@"
+                by_id[fid] = dict(id=fid, h=fa, w=mo, c=[])
+                self.fams.append(by_id[fid])
+                for x in (fa, mo):
+                    if x:
+                        self.fams_of.setdefault(x, []).append(fid)
+            by_id[fid]["c"].append(sid)
+            self.famc[sid] = [fid]
+        return list(kept)
+
+    def sibling_lines(self, i):
+        x, sid = self.SOUROZENCI[i], self.kin[i]
+        inf = self.info[sid]
+        links = [f"1 FAMC {f}" for f in self.famc.get(sid, [])] + [f"1 FAMS {f}" for f in self.fams_of.get(sid, [])]
+        L = [f"0 @I{sid}@ INDI"]
+        if inf["protected"]:
+            return L + ["1 NAME Žijící osoba", f"1 SEX {x.get('sex', 'M')}", "1 RESN privacy"] + links
+        parts = x.get("n", "").split()
+        if parts:
+            given, surname = " ".join(parts[:-1]) or parts[0], parts[-1] if len(parts) > 1 else ""
+            L.append(f"1 NAME {given} /{surname}/")
+        L.append(f"1 SEX {x.get('sex', 'M')}")
+        st = x.get("vazba", "unk")
+        for e in (inf["born"], inf["died"]):
+            if e:
+                L += self.event_lines(e, [], st)[0]
+        if not inf["died"]:
+            L.append("1 DEAT Y")
+        if x.get("mrtve"):
+            L += gtext(1, "NOTE", "Narodila se mrtvá." if x.get("sex") == "F" else "Narodil se mrtvý.")
+        if t := self.bez_zivych(x.get("n", ""), x.get("t", ""), inf["near"], inf["until"] or inf["birth"]):
+            L += gtext(1, "NOTE", t)
+        if st != "doc":
+            L += gtext(1, "NOTE", "Původ údajů: " + STATUS.get(st, st))
+        for r in x.get("r", []):
+            if r in self.recs:
+                L += self.citation(1, r, st)
+        return L + links
+
     def build(self):
         self.load()
         self.prepare()
@@ -1310,6 +1463,7 @@ class Export:
                 e, recs = None, []
             f["marr"], f["mrecs"] = e, recs if e else []
         self.documents()
+        kin = self.siblings()
         verze = ""
         vf = os.path.join(ROOT, ".skill_verze")
         if os.path.isfile(vf):
@@ -1327,6 +1481,8 @@ class Export:
                 L += self.anchor_lines(k) if anchor_only else self.changed_lines(k)
             else:
                 L += self.person_lines(k)
+        for i in kin:
+            L += self.sibling_lines(i)
         for f in self.fams:
             L += self.family_lines(f)
         L += self.sources_lines()
@@ -1469,20 +1625,24 @@ def main(argv=None):
               "MyHeritage bere jen .ged a obrázky z něj nenačte – s obrázky importujte rodokmen.ged ve Family Tree "
               "Builderu a pak Sync. Gramps: importujte .ged.")
     if ex.living:
-        print("  POZOR: včetně žijících a nedávno zemřelých (--zijici) – jejich údaje dostane každá služba, kam soubor "
+        print("  POZOR: včetně žijících (--zijici) – jejich údaje dostane každá služba, kam soubor "
               "nahrajete; na web nepatří.")
         cloud = next((c for c in CLOUD if c.lower() in out.lower()), None)
         print("  Soubor leží " + (f"ve složce synchronizované do cloudu ({cloud}) – " if cloud else
                                   "ve složce projektu; synchronizuje-li ji cloud (Google Disk, OneDrive, Dropbox…), ")
               + "dostane ho i cloud. Po nahrání ho můžete smazat.")
     else:
-        print(f"  chránění (žijící / zemřelí do {PROTECT_DEATH_YEARS} let): {st['protected']} osob jen jako „Žijící / Chráněná osoba“; "
-              f"vynechané poznámky {st['notes_skipped']}, příčiny úmrtí {st['causes_skipped']}, "
-              f"boční příbuzní {st['side_skipped']}, dokumenty s chráněnou osobou {st['docs_skipped']}")
+        print("  zemřelí jsou v souboru celí, i nedávní: s poznámkou a příčinou úmrtí")
+        print(f"  žijící: {st['protected']} osob jen jako „Žijící osoba“; vynechané věty, které o nich můžou mluvit, {st['notes_skipped']}, "
+              f"boční příbuzní {st['side_skipped']}, dokumenty s žijícím {st['docs_skipped']}")
+        if ex.vynechane:
+            print("  Vynechané věty, které můžou mluvit o žijících (celé jsou jen v data/osoby.py):")
+            for v in dict.fromkeys(ex.vynechane):
+                print("    -", v)
         shared = sorted(r for r in st["rec_protected"]
                         if any(r in ex.records_of(k) for k in ex.persons if not ex.info[k]["protected"]))
         if shared:
-            print("  Zápisy, ve kterých je i chráněná osoba (exportovány bez obrázku a přepisu) – zkontrolujte:")
+            print("  Zápisy, ve kterých je i žijící osoba (exportovány bez obrázku a přepisu) – zkontrolujte:")
             for r in shared:
                 print("    -", r)
     for w in dict.fromkeys(ex.warn):

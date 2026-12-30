@@ -2,10 +2,10 @@
 // lib/unas.ts feeds it the family; every threshold that decides whether a chapter shows lives here.
 
 /** A chapter needs this much data, else it is left out; the page needs this many chapters, else it stays Zajímavosti. */
-export const MIN = { names: 20, jobs: 12, house: 3, couples: 8, weddings: 12, lent: 15, lives: 8, relay: 3, chapters: 3 };
+export const MIN = { names: 20, jobs: 12, house: 3, couples: 8, weddings: 12, lent: 15, lives: 8, relay: 3, causes: 6, chapters: 3 };
 
 /** One name in its spellings: "Mariana" and "Marianna", "Josef" and "Jozef". */
-export const nameKey = (name: string) => name.toLowerCase().replace(/(.)\1/gu, '$1').replaceAll('s', 'z');
+export const nameKey = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/(.)\1/gu, '$1').replaceAll('s', 'z');
 
 export function countBy<T>(items: T[], key: (x: T) => string): [string, T[]][] {
   const by = new Map<string, T[]>();
@@ -13,10 +13,42 @@ export function countBy<T>(items: T[], key: (x: T) => string): [string, T[]][] {
   return [...by].sort((a, b) => b[1].length - a[1].length);
 }
 
+/** How a surname arose, from the word koreny.json gives it ("typ"); anything else counts as unexplained. */
+export type Origin = 'nickname' | 'craft' | 'father' | 'word' | 'place' | 'foreign' | 'unknown';
+const ORIGIN_WORDS: [Origin, RegExp][] = [
+  ['unknown', /^$|nejas|nezn|nevim/], ['nickname', /prezdiv|prezyv|vlastnost|vzhled/], ['craft', /remes|povolan|zamestn/], ['father', /otc|matc|krestn|rodn/],
+  ['foreign', /ciz|cudz|nemec/], ['place', /puvod|povod|mist|obc|obec|kraj/], ['word', /slov/],
+];
+export function originOf(typ: string | undefined): Origin {
+  const w = (typ ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  return ORIGIN_WORDS.find(([, re]) => re.test(w))?.[0] ?? 'unknown';
+}
+
 /** What a sentence may call the most common: the leader, or two that tie. Null when nothing stands out. */
 export function leaders(all: [string, number][]): string[] | null {
   const top = Math.max(...all.map(([, n]) => n)), first = all.filter(([, n]) => n === top).map(([name]) => name);
   return top >= 3 && first.length <= 2 ? first : null;
+}
+
+/** How many lines a word cut from a register stands on, from its letters and its shape: a letter is about 0.3 as wide as the line is high. */
+export const linesOf = (text: string, ratio: number) => Math.min(3, Math.max(1, Math.round(Math.sqrt(((text.match(/\p{L}/gu) ?? []).length * 0.3) / ratio))));
+
+/** The kind of death a sentence may name: a sole leader with at least three in ten that has words of its own. */
+export function leadingCause(groups: string[], named: string[]): string | null {
+  const all = countBy(groups, (g) => g).map(([g, x]): [string, number] => [g, x.length]), top = leaders(all);
+  return top?.length === 1 && named.includes(top[0]) && all[0][1] >= groups.length * 0.3 ? top[0] : null;
+}
+
+/** The age a register gives at death ("domkář, 50 let"), read from the death event's text; "po 10 let trvající nemoci" is no age. */
+export const ageSaid = (text = ''): number | undefined => {
+  const n = Number(text.match(/(?:^|[,;(]\s*|(?:věku|stáří|asi)\s+)(\d{1,3}) let(?!\p{L})(?!\s+\p{L})/u)?.[1]);
+  return n > 0 && n <= 110 ? n : undefined;
+};
+
+/** Whole months from a father's death to the birth of a child he never saw, else null. */
+export function bornAfter(death: Day, birth: Day): number | null {
+  const days = (Date.UTC(birth.y, birth.m - 1, birth.d) - Date.UTC(death.y, death.m - 1, death.d)) / 864e5;
+  return days > 14 && days <= 290 ? Math.max(1, Math.round(days / 30.44)) : null;
 }
 
 /* ------------------------------------------------------------------ work */

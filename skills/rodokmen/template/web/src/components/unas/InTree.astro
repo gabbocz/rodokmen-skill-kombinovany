@@ -1,0 +1,9 @@
+---
+// From a chapter to the same thing in Strom: "Ukaž mi" opens on that kind (scripts/explore.ts).
+import { link } from '../../lib/links';
+import { useT, type Lang } from '../../i18n';
+
+interface Props { lang: Lang; kind: 'cause' | 'job' | 'name' | 'place' | 'age' }
+const { lang, kind } = Astro.props;
+---
+<p class="un-tree"><a class="more" href={`${link.tree(lang)}?ukaz=${kind}`} data-dir="past">{useT(lang)('person.in_tree')} <span class="arrow" aria-hidden="true"></span></a></p>

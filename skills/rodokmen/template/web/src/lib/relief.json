@@ -1,17 +1,18 @@
 {
  "bounds": {
-  "west": 12.09,
-  "east": 18.86,
-  "south": 48.55,
-  "north": 51.06
+  "west": 10.9,
+  "east": 20.1,
+  "south": 47.7,
+  "north": 51.9
  },
- "width": 2400,
- "height": 1379,
+ "width": 2789,
+ "height": 1972,
  "projection": "equirectangular, x = lon * cos(49.8 deg), y = lat",
  "latC": 49.8,
- "kmPerPxX": 0.2026835033869176,
- "kmPerPxY": 0.20130964467005116,
+ "kmPerPxX": 0.23675128784348343,
+ "kmPerPxY": 0.2368250507099389,
+ "covers": true,
  "file": "/mista/relief.webp",
- "bytes": 198466,
- "source": "AWS Terrain Tiles (Terrarium), z10; hillshade az 315, alt 42, exaggeration 1.8"
+ "bytes": 207650,
+ "source": "AWS Terrain Tiles (Terrarium), z9; hillshade az 315, alt 42, exaggeration 1.8"
 }

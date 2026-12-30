@@ -1,5 +1,6 @@
 // Names in the registers' own handwriting, for "U nás v rodině": wherever data/pole_zapisu.json marks a person's name on
-// a scan (field ids dite, otec, matka, zenich, nevesta, jmeno), cut it out twice into public/img/p/ (gitignored):
+// a scan (field ids dite, otec, matka, zenich, nevesta, jmeno), cut it out twice into public/img/p/ (gitignored). The
+// cause of death (pricina) is cut in ink only, and only for those the export gives a `cause`:
 //   <record>-<field>.png   the ink alone on a transparent ground, only when it is one clean word
 //   <record>-<field>.webp  the paper as it is, for the oval of a person without a photo
 // and list them in src/generated/pismo.json, which lib/unas.ts reads. `npm run data` runs it for new or changed
@@ -12,7 +13,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { magick } from './thumbs.mjs';
 import { readMarks, scanOf } from './scans.mjs';
 
-const NAMES = new Set(['dite', 'otec', 'matka', 'zenich', 'nevesta', 'jmeno']);
+const NAMES = new Set(['dite', 'otec', 'matka', 'zenich', 'nevesta', 'jmeno', 'pricina']);
 const VERSION = 1;          // raise it when the cut changes, so every project cuts again
 const H = 220, OUT = 130;   // working and final height in px
 const INK = [52, 26, 18];
@@ -96,8 +97,8 @@ function withoutSpecks(a, w, h) {
 }
 
 /** The ink of one word of so many letters: { alpha 0..1, w, h }, or null when nothing clean is left (two lines, a word
- *  cut in half, a faint hand that falls apart into single letters). */
-export function inkOf({ data, w, h }, letters = 9) {
+ *  cut in half, a faint hand that falls apart into single letters). A cause of death may stand on two or three lines. */
+export function inkOf({ data, w, h }, letters = 9, cause = false) {
   const paper = lines(Float32Array.from(data), w, h, lightest(7));
   for (let i = 0; i < 3; i++) lines(paper, w, h, blur(21));
   const r = data.map((v, i) => v / Math.max(paper[i], 1));
@@ -127,7 +128,7 @@ export function inkOf({ data, w, h }, letters = 9) {
     return n / th;
   };
   const cut = Math.max(...own.slice(0, 3), ...own.slice(-3)) >= tw * 0.2 || side(0) >= 0.75 || side(tw - 9) >= 0.75;
-  return twoLines || cut || tw / th <= 1.5 ? null : { alpha, w: tw, h: th };
+  return (twoLines && !cause) || cut || tw / th <= (cause ? 1.1 : 1.5) ? null : { alpha, w: tw, h: th };
 }
 
 /** A PNG of one colour in 16 steps of transparency. */
@@ -155,12 +156,16 @@ export function nameAlone(orig, aspect, height) {
   return words > 2 || (words === 2 && (text.includes(',') || aspect > 5)) || aspect < 1.9 * words || height < 34 ? 0 : words;
 }
 
+/** A cause of death worth cutting out: up to four words in one box, written large enough. */
+export const causeAlone = ({ orig, boxes }, height) => (boxes.length === 1 && (textOf(orig).match(/\p{L}+/gu) ?? []).length <= 4 && height >= 30 ? 1 : 0);
+
 /** Whose name each marked field holds. Only ancestors who have died: a living person's name is never cut out. */
 export function ownersOf(people, id) {
   const dead = Object.values(people).filter((p) => !p.living && p.gen >= 1), bySlug = (slug) => dead.find((p) => p.slug === slug);
   const at = (type, sex) => dead.find((p) => (!sex || p.sex === sex) && p.events.some((e) => e.type === type && e.record === id));
   const child = dead.find((p) => p.birth?.record === id);
-  return { dite: child, otec: bySlug(child?.father), matka: bySlug(child?.mother), zenich: at('marriage', 'M'), nevesta: at('marriage', 'F'), jmeno: at('death') };
+  return { dite: child, otec: bySlug(child?.father), matka: bySlug(child?.mother), zenich: at('marriage', 'M'), nevesta: at('marriage', 'F'), jmeno: at('death'),
+    pricina: dead.find((p) => p.cause?.record === id) };
 }
 
 export function makeHandwriting(web = new URL('../', import.meta.url)) {
@@ -169,14 +174,14 @@ export function makeHandwriting(web = new URL('../', import.meta.url)) {
   const { records, people } = JSON.parse(readFileSync(new URL('src/data/site.json', web), 'utf8'));
   const shown = new Set(records.filter((x) => x.img).map(({ key }) => key));
   const old = existsSync(listFile) ? JSON.parse(readFileSync(listFile, 'utf8')) : {}, list = {}, keep = new Set(), bin = magick();
-  const filesOf = (id, entry) => Object.entries(entry.names).flatMap(([f, n]) => [`${id}-${f}.webp`, ...(n.ink ? [`${id}-${f}.png`] : [])]);
+  const filesOf = (id, entry) => Object.entries(entry.names).flatMap(([f, n]) => [...(f === 'pricina' ? [] : [`${id}-${f}.webp`]), ...(n.ink ? [`${id}-${f}.png`] : [])]);
   let made = 0, skipped = 0;
   mkdirSync(dir, { recursive: true });
   mkdirSync(new URL('src/generated/', web), { recursive: true });
   for (const [id, mark] of Object.entries(readMarks(project))) {
     const owner = ownersOf(people, id), fields = mark.fields.filter((f) => NAMES.has(f.id) && owner[f.id]), from = shown.has(id) && fields.length ? scanOf(project, `${id}.jpg`) : null;
     if (!from?.size) continue;
-    const at = JSON.stringify([VERSION, from.size, statSync(from.file).mtimeMs, fields.map((f) => [f.id, f.boxes[0], f.orig, owner[f.id].slug])]);
+    const at = JSON.stringify([VERSION, from.size, statSync(from.file).mtimeMs, fields.map((f) => [f.id, f.id === 'pricina' ? f.boxes : f.boxes[0], f.orig, owner[f.id].slug])]);
     if (old[id]?.at === at && filesOf(id, old[id]).every((f) => existsSync(new URL(f, dir)))) list[id] = old[id];
     else {
       if (!bin) { skipped++; continue; }
@@ -189,14 +194,14 @@ export function makeHandwriting(web = new URL('../', import.meta.url)) {
         const [x, y, w, h] = px(f.boxes[0]), s = Math.min(w, h);
         if (s < 12) continue;
         names[f.id] = { who: owner[f.id].slug };
-        args.push('(', '+clone', '-crop', `${Math.min(w, Math.round(s * 1.15))}x${s}+${x}+${y}`, '+repage', '-colorspace', 'Gray', '-resize', '150x188^',
+        if (f.id !== 'pricina') args.push('(', '+clone', '-crop', `${Math.min(w, Math.round(s * 1.15))}x${s}+${x}+${y}`, '+repage', '-colorspace', 'Gray', '-resize', '150x188^',
           '-gravity', 'center', '-extent', '150x188', '+gravity', '-strip', '-quality', '70', '-write', file(`${id}-${f.id}.webp`), '+delete', ')');
       }
       const run = spawnSync(bin, [...args, '-colorspace', 'Gray', '-depth', '8', 'gray:-'], { maxBuffer: 2 ** 30 });
       if (run.status !== 0 || run.stdout.length !== W * full) { console.warn(`pismo: ${id} failed, its names stay in print`); continue; }
       for (const f of fields.filter((x) => names[x.id])) {
-        const [, , w, h] = px(f.boxes[0]), words = nameAlone(f.orig, w / h, h);
-        const ink = words && inkOf(resize(run.stdout, W, px(f.boxes[0], 0.07), H), (textOf(f.orig).match(/\p{L}/gu) ?? []).length);
+        const [, , w, h] = px(f.boxes[0]), cause = f.id === 'pricina', words = cause ? causeAlone(f, h) : nameAlone(f.orig, w / h, h);
+        const ink = words && inkOf(resize(run.stdout, W, px(f.boxes[0], 0.07), H), (textOf(f.orig).match(/\p{L}/gu) ?? []).length, cause);
         if (!ink) continue;
         const small = resize(ink.alpha, ink.w, [0, 0, ink.w, ink.h], OUT);
         writeFileSync(new URL(`${id}-${f.id}.png`, dir), inkPng({ alpha: small.data, w: small.w, h: small.h }));

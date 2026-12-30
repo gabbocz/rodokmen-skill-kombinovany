@@ -2,18 +2,25 @@
 // "U nás v rodině", the chapters lib/unas.ts could fill, each one a sentence that finishes the page's name and the picture
 // that proves it. Every person named or pictured opens a small card (scripts/unas.ts); names, trades, houses and
 // months are switches: [data-pane] shows the pane of that id inside the same .un-switch. The last chapter is the slot.
-import type { Person } from '../../lib/site';
-import { AGES, BRIDES, HOUSES, MEMORY, NAMES, WEDDINGS, WORK, cards, chapters, jobWord, sentence, shortName, whoLink, type Hand, type NameEntry } from '../../lib/unas';
+import { site, type Person } from '../../lib/site';
+import { AGES, BRIDES, CAUSES, HOUSES, MEMORY, NAMES, WEDDINGS, WORK, ancestor, chapters, jobWord, sentence, shortName, whoLink, type Hand, type NameEntry } from '../../lib/unas';
 import { PHONE, WIDE, brideScene, nameKey, sameVillage } from '../../lib/unas-core';
+import { whoData } from '../../lib/who-data';
+import { treeData } from '../../lib/tree-data';
 import { jobContexts } from '../../lib/context';
 import { mdInline } from '../../lib/stories';
 import { VIEWER_IDS, lineVars, relationMap, who, yearsOf } from '../../lib/people';
 import { TRADE, monthName } from '../../i18n/unas';
 import { useT, type Lang } from '../../i18n';
+import ChapterNav from '../ChapterNav.astro';
 import Who from './Who.astro';
 import Oval from './Oval.astro';
 import Chips from './Chips.astro';
+import CauseWord from './CauseWord.astro';
+import { causeName } from '../../lib/ink';
 import TradeSign from './TradeSign.astro';
+import Surnames from './Surnames.astro';
+import InTree from './InTree.astro';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -29,9 +36,13 @@ const written = nameLists.length > 0 && nameLists.every((x) => x.names[0].hands.
 const nameOpen = !NAMES ? '' : written ? 'j-both' : nameId('m', NAMES.m[0]);
 const shown: Person[] = [...(NAMES ? [...NAMES.m, ...NAMES.f].flatMap((n) => n.people) : []), ...(WORK ?? []).flatMap((w) => w.words.flatMap((x) => x.people)),
   ...HOUSES.flatMap((h) => h.people), ...(BRIDES?.couples ?? []).flatMap((c) => [c.bride, c.groom]), ...(WEDDINGS?.months ?? []).flat().flatMap((w) => w.pair),
-  ...(AGES?.all ?? []).map((x) => x.p), ...(MEMORY?.lives ?? []).map((x) => x.p)];
+  ...(AGES?.all ?? []).map((x) => x.p), ...(CAUSES?.all ?? []).map((x) => x.p), ...(CAUSES?.unborn ? [CAUSES.unborn.child] : []), ...(MEMORY?.lives ?? []).map((x) => x.p),
+  ...site.names.prijmeni.flatMap((n) => ancestor(n.nejstarsi?.slug) ?? [])];
 const slugs = [...new Set(shown.map((p) => p.slug))];
+const beside = NAMES ? [...NAMES.m, ...NAMES.f].flatMap((n) => n.kin) : [], cards = beside.length ? treeData(lang).cards : {};
 const json = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
+
+const oldest = AGES?.steps.findLast((s) => s.people.length);
 
 /* brides */
 const scenes = BRIDES ? [{ id: 'wide', s: brideScene(BRIDES.couples, WIDE) }, { id: 'phone', s: brideScene(BRIDES.couples, PHONE) }] : [];
@@ -41,13 +52,8 @@ const LAYER = { same: 'unas.layer_same', near: 'unas.layer_near', day: 'unas.lay
 /* weddings: a stack of leaves is never perfectly even, but the same on every build */
 const jitter = (n: number, by: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) * by).toFixed(1);
 ---
-<div class="un-page">
-  <aside class="un-rail">
-    <div>
-      <h1>{t('unas.title')}</h1>
-      <nav aria-label={t('unas.title')} data-pagefind-ignore><ol>{list.map((c) => <li><a href={`#u-${c.id}`}>{c.label}</a></li>)}</ol></nav>
-    </div>
-  </aside>
+<div class="un-page has-chapters">
+  <div class="un-rail"><h1 class="pg-title">{t('unas.title')}</h1><ChapterNav lang={lang} items={list.map((c) => ({ id: `u-${c.id}`, label: c.label }))} /></div>
   <div class="un-chapters">
 
     {NAMES && <section id="u-jmeno" data-label={has.get('jmeno')!.label}>
@@ -59,12 +65,18 @@ const jitter = (n: number, by: number) => (((Math.sin(n * 12.9898) * 43758.5453)
           <div class="un-pane" id={nameId(x.sex, n)} hidden={nameId(x.sex, n) !== nameOpen}>
             {n.hands.length > 0 && <div class="un-hands">{n.hands.map((h) => (
               <Who p={h.person} lang={lang} class="un-hand" style={`--r:${h.ratio.toFixed(2)}`}><img src={h.img} alt={shortName(h.person)} loading="lazy" /><small class="num">{h.y}</small></Who>))}</div>}
-            <Chips people={n.people} lang={lang} />
+            <Chips people={n.people} kin={n.kin} says={t('unas.who_name', { name: n.name })} flat lang={lang} />
           </div>)))}
         <div class="un-index">{nameLists.map((x) => <p>{x.names.map((n) => (
           <button type="button" class="un-word" data-pane={nameId(x.sex, n)} aria-pressed={String(nameId(x.sex, n) === nameOpen)}
-            style={`--s:${(1 + (n.people.length / x.names[0].people.length) * 0.95).toFixed(2)}`}>{n.name}<small class="num">{n.people.length}</small></button>))}</p>)}</div>
+            style={`--s:${(1 + (n.count / x.names[0].count) * 0.95).toFixed(2)}`}>{n.name}<small class="num">{n.count}</small></button>))}</p>)}</div>
       </div>
+      <InTree lang={lang} kind="name" />
+    </section>}
+
+    {has.has('prijmeni') && <section id="u-prijmeni" data-label={has.get('prijmeni')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('prijmeni')!.says} /></h2>
+      <Surnames lang={lang} />
     </section>}
 
     {WORK && <section id="u-prace" data-label={has.get('prace')!.label}>
@@ -83,11 +95,12 @@ const jitter = (n: number, by: number) => (((Math.sin(n * 12.9898) * 43758.5453)
               {w.words.map((x, j) => { const note = jobContexts([x.word], lang)[0]; return (
                 <div class="un-pane" id={`p-${w.trade}-${j}`} hidden={j > 0}>
                   {note && <p class="un-note" lang={note.cz ? 'cs' : undefined} set:html={mdInline(note.text, lang)} />}
-                  <Chips people={x.people} lang={lang} />
+                  <Chips people={x.people} says={t('unas.who_job', { word: jobWord(x.word, lang).text })} lang={lang} />
                 </div>); })}
             </div>
           </div>))}
       </div>
+      <InTree lang={lang} kind="job" />
     </section>}
 
     {HOUSES.length > 0 && <section id="u-dum" data-label={has.get('dum')!.label}>
@@ -103,6 +116,7 @@ const jitter = (n: number, by: number) => (((Math.sin(n * 12.9898) * 43758.5453)
             <ol class="un-line">{h.people.map((p) => <li><Who p={p} lang={lang} class="un-row"><Oval p={p} /><span><b>{shortName(p)}</b><small class="num">{years(p)}</small></span></Who></li>)}</ol>
           </div>))}
       </div>
+      <InTree lang={lang} kind="place" />
     </section>}
 
     {BRIDES && <section id="u-nevesta" data-label={has.get('nevesta')!.label}>
@@ -145,14 +159,42 @@ const jitter = (n: number, by: number) => (((Math.sin(n * 12.9898) * 43758.5453)
 
     {AGES && <section id="u-stari" data-label={has.get('stari')!.label}>
       <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('stari')!.says} /></h2>
-      <ol class="un-steps" style={`--n:${AGES.steps.length};--across:${Math.max(3, Math.ceil(AGES.fullest / 16))}`}>{AGES.steps.map((s) => (
+      {AGES.fullest <= 12 ? <ol class="un-steps" style={`--n:${AGES.steps.length}`}>{AGES.steps.map((s) => (
         <li class:list={{ on: s.decade >= AGES!.decade }} style={`--up:${Math.max(0, 5 - Math.abs(s.decade - 50) / 10)}`}>
-          <div class:list={['un-crowd', AGES!.fullest > 12 ? 'is-many' : s.people.length > 5 && 'is-two']}>{[...s.people].reverse().map(({ p, age }) => (
-            <Who p={p} lang={lang} class="un-stand" title={AGES!.fullest > 12 ? `${shortName(p)}, ${age}` : undefined}><Oval p={p} /><small class={AGES!.fullest > 12 ? 'sr' : undefined}>{shortName(p)} <b class="num">{age}</b></small></Who>))}</div>
-          <div class="un-step num"><b>{s.decade}</b>{AGES!.fullest > 12 && s.people.length > 4 && <small>{t.n('n.people', s.people.length)}</small>}</div>
+          <div class:list={['un-crowd', s.people.length > 5 && 'is-two']}>{[...s.people].reverse().map(({ p, age }) => (
+            <Who p={p} lang={lang} class="un-stand"><Oval p={p} /><small>{shortName(p)} <b class="num">{age}</b></small></Who>))}</div>
+          <div class="un-step num"><b>{s.decade}</b></div>
         </li>))}</ol>
+      : <div class="un-switch" data-default={`a-${oldest!.decade}`}>
+        <ol class="un-bars">{AGES.steps.filter((s) => s.people.length).map((s) => (
+          <li class:list={{ on: s.decade >= AGES!.decade }}><button type="button" data-pane={`a-${s.decade}`} aria-pressed={String(s === oldest)}>
+            <span class="num">{s.decade}–{s.decade + 9}</span><i style={`--w:${(s.people.length / AGES!.fullest * 100).toFixed(1)}%`}></i><b class="num">{s.people.length}</b></button></li>))}</ol>
+        {AGES.steps.filter((s) => s.people.length).map((s) => <div class="un-pane" id={`a-${s.decade}`} hidden={s !== oldest}><Chips people={s.people.map((x) => x.p)} says={t('unas.who_age', { a: s.decade, b: s.decade + 9 })} lang={lang} /></div>)}
+      </div>}
       <p class="un-after"><Fragment>{t('unas.age_of', { all: AGES.all.length, n: AGES.count })}{' '}</Fragment><Fragment
         set:html={sentence(t.g('unas.age_oldest', AGES.oldest.p.sex), { who: whoLink(AGES.oldest.p, lang), age: t.n('n.age', AGES.oldest.age) })} /></p>
+      <InTree lang={lang} kind="age" />
+    </section>}
+
+    {CAUSES && <section id="u-smrt" data-label={has.get('smrt')!.label}>
+      <h2><small>{t('unas.title')}</small>…<Fragment set:html={has.get('smrt')!.says} /></h2>
+      <div class="un-switch" data-default="s-all">
+        <div class="un-pane" id="s-all">
+          {CAUSES.first.length > 0 && <div class="un-hands un-causes is-first">{CAUSES.first.map((x) => <CauseWord x={x} lang={lang} />)}</div>}
+          {CAUSES.second.length > 0 && <div class="un-hands un-causes">{CAUSES.second.map((x) => <CauseWord x={x} lang={lang} />)}</div>}
+        </div>
+        {CAUSES.kinds.map(([, list], i) => <div class="un-pane" id={`s-${i}`} hidden><Chips people={list.map((x) => x.p)} says={t('unas.who_cause')} lang={lang} /></div>)}
+        {CAUSES.kinds.length > 0 && <p class="un-words">{CAUSES.kinds.map(([, list], i) => { const name = causeName(list[0], lang); return (
+          <button type="button" class="un-word" data-pane={`s-${i}`} aria-pressed="false" lang={name.cz ? 'cs' : undefined}
+            style={`--s:${(1.1 + (list.length / CAUSES!.kinds[0][1].length) * 0.85).toFixed(2)}`}>{name.text}<small class="num">{list.length}</small></button>); })}</p>}
+      </div>
+      <p class="un-after">
+        {t('unas.cause_known', { n: CAUSES.all.length, all: CAUSES.of })}{' '}
+        {CAUSES.unborn && <Fragment set:html={sentence(t.g('unas.cause_unborn', CAUSES.unborn.child.sex), {
+          who: whoLink(CAUSES.unborn.father, lang), child: whoLink(CAUSES.unborn.child, lang), months: t.n('n.months', CAUSES.unborn.months),
+        })} />}
+      </p>
+      <InTree lang={lang} kind="cause" />
     </section>}
 
     {MEMORY && <section id="u-pamet" data-label={has.get('pamet')!.label}>
@@ -171,8 +213,7 @@ const jitter = (n: number, by: number) => (((Math.sin(n * 12.9898) * 43758.5453)
     </section>}
   </div>
 </div>
-<div class="un-card" id="un-card" popover role="dialog" aria-label={t('unas.open_person')} data-close={t('picker.close')} data-also={t('unas.also')} data-open={t('unas.open_person')}></div>
-<script type="application/json" id="un-people" is:inline set:html={json(cards(slugs, lang))} />
+<script type="application/json" id="un-people" is:inline set:html={json({ people: Object.fromEntries([...slugs.map((x) => [x, whoData(x, lang)]), ...beside.map((r) => [r.id, cards[r.id]])]), words: { close: t('picker.close'), open: t('tree.open'), also: t('unas.also') } })} />
 <script type="application/json" id="rel-map" is:inline set:html={VIEWER_IDS.length > 1 ? json(relationMap(slugs, lang)) : '{}'} />
 
 <script>

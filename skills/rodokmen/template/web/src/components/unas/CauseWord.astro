@@ -1,0 +1,15 @@
+---
+// One cause of death: the word as the register wrote it (its text when no clean cut exists), what it is called today, who and when. A cause no register gives has only today's name.
+import { shortName, type Death } from '../../lib/unas';
+import { causeName } from '../../lib/ink';
+import { useT, type Lang } from '../../i18n';
+import Who from './Who.astro';
+
+interface Props { x: Death; lang: Lang }
+const { x, lang } = Astro.props;
+const t = useT(lang), name = causeName(x, lang);
+---
+<Who p={x.p} lang={lang} class="un-hand" style={x.ink && `--r:${x.ink.ratio.toFixed(2)};--z:${x.ink.lines}`}>
+  {x.ink ? <img src={x.ink.img} alt={x.written} loading="lazy" /> : <span class="un-written" lang={!x.written && name.cz ? 'cs' : undefined}>{x.written ?? name.text}</span>}
+  <small>{x.written && <b lang={name.cz ? 'cs' : undefined}>{name.text}</b>}<span class="num">{[shortName(x.p), x.age && t.n('n.age', x.age), x.y].filter(Boolean).join(', ')}</span></small>
+</Who>

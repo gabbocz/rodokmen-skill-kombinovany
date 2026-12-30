@@ -1,0 +1,17 @@
+---
+// The chapters of a long page, one look everywhere: a thread with a dot per chapter beside the text, a row of words that
+// stays under the thumb on phones. The parent grid carries .has-chapters; scripts/chapters.ts marks where the reader is.
+import { useT, type Lang } from '../i18n';
+
+interface Props { lang: Lang; items: { id: string; label: string; cz?: boolean }[] }
+const { lang, items } = Astro.props;
+const t = useT(lang);
+---
+<nav class="chapters" aria-label={t('story.chapters')} data-pagefind-ignore>
+  <p class="eyebrow">{t('story.chapters')}</p>
+  <ol>{items.map((c) => <li><a href={`#${c.id}`} lang={c.cz ? 'cs' : undefined}>{c.label}</a></li>)}</ol>
+</nav>
+
+<script>
+  import '../scripts/chapters.ts';
+</script>

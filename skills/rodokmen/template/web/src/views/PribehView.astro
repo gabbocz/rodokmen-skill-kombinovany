@@ -1,5 +1,5 @@
 ---
-// A lineage story: chapter rail (sticky on desktop, chips on phones), people chips per chapter, person links with
+// A lineage story: chapters beside the text, people chips per chapter, person links with
 // years at their first mention, a period image that breaks the measure, three next steps. ?osoba=<slug> (from a
 // person page's Zmínky) scrolls to where the story first names that person and underlines it in red pencil.
 // The story text is Czech; English pages say so and mark it lang="cs".
@@ -9,6 +9,7 @@ import { lineIn } from '../lib/translations';
 import { eraPicture } from '../lib/thumbs';
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import ChapterNav from '../components/ChapterNav.astro';
 import Plate from '../components/Plate.astro';
 import '../styles/person.css';
 import '../styles/pribehy.css';
@@ -20,6 +21,11 @@ import PathNav from '../components/person/PathNav.astro';
 import { link } from '../lib/links';
 import { stemOf, fold } from '../lib/map-data';
 import TrNote from '../components/TrNote.astro';
+import Reading from '../components/person/Reading.astro';
+import { afterOpening, chapterPictures, type ChapterPicture } from '../lib/story-pictures';
+import { printSrc } from '../lib/clips';
+import { sentences } from '../lib/plain';
+import { familyText } from '../lib/clean';
 import { useT, type Lang } from '../i18n';
 
 interface Props { lang: Lang; entry: StoryKey }
@@ -35,11 +41,12 @@ const lines = s.rody.map((k) => [k, lineOf(k)] as const).flatMap(([k, l]) => (l 
 const allImgs = (lived ? [[-1, s.plate] as [number, string]] : STORY_IMAGES[s.key] ?? []).map(([i, k]) => [i, dobyImage(k, lang)] as const).filter(([, im]) => im);
 const plate = allImgs[0]?.[1] ?? null;
 const imgs = new Map(allImgs.slice(1));
+const found = lived ? new Map<number, ChapterPicture>() : chapterPictures(s.chapters, (i) => imgs.has(i));
 const mins = Math.max(1, Math.round(s.words / 200));
 const others = (lived ? STORIES.filter((x) => s.rody.includes(x.rod)).sort((a, b) => s.rody.indexOf(a.rod) - s.rody.indexOf(b.rod)) : STORIES.filter((x) => x.key !== s.key)).map((x) => story(x, lang));
 const otherLived = LIVED.filter((x) => x.key !== s.key).map((x) => story(x, lang));
 const path = lived ? `/pribehy/jak-se-zilo/${s.slug}/` : `/pribeh/${s.slug}/`;
-const crumb = [{ label: t('nav.stories'), href: link.stories(lang) }, ...(lived ? [{ label: t('sub.stories_lived'), href: link.lived(lang) }] : [])];
+const crumb = [{ label: t('nav.stories'), href: link.stories(lang) }];
 const firstPerson = s.chapters.flatMap((c) => c.people)[0];
 const plain = fold(s.md);
 const place = site.places.find((p) => plain.includes(stemOf(p.slug)));
@@ -57,28 +64,19 @@ const credit = (im: NonNullable<ReturnType<typeof dobyImage>>) => [im.autor, im.
       {s.lead && <p class="lead" lang={tx}>{s.lead}</p>}
       {rootSlug && <PathNav slug={rootSlug} lang={lang} />}
       <p class="st-meta" data-pagefind-ignore>
-        <span class="num">{t.n('n.chapters', s.chapters.filter((c) => !c.sources).length)}</span>
         <span class="num">{t('story.minutes', { n: String(mins) })}</span>
       </p>
       <TrNote lang={lang} notes={s.cz ? ['cz'] : s.draft ? ['draft'] : []} czKey="story.cz_only" />
       {plate && <Plate slot="figure" src={`/doby/${plate.soubor}`} alt={plate.popis} caption={plate.popis} credit={credit(plate)} lang={plate.cz ? 'cs' : undefined} />}
     </PageHead>
 
-    <nav class="st-chips" aria-label={t('story.chapters')} data-pagefind-ignore>
-      {s.chapters.map((c) => <a href={`#kap-${c.i}`} data-chap-link={c.i}><span class="r-n num">{String(c.i + 1).padStart(2, '0')}</span><span lang={tx}>{c.title}</span></a>)}
-    </nav>
-
-    <div class="st-grid">
-      <aside class="st-rail" data-pagefind-ignore>
-        <nav aria-label={t('story.chapters')}>
-          <p class="eyebrow">{t('story.chapters')}</p>
-          <ol>{s.chapters.map((c) => <li><a href={`#kap-${c.i}`} data-chap-link={c.i}><span class="r-n num">{String(c.i + 1).padStart(2, '0')}</span><span lang={tx}>{c.title}</span></a></li>)}</ol>
-        </nav>
-      </aside>
+    <div class="has-chapters">
+      <ChapterNav lang={lang} items={s.chapters.map((c) => ({ id: `kap-${c.i}`, label: c.title, cz: s.cz }))} />
       <article class="st-body" lang={s.cz ? 'cs' : lang}>
         {s.intro && <section class="chap chap-intro" set:html={s.intro} />}
         {s.chapters.map((c) => {
-          const im = imgs.get(c.i);
+          const im = imgs.get(c.i), pic = found.get(c.i);
+          const [opening, rest] = pic ? afterOpening(c.html) : ['', ''];
           return (
             <Fragment>
               <section class:list={['chap', { 'st-sources': c.sources, 'st-tail': c.tail && !c.sources }]} id={`kap-${c.i}`} data-chap={c.i}>
@@ -87,10 +85,14 @@ const credit = (im: NonNullable<ReturnType<typeof dobyImage>>) => [im.autor, im.
                 {c.people.length > 0 && !c.tail && (
                   <p class="st-people" data-pagefind-ignore lang={lang}>
                     <span>{t('story.in_chapter')}:</span>
-                    {c.people.slice(0, 6).map((slug) => { const w = who(slug)!; return <a href={link.person(lang, slug)} class="st-pchip" style={lineVars(w.line)}><span class="line-dot" aria-hidden="true"></span>{w.name}{yearsOf(w, lang) && <span class="yrs">{yearsOf(w, lang)}</span>}</a>; })}
+                    {c.people.slice(0, 6).map((slug) => { const w = who(slug)!; return <a href={link.person(lang, slug)} class="chip-p" style={lineVars(w.line)}><span class="line-dot" aria-hidden="true"></span>{w.name}{yearsOf(w, lang) && <span class="yrs">{yearsOf(w, lang)}</span>}</a>; })}
                   </p>
                 )}
-                {c.parts.map((x) => (typeof x === 'string'
+                {pic && <Fragment set:html={opening} />}
+                {pic?.photo && <figure class="st-own st-photo"><a href={link.person(lang, pic.slug)}><img src={printSrc(pic.photo.img)} alt="" loading="lazy" /></a><figcaption lang="cs">{sentences(familyText(pic.photo.caption ?? ''))[0]}</figcaption></figure>}
+                {pic?.record && <div class="st-own"><Reading entry={pic.record} slug={pic.slug} lang={lang} /></div>}
+                {pic && <Fragment set:html={rest} />}
+                {!pic && c.parts.map((x) => (typeof x === 'string'
                   ? <Fragment set:html={x} />
                   : <figure class="st-era" lang={tx}>
                       <img src={x.src} alt={x.caption} loading="lazy" />
@@ -119,19 +121,21 @@ const credit = (im: NonNullable<ReturnType<typeof dobyImage>>) => [im.autor, im.
               {others.slice(0, 2).map((o) => <a href={link.story(lang, o.key)}><span class="k">{t('story.eyebrow')}</span><span class="t" lang={o.cz ? 'cs' : undefined}>{o.title}</span></a>)}
               {otherLived[0]
                 ? <a href={link.lived(lang, otherLived[0].slug)}><span class="k">{t('sub.stories_lived')}</span><span class="t" lang={otherLived[0].cz ? 'cs' : undefined}>{otherLived[0].title}</span></a>
-                : <a href={link.era(lang)}><span class="k">{t('sub.stories_times')}</span><span class="t">{t('stories.doby')}</span></a>}
+                : <a href={link.era(lang)}><span class="k">{t('sub.stories_times')}</span><span class="t">{t('doby.lead')}</span></a>}
             </Fragment>
           : others[0]
             ? <a href={link.story(lang, others[0].key)}><span class="k">{t('story.another')}</span><span class="t" lang={others[0].cz ? 'cs' : undefined}>{others[0].title}</span></a>
-            : <a href={link.era(lang)}><span class="k">{t('sub.stories_times')}</span><span class="t">{t('stories.doby')}</span></a>}
+            : <a href={link.era(lang)}><span class="k">{t('sub.stories_times')}</span><span class="t">{t('doby.lead')}</span></a>}
       </div>
-      {!lived && others.length > 1 && <p class="st-more"><span class="k">{t('story.more')}</span>{others.map((o) => <a href={link.story(lang, o.key)} lang={o.cz ? 'cs' : undefined}>{o.title}</a>)}</p>}
+      {!lived && others.length > 1 && <p class="st-more"><span class="k">{t('story.more')}</span>{others.slice(1).map((o) => <a href={link.story(lang, o.key)} lang={o.cz ? 'cs' : undefined}>{o.title}</a>)}</p>}
       {lived && otherLived.length > 1 && <p class="st-more"><span class="k">{t('sub.stories_lived')}</span>{otherLived.map((o) => <a href={link.lived(lang, o.slug)} lang={o.cz ? 'cs' : undefined}>{o.title}</a>)}</p>}
     </section>
   </div>
+  <dialog class="drawer" id="record-drawer" aria-labelledby="drawer-title"></dialog>
   <script type="application/json" id="rel-map" set:html={relJson} />
 </Base>
 
 <script>
+  import '../scripts/person.ts';
   import '../scripts/pribeh.ts';
 </script>

@@ -1,0 +1,70 @@
+/* The family tree. Solid tile = our ancestor in the colour of the line (as in the fan), plain name = brother or sister. */
+.strom .rd { display: none; }
+.strom.is-tree .rd { display: block; }
+.strom.is-tree :is(.tr-stage, .tr-legend, .tr-card, .tr-list, .ld-fan, .ld-body, .ld-stemslot) { display: none; }
+.rd { position: relative; font-family: var(--font-sans); color: var(--ink); }
+body:has(.strom.is-tree) .site-footer { display: none; } main:has(.strom.is-tree) { padding-bottom: 0 !important; }
+.rk-stage { position: relative; overflow: clip; border-top: 1px solid var(--rule); background: var(--paper); cursor: grab; touch-action: none; overscroll-behavior: contain; user-select: none; -webkit-user-select: none; }
+.rk-stage.is-over { cursor: pointer; } .rk-stage.is-drag, .rk-stage.is-drag * { cursor: grabbing !important; }
+.rk-stage:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: -3px; }
+.rk-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rk-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.rk-n { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .rk-n[hidden] { display: none; }
+.rk-n > * { width: 100%; height: 100%; box-sizing: border-box; }
+
+.rk-tile { display: flex; align-items: center; gap: 11px; padding: 6px 12px; border: 0; background: var(--f); color: var(--fg); text-align: left; font: inherit; cursor: pointer; transition: filter var(--dur-hover), opacity var(--dur-hover); }
+button.rk-tile:hover { filter: brightness(1.12); }
+.rk-tile img { flex: none; width: 48px; height: 60px; border-radius: 50%; object-fit: cover; object-position: 50% 22%; box-shadow: 0 0 0 2px var(--print-edge); background: var(--sunk); pointer-events: none; }
+.rk-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.rk-t small { font-size: .8125rem; opacity: .9; }
+.rk-t b { font-size: 1rem; font-weight: 600; text-wrap: balance; }
+.rk-t > span { font-size: var(--fs-meta); font-variant-numeric: tabular-nums; opacity: .92; }
+.is-mid .rk-tile :is(img, small, .rk-t > span) { display: none; }
+.is-mid .rk-tile { justify-content: center; padding: 4px; text-align: center; } .is-mid .rk-t b { font-size: 1.7rem; line-height: 1.08; letter-spacing: -.01em; }
+.rk-tile.is-doubt { background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--hatch) 5px 6.5px); }
+.rk-tile.is-unknown { justify-content: center; background: color-mix(in oklab, var(--unknown) 55%, var(--paper)); color: var(--ink-3); outline: 1px dashed var(--rule-strong); outline-offset: -1px; cursor: inherit; }
+.rk-tile.is-us { justify-content: center; text-align: center; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.rk-tile.is-us b { font-size: 1.125rem; }
+.rk-tile.is-us.has-pic { gap: 10px; padding: 6px 8px; text-align: left; } .rk-tile.is-us img { width: 40px; height: 50px; }
+.is-mid .rk-tile.is-us { text-align: center; }
+.rk-tile.is-focus { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px #B0893C; }
+:is(.rk-sib, .rk-kid) { display: flex; align-items: center; gap: 0 8px; padding: 0 10px; border: 0; color: var(--ink); font: 400 var(--fs-small)/1.2 var(--font-sans); text-align: left; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.rk-sib { background-color: color-mix(in oklab, var(--lc) 17%, var(--paper)); }
+.rk-kid { background-color: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lc) 38%, var(--paper)); font-size: var(--fs-meta); }
+:is(.rk-sib, .rk-kid):hover { background-color: color-mix(in oklab, var(--lc) 32%, var(--paper)); }
+:is(.rk-sib, .rk-kid).is-doubt { background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in oklab, var(--lc) 18%, transparent) 5px 6.5px); }
+:is(.rk-sib, .rk-kid) b { font-weight: 600; } :is(.rk-sib, .rk-kid) span { color: var(--ink-2); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+:is(.rk-tile, .rk-sib, .rk-kid).is-open { outline: 3px solid var(--ink); outline-offset: 2px; }
+:is(.rk-tile, .rk-sib, .rk-kid, .rk-ctl button):focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 2px; }
+.is-tracing :is(.rk-tile, .rk-sib, .rk-kid):not(.is-lit) { opacity: .34; }
+:is(.rk-tile, .rk-sib, .rk-kid).is-lit { background: var(--accent); color: var(--on-accent); } :is(.rk-sib, .rk-kid).is-lit :is(span, b) { color: inherit; }
+
+.rk-ctl { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 6px; cursor: default; }
+.rk-ctl button { min-width: 44px; height: 44px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: var(--r-1); background: var(--surface); color: var(--ink); font: 600 var(--fs-meta)/1 var(--font-sans); cursor: pointer; }
+.rk-ctl button[data-cam="in"], .rk-ctl button[data-cam="out"] { padding: 0; font-size: 1.35rem; font-weight: 400; } .rk-ctl button:hover { background: var(--sunk); }
+.rk-mini { position: absolute; left: 16px; bottom: 16px; width: 210px; background: var(--surface); box-shadow: 0 0 0 1px var(--rule-strong); cursor: crosshair; }
+.rk-hint { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; margin: 0; padding: 8px 16px; background: var(--ink); color: var(--paper); font-size: var(--fs-meta); line-height: 1.3; white-space: nowrap; pointer-events: none; transition: opacity .4s; animation: rk-bye .6s 7s forwards; } @keyframes rk-bye { to { opacity: 0; } } .rk-hint.is-off { opacity: 0; }
+.rk-tip { position: absolute; left: 0; top: 0; padding: 5px 10px; background: var(--ink); color: var(--paper); font-size: var(--fs-meta); white-space: nowrap; pointer-events: none; }
+
+
+
+/* list: brothers and sisters, folded in the record they belong to (works without JS too) */
+.tr-list li:has(> .tr-li-main .tr-sibs[open]) { align-items: flex-start; }
+.tr-sibs { font-size: var(--fs-meta); color: var(--ink-2); }
+.tr-sibs summary { display: inline-block; padding: 3px 0; color: var(--ink-3); cursor: pointer; }
+.tr-sibs summary::after { content: '›'; display: inline-block; margin-left: 6px; transition: rotate var(--dur-hover); }
+.tr-sibs[open] summary::after { rotate: 90deg; }
+.tr-sibs summary:hover { color: var(--accent); }
+.tr-list .tr-sibs ul { display: block; margin: 2px 0 6px; border: 0; }
+.tr-list .tr-sibs li { justify-content: space-between; min-height: 32px; padding: 2px 0 2px var(--sp-3); border: 0; border-left: 2px solid var(--lc, var(--rule-strong)); font-variant-numeric: tabular-nums; }
+.tr-sibs li button { padding: 4px 0; border: 0; background: none; color: var(--ink); font: 400 var(--fs-small)/1.3 var(--font-serif); text-align: left; cursor: pointer; }
+.tr-sibs li button:hover { color: var(--accent); }
+.tr-sibs li button.is-hit { color: var(--accent); font-weight: 600; }
+.strom:not(.is-live) .tr-sibs button { cursor: auto; }
+.tr-list li.is-off, .tr-list.is-asked .tr-gen:not(:has(li[data-k]:not(.is-off))), .tr-list.is-asked .tr-gen-n, .tr-list.is-asked .tr-unk { display: none; }   /* a question leaves only its people */
+
+@media (max-width: 767.98px) {
+  .rk-hint { top: 10px; bottom: auto; }
+  .rk-mini, .rk-ctl :is([data-cam="in"], [data-cam="out"]) { display: none; } .rk-ctl { right: 10px; bottom: 10px; }
+}
+.rd.is-tracing .rk-hint { display: none; }

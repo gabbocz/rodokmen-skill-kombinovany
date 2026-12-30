@@ -5,7 +5,7 @@ Použití: kontrola.py [--vse]
 Vypíše CHYBY (rozbijí web nebo jsou věcně špatně) a UPOZORNĚNÍ (něco chybí, doplnit); upozornění a informací
 vypíše nejvýš 15 od každého, --vse všechny a dlouhé výčty v nich celé. Návratový kód 1, pokud jsou chyby.
 """
-import ast, datetime, json, os, re, sys, unicodedata
+import ast, datetime, json, os, re, subprocess, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -275,6 +275,8 @@ def main():
                            "udaje_od_rodiny.md; zemřel-li a rok není znám, dej ke jménu „(†)“")
         elif not (s.get("t") or "").strip():
             warn.append(f"boční příbuzný '{s.get('n')}' nemá text (t) – na webu bude jen jméno")
+    jina_id = {z.get("id") for z in [*ns.get("ZIJICI", []), *ns.get("PARTNERI", [])]}
+    err += osoby_data.sourozenci_chyby(ns.get("SOUROZENCI", {}), P, SAME, keys, jina_id)
     zij = {z.get("id"): z for z in ns.get("ZIJICI", [])}   # žijící pro web: jen jméno, rok a vztahy; nezletilí jen jméno
     for i, z in zij.items():
         if z.get("minor") and (z.get("y") or len(z.get("n", "").split()) != 1):
@@ -327,6 +329,13 @@ def main():
         vz_ids.add(vid)
         if not str(v.get("text", "")).strip():
             err.append(f"{kde}: chybí text")
+        if "zvuk" in v:
+            import zvuk
+            proc = zvuk.over(os.path.join(ROOT, "zvuk"), v["zvuk"])[1]
+            if proc:
+                err.append(f"{kde}: {proc}")
+            if not str(v.get("text", "")).strip():
+                err.append(f"{kde}: nahrávka bez psaného textu, na web nepůjde (dopiš text)")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v.get("kdy", ""))):
             err.append(f"{kde}: kdy musí být datum RRRR-MM-DD")
         if not v.get("osoby"):
@@ -343,6 +352,9 @@ def main():
             warn.append(f"{kde}: vypravěč {t!r} není v P, ZIJICI ani PARTNERI – web ukáže jméno bez odkazu")
     # vzpomínka nebo fotka u domu (pole „domy“ = id z domy.json): ukáže se i na kartě domu na stránce obce
     dum_ids = {h.get("id") for h in jload("domy.json", {}).get("domy", [])}
+    for h in jload("domy.json", {}).get("domy", []):
+        if any(not isinstance(u, dict) or not str(u.get("co") or "").strip() for u in h.get("udalosti") or []):
+            err.append(f"domy.json {h.get('id')}: událost domu nemá text „co“, na webu by chyběla")
     for kde, domy in [(f"vzpomínka {v.get('id')}", v.get("domy", [])) for v in vzpominky] \
             + [(f"dokument {d.get('img')}", d.get("domy", [])) for d in jload("dokumenty.json", [])]:
         for d in domy:
@@ -418,6 +430,7 @@ def main():
             warn.append(f"prepisy.json „{k}“: chybí překlad („cs“)")
 
     cited = ({r for p in P.values() for r in p.get("r", [])} | {r for s in SIDE for r in s.get("r", [])}
+             | {r for x in ns.get("SOUROZENCI", {}).values() for r in x.get("r", [])}
              | {r for h in ns.get("HYPOTEZY", []) if isinstance(h, dict) for r in h.get("zaznamy", [])})
     for z in zaz:
         k = z.get("klic", "?")
@@ -693,6 +706,11 @@ def main():
         texty.append((f"boční příbuzný {s.get('n')}", text + (f" {hranice}" if roky and min(roky) >= 1870 else "")))
     texty += [(f"vzpomínka {v.get('id')}", f"{v.get('text', '')} {hranice}") for v in vzpominky]   # vždy nedávné
     texty += [(f"PARTNERI {i}", f"{z.get('n', '')} {z.get('t', '')} {hranice}") for i, z in partneri_web.items()]
+    texty += [(f"SOUROZENCI {i}", f"{x.get('n', '')} {x.get('t', '')} {hranice}") for i, x in ns.get("SOUROZENCI", {}).items()]
+    for h in jload("domy.json", {}).get("domy", []):
+        casti = [(h.get("kontext"), "")] + [(x.get("text"), "") for x in h.get("lidi") or [] if isinstance(x, dict)] \
+            + [(u.get("co"), u.get("rok") or "") for u in h.get("udalosti") or [] if isinstance(u, dict)]
+        texty += [(f"dům {h.get('id')}", f"{t} {rok}") for t, rok in casti if t]
     pribehy = sorted(f for f in os.listdir(DATA) if re.fullmatch(r"(pribeh(_[a-z0-9-]+)?|jak_se_zilo_[a-z0-9-]+)\.md", f))
     for f in ["zajimavosti.md"] + pribehy:
         if os.path.exists(os.path.join(DATA, f)):
@@ -706,6 +724,13 @@ def main():
             warn.append(f"CITLIVÉ ({kde}): „…{text[max(0, m.start() - 40):m.end() + 40].strip()}…“ – jde na web; "
                         f"zeptej se uživatele, jestli to tam smí být (reference/soukromi.md); když ano, "
                         f"přidej úryvek textu s tím slovem do web.json „citlive_schvaleno“")
+
+    try:
+        r = subprocess.run(["git", "ls-files", "zdravi"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=20)
+        if r.returncode == 0 and r.stdout.strip():
+            err.append("zdravi/: zdravotní údaje rodiny sleduje git – vyřaď je (git rm -r --cached zdravi) a řekni to uživateli, ve starších commitech zůstaly")
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
     if not os.path.exists(os.path.join(DATA, "pribeh.md")):
         hlavni = min(LINES) if LINES else 8   # bez LINES rod po meči (otec otce otce)

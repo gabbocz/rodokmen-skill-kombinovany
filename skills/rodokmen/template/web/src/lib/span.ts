@@ -1,4 +1,4 @@
-// Where the timeline (Doby) and the map's decades (Místa) start: the earliest year anyone in the data is attested
+// Where the map's decades (Místa) start: the earliest year anyone in the data is attested
 // (time-core.ts startYear). The browser islands get it in their page JSON.
 import { site, type Person } from './site';
 import { firstDecade, startYear } from './time-core';

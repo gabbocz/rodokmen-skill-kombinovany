@@ -6,6 +6,7 @@
 
 import { openPageHtml } from './open-page.ts';
 import type { Lang } from '../i18n/langs.ts';
+import type { Kin, Relative } from './tree-kin.ts';
 
 export type Status = 'doc' | 'prob' | 'fam' | 'mh';
 export interface FanPerson {
@@ -21,10 +22,12 @@ export interface FanData {
   rel: Record<string, number[]>;         // viewer id -> word index per people[i] (-1: nothing to say)
   me?: Record<string, number>;           // viewer id -> the k whose ancestors are exactly theirs (self, or a sibling)
   self?: Record<string, number>;         // viewer id -> their own k, when they are in the fan
+  kin?: Kin;                             // brothers and sisters of ancestors and their children (tree-kin.ts)
   urls: { person: string; tree: string; card: string };
   s: Record<string, string>;             // UI strings, {name} filled here
   genUp: string[];                       // "O 4 generace výš" by n
   more: string[];                        // "a dál 3 generace" by n
+  sibN: string[];                        // "3 sourozenci" by n
 }
 export interface Frame { k: number; gf: number; fx0: number; fw: number; D: number; R: number; root: boolean; hub: number; rings: [number, number][]; outer: number }
 export interface Geo { a0: number; a1: number; r0: number; r1: number }
@@ -181,13 +184,16 @@ export function createFan(data: FanData) {
     return { k, gf, fx0: (k - 2 ** gf) / 2 ** gf, fw: 1 / 2 ** gf, D, R, root, hub: hub * R,
       rings: rings.map(([a, b]) => [a * R, b * R] as [number, number]), outer: rings[D - 1][1] * R };
   }
-  function makeFrame(k: number, R: number): Frame {
+  /** `all` (the page): every ring of the overview, names shortened where they no longer fit; a generation is never dropped. */
+  function makeFrame(k: number, R: number, all = false): Frame {
     const named = (fr: Frame, spare = 0) => {
       const known = itemsFor(fr).filter((d) => d.kind === 'known' && d.rel > 0) as Extract<Item, { kind: 'known' }>[];
       return known.filter((d) => !fitLabel(d.p, geoIn(fr, d.k))).length <= spare * known.length;
     };
     if (k === 1) {
-      for (let D = 6; D > 3; D--) { const fr = frameOf(1, R, D); if (named(fr, 0.08)) return fr; }
+      const most = Math.min(6, Math.max(3, depthAbove(1, 6) + 1));   // a young tree gets wide rings, not empty ones
+      if (all) return frameOf(1, R, most);
+      for (let D = most; D > 3; D--) { const fr = frameOf(1, R, D); if (named(fr, 0.08)) return fr; }
       return frameOf(1, R, 3);
     }
     const dk = depthAbove(k, FOCUS_MAX);                           // deepest known generation above the focus
@@ -362,7 +368,7 @@ export function createFan(data: FanData) {
       small: root ? fr.hub < 76 : !fit!.rel,
       label: root ? s.us : `${full(p)}: ${s.open}`,
       html: root
-        ? `<span class="tr-hub-name">${esc(s.us)}</span>`
+        ? `<span class="tr-hub-name">${esc(fr.hub < 56 ? s.us_short : s.us)}</span>`
         : `<span class="tr-hub-rel">${esc(rel(p))}</span><span class="tr-hub-name" data-vt="person-name" style="font-size:${fit!.px}px">${
           fit!.lines.map(esc).join('<br>')}</span><span class="tr-hub-yrs">${esc(p.yrs)}</span>`,
     };
@@ -400,6 +406,13 @@ export function createFan(data: FanData) {
     return fill(s[key], { name: full(it.child) });
   }
   const nf = new Intl.NumberFormat({ cs: 'cs-CZ', sk: 'sk-SK', en: 'en-GB' }[data.lang]);
+  const also = new Map(data.also ?? []);
+  /** Brothers and sisters of the person at k, folded in their record. */
+  function sibsMarkup(k: number) {
+    const ss = data.kin?.sibs.filter((x) => x.k === (also.get(k) ?? k)) ?? [];
+    return ss.length ? `<details class="tr-sibs"><summary>${esc(data.sibN[ss.length] ?? data.sibN[0].replace('0', String(ss.length)))}</summary><ul>${
+      ss.map((x) => `<li><button type="button" data-sib="${esc(x.id)}">${esc(x.given)}</button><span>${esc(x.yrs)}</span></li>`).join('')}</ul></details>` : '';
+  }
   function listMarkup(k: number, o: { unk?: boolean; goto?: boolean } = {}) {
     const p = byK.get(k)!;
     const items = itemsFor({ k } as Frame, 64).filter((d) => d.rel >= 1);
@@ -409,8 +422,8 @@ export function createFan(data: FanData) {
       const side = d.k % 2 ? 'is-m' : 'is-f';
       if (d.kind !== 'known') return `<li class="is-missing ${side}">${esc(slotText(d))}</li>`;
       const meta = [d.p.yrs, rel(d.p)].filter(Boolean).join(' · ');
-      return `<li class="${side} st-${d.p.st}" style="--lc:${lineColour(d.p)}"><span class="tr-li-main"><span class="tr-li-name"><a href="${esc(personUrl(d.p))}">${esc(full(d.p))}</a>${badge(d.p.st)}</span>${
-        meta ? `<span class="tr-list-meta">${esc(meta)}</span>` : ''}</span>${
+      return `<li class="${side} st-${d.p.st}" data-k="${d.k}" style="--lc:${lineColour(d.p)}"><span class="tr-li-main"><span class="tr-li-name"><a href="${esc(personUrl(d.p))}">${esc(full(d.p))}</a>${badge(d.p.st)}</span>${
+        meta ? `<span class="tr-list-meta">${esc(meta)}</span>` : ''}${sibsMarkup(d.k)}</span>${
         o.goto ? `<a class="tr-linkbtn" href="${esc(treeUrl(d.p))}" data-goto="${esc(d.p.slug)}" aria-label="${esc(`${s.in_fan}: ${full(d.p)}`)}">${esc(s.in_fan)}</a>` : ''}</li>`;
     };
     const me = data.me?.[viewer];                                  // the heading speaks to the viewer: your ancestors, your children's
@@ -418,6 +431,7 @@ export function createFan(data: FanData) {
     const head = me === k ? s.list_me : parentOfUs ? s.list_kids : fill(s.list_head, { name: k === 1 ? s.us : full(p) });
     return `<div class="tr-list-top"><h2>${esc(head)}</h2>
       <label class="tr-unk"><input type="checkbox" class="tr-unk-in"${o.unk ? ' checked' : ''}>${esc(s.show_unk)}</label></div>${
+      sibsMarkup(k)}${
       [...byRel.keys()].sort((a, b) => a - b).map((r) => {
         const its = byRel.get(r)!, n = its.filter((d) => d.kind === 'known').length;
         return `<section class="tr-gen${n ? '' : ' is-gap'}"><h3><span>${esc(s[`rel_${r}`] ?? data.genUp[r] ?? '')}</span><span class="tr-gen-n">${
@@ -438,6 +452,8 @@ export function createFan(data: FanData) {
     const closed = isF ? child.fu : child.mu;
     return `<span class="ld-unk${closed ? ' is-closed' : ''}">${esc(s[`chip_${closed ? 'closed' : 'unk'}_${isF ? 'f' : 'm'}`])}</span>`;
   }
+  /** On somebody else's ladder the generations are theirs: their parents, not the visitor's. */
+  const genName = (fk: number, r: number) => { const own = s[`rel_${r}`]; return fk === 1 ? own : fill(s[byK.get(fk)!.sex === 'F' ? 'hers' : 'his'], { who: own.toLocaleLowerCase() }); };
   function ladderGen(fk: number, r: number) {
     const rows: string[] = [];
     for (let c = fk * 2 ** (r - 1); c < (fk + 1) * 2 ** (r - 1); c++) {
@@ -449,7 +465,7 @@ export function createFan(data: FanData) {
       rows.push(`${of}${fa ? ladderCard(2 * c, r) : ladderMissing(child, true)}${mo ? ladderCard(2 * c + 1, r) : ladderMissing(child, false)}`);
     }
     if (!rows.length) return '';
-    return `<section class="ld-gen ld-anim" aria-label="${esc(s[`rel_${r}`])}"><h2>${esc(s[`rel_${r}`])}</h2><div class="ld-grid">${rows.join('')}</div></section>`;
+    return `<section class="ld-gen ld-anim" aria-label="${esc(genName(fk, r))}"><h2>${esc(genName(fk, r))}</h2><div class="ld-grid">${rows.join('')}</div></section>`;
   }
   function ladderMarkup(k: number) {
     const p = byK.get(k)!, root = k === 1;

@@ -45,7 +45,7 @@
    "jmeno": "Novák",
    "region": "pardubicko",
    "obec": "Ostřetín",
-   "typ": "puvod",
+   "typ": "původ",
    "vyznam": "Nový člověk v obci, přistěhovalec.",
    "dnes": "Nejčastější české příjmení.",
    "nejstarsi": {
@@ -58,13 +58,84 @@
    "jmeno": "Kučera",
    "region": "chrudimsko",
    "obec": "Slatiňany",
-   "typ": "prezdivka",
+   "typ": "přezdívka",
    "vyznam": "Podle kudrnatých vlasů.",
    "nejstarsi": {
-    "k": 26,
-    "text": "mlynář ve Slatiňanech"
-   },
-   "kompakt": true
+    "k": 208,
+    "text": "mlynář ve Slatiňanech, narozen 1773"
+   }
+  },
+  {
+   "id": "pokorny",
+   "jmeno": "Pokorný",
+   "region": "pardubicko",
+   "obec": "Dolní Roveň",
+   "typ": "přezdívka",
+   "vyznam": "Člověk tichý a skromný.",
+   "nejstarsi": {
+    "k": 72,
+    "text": "sedlák v Dolní Rovni, narozen 1799"
+   }
+  },
+  {
+   "id": "kral",
+   "jmeno": "Král",
+   "region": "pardubicko",
+   "obec": "Holice",
+   "typ": "přezdívka",
+   "vyznam": "Přezdívka, často po roli krále v lidové hře nebo o masopustu.",
+   "nejstarsi": {
+    "k": 40,
+    "text": "rolník v Holicích, narozen 1832"
+   }
+  },
+  {
+   "id": "hruby",
+   "jmeno": "Hrubý",
+   "region": "pardubicko",
+   "obec": "Choceň",
+   "typ": "přezdívka",
+   "vyznam": "Ve staré češtině velký, silný člověk.",
+   "nejstarsi": {
+    "k": 176,
+    "text": "soukeník v Chocni, narozen 1779"
+   }
+  },
+  {
+   "id": "dvorak",
+   "jmeno": "Dvořák",
+   "region": "chrudimsko",
+   "obec": "Nasavrky",
+   "typ": "povolání",
+   "vyznam": "Hospodář na dvoře, tedy na větším svobodném statku.",
+   "nejstarsi": {
+    "k": 384,
+    "text": "tkadlec v Nasavrkách, narozen 1740"
+   }
+  },
+  {
+   "id": "simek",
+   "jmeno": "Šimek",
+   "region": "chrudimsko",
+   "obec": "Chrudim",
+   "typ": "jméno po otci",
+   "vyznam": "Domácká podoba jména Šimon.",
+   "nejstarsi": {
+    "k": 448,
+    "text": "truhlář v Chrudimi, narozen 1736"
+   }
+  },
+  {
+   "id": "vondracek",
+   "jmeno": "Vondráček",
+   "region": "chrudimsko",
+   "obec": "Luže",
+   "typ": "jméno po otci",
+   "vyznam": "Od Vondry, lidové podoby jména Ondřej.",
+   "nejstarsi": {
+    "k": 240,
+    "text": "Luže, narozen 1777"
+   }
   }
  ],
  "slovnik": {

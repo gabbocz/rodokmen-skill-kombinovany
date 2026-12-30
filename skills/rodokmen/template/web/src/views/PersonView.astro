@@ -5,8 +5,8 @@ import Base from '../layouts/Base.astro';
 import PersonHead from '../components/person/PersonHead.astro';
 import PersonSummary from '../components/person/PersonSummary.astro';
 import Memories from '../components/person/Memories.astro';
-import LivedThrough from '../components/person/LivedThrough.astro';
-import LifeList from '../components/person/LifeList.astro';
+import LifeStory from '../components/person/LifeStory.astro';
+import Reading from '../components/person/Reading.astro';
 import FamilyBlock from '../components/person/FamilyBlock.astro';
 import PhotoPrints from '../components/person/PhotoPrints.astro';
 import RecordTemplate from '../components/person/RecordTemplate.astro';
@@ -14,7 +14,7 @@ import PathNav from '../components/person/PathNav.astro';
 import MentionItem from '../components/person/MentionItem.astro';
 import '../styles/person.css';
 import { DOPLNIT, site, type RecordEntry } from '../lib/site';
-import { familySlugs, lineVars, personRelJson, recordsOf, templateRecords, who, yearsOf } from '../lib/people';
+import { familySlugs, lineVars, personRelJson, portraitOf, recordsOf, templateRecords, who, yearsOf } from '../lib/people';
 import { mentionsOf } from '../lib/mentions';
 import { dateWords } from '../lib/dates';
 import { plainHtml } from '../lib/plain';
@@ -22,8 +22,7 @@ import { placeName } from '../lib/places';
 import { link } from '../lib/links';
 import { isResolved } from '../lib/issues';
 import { familyText } from '../lib/clean';
-import { STORY_KEYS } from '../lib/story-keys';
-import { storyMarkdown } from '../lib/translations';
+import { moments } from '../lib/moments';
 import { useT, type Key, type Lang } from '../i18n';
 
 interface Props { lang: Lang; slug: string }
@@ -34,33 +33,23 @@ const w = who(slug)!;
 const dataLang = lang === 'cs' ? undefined : 'cs';          // Czech data text on English pages
 const recs = recordsOf(p);
 const kindWord = (r: RecordEntry) => t(`rec.kind_${r.kind}` as Key);
-const { spouses, kids, lineKids } = familySlugs(p);
-
-/* ---------- ancestors teaser: parents and grandparents */
-const father = p.father ? site.people[p.father] : undefined;
-const mother = p.mother ? site.people[p.mother] : undefined;
-const grand = [father?.father, father?.mother, mother?.father, mother?.mother].map((s) => (s ? who(s) : null));
+const { spouses, kids } = familySlugs(p);
 
 /* ---------- other sections */
 const mentions = mentionsOf(slug, lang);
 const issues = site.issues.filter((i) => i.people?.includes(slug) && !isResolved(i));
+const noBirth = p.st === 'doc' && !!p.birth && !p.birth.record && !p.events.some((e) => (e.type === 'birth' || e.type === 'baptism') && e.record);
 const howKey = (`person.how_${p.st}`) as Key;
-// Kam dál: the story of the person's own line (a grandparent has no line of their own: the father's, else the
-// mother's), else the first story that mentions them; the place is the birth place, else the first place in the life
-// rows that has a page, before falling back to the map.
-const lineK = p.line ?? father?.line ?? mother?.line ?? null;
-const lineStory = STORY_KEYS.find((x) => x.rod === lineK);
-const lineStoryNext = lineStory && (() => {
-  const { md, cz } = storyMarkdown(lineStory.key, lineStory.md, lang);
-  return { href: link.story(lang, lineStory.key), title: md.match(/^title:\s*(.*)$/m)?.[1]?.trim() ?? lineStory.key, cz };
-})();
-const firstStory = mentions.find((m) => m.kind === 'story');
-const storyNext = lineStoryNext ?? (firstStory && { href: firstStory.href, title: firstStory.title, cz: firstStory.cz });
 const placeSlugs = new Set(site.places.map((x) => x.slug));
 const placeNext = [p.birth?.place, ...p.events.map((e) => e.place)].find((x): x is string => !!x && placeSlugs.has(x));
 const shownMentions = mentions.slice(0, 3);
 const moreMentions = mentions.slice(3);
-const nextPerson = father ?? (lineKids[0] ? site.people[lineKids[0]] : undefined);
+
+/* Someone with a face opens with the photos and memories; a life known from paper opens with the paper. A person
+   whose only records are about somebody else has no moment to hang the picture on: it stands large under the name. */
+const remembered = !!portraitOf(slug);
+const told = new Set(moments(p, lang).map((m) => m.record));
+const hero = remembered || recs.some((r) => r.img && told.has(r)) ? undefined : recs.find((r) => r.img);
 
 /* ---------- viewer-dependent data and record templates */
 const relJson = personRelJson(slug, [...spouses, ...kids, p.father, p.mother], lang);
@@ -72,56 +61,25 @@ const templates = templateRecords(p);
     {yearsOf(w, lang) && <span hidden data-pagefind-meta={`yrs:${yearsOf(w, lang)}`}></span>}
     {p.surname && <span hidden data-pagefind-filter={`prijmeni:${p.surname.replace(' (?)', '')}`}></span>}
     <PersonHead lang={lang} slug={slug}>
-      <PathNav slot="top" slug={slug} lang={lang} />
+      <PathNav slug={slug} lang={lang} />
+      <Memories lang={lang} slug={slug} part="lead" />
       <PersonSummary lang={lang} slug={slug} />
-      <LivedThrough lang={lang} slug={slug} />
     </PersonHead>
 
-    <Memories lang={lang} slug={slug} />
+    {remembered && <Fragment><PhotoPrints lang={lang} slug={slug} /><Memories lang={lang} slug={slug} part="rest" /></Fragment>}
 
-    <PhotoPrints lang={lang} slug={slug} />
+    {hero && (
+      <section class="ls-hero">
+        <h2 set:html={t.g(recs.length === 1 ? 'person.one_record' : 'person.kin_records', p.sex)} />
+        <Reading entry={hero} slug={slug} lang={lang} big />
+      </section>
+    )}
+    <LifeStory lang={lang} slug={slug} skip={hero?.key} />
+    {!recs.length && p.st !== 'fam' && <p class="ls-none">{t.g('person.none', p.sex)}</p>}
 
-    <LifeList lang={lang} slug={slug} />
+    {!remembered && <Fragment><Memories lang={lang} slug={slug} part="rest" /><PhotoPrints lang={lang} slug={slug} /></Fragment>}
 
     <FamilyBlock lang={lang} slug={slug} />
-
-    {(father || mother) && (
-      <section class="sec">
-        <div class="sec-h">
-          <h2>{t('person.ancestors')}</h2>
-          <a class="btn ghost" href={link.tree(lang, slug)} data-dir="past">{t('person.open_tree')} <span class="arrow" aria-hidden="true"></span></a>
-        </div>
-        <div class="anc-grid">
-          <div class="anc-c anc-self"><span class="anc" style={lineVars(p.line)}><span class="anc-n">{w.name}</span><span class="anc-y">{yearsOf(w, lang)}</span></span></div>
-          <div class="anc-c">
-            {[p.father, p.mother].map((s) => {
-              const x = s ? who(s) : null;
-              return x
-                ? <a class="anc tap" href={link.person(lang, x.slug)} data-dir="past" style={lineVars(x.line)}><span class="anc-n" data-vt="person-name">{x.name}</span><span class="anc-y">{yearsOf(x, lang) || ' '}</span></a>
-                : <span class="anc empty">{t('person.not_known')}</span>;
-            })}
-          </div>
-          <div class="anc-c">
-            {grand.map((x) => x
-              ? <a class="anc tap" href={link.person(lang, x.slug)} data-dir="past" style={lineVars(x.line)}><span class="anc-n" data-vt="person-name">{x.name}</span><span class="anc-y">{yearsOf(x, lang) || ' '}</span></a>
-              : <span class="anc empty">{t('person.not_known')}</span>)}
-          </div>
-        </div>
-      </section>
-    )}
-
-    {mentions.length > 0 && (
-      <section class="sec">
-        <div class="sec-h"><h2>{t('person.mentions')}</h2></div>
-        <ul class="mentions">{shownMentions.map((m) => <MentionItem m={m} lang={lang} />)}</ul>
-        {moreMentions.length > 0 && (
-          <details class="fold more-mentions">
-            <summary><span>{t('person.mentions_more', { n: moreMentions.length })}</span></summary>
-            <div class="fold-in"><ul class="mentions">{moreMentions.map((m) => <MentionItem m={m} lang={lang} />)}</ul></div>
-          </details>
-        )}
-      </section>
-    )}
 
     {issues.length > 0 && (
       <section class="sec">
@@ -132,13 +90,29 @@ const templates = templateRecords(p);
       </section>
     )}
 
+    {(mentions.length > 0 || placeNext) && (
+      <section class="sec">
+        <div class="sec-h"><h2>{t.g('person.written', p.sex)}</h2></div>
+        <ul class="mentions">
+          {shownMentions.map((m) => <MentionItem m={m} lang={lang} />)}
+          {placeNext && <li class="mn"><span class="mn-k">{t('next.place')}</span><a class="mn-t" href={link.place(lang, placeNext)}>{placeName(placeNext)}</a></li>}
+        </ul>
+        {moreMentions.length > 0 && (
+          <details class="fold more-mentions">
+            <summary><span>{t('person.mentions_more', { n: moreMentions.length })}</span></summary>
+            <div class="fold-in"><ul class="mentions">{moreMentions.map((m) => <MentionItem m={m} lang={lang} />)}</ul></div>
+          </details>
+        )}
+      </section>
+    )}
+
     <section class="sec" id="jak-vime">
       <details class="fold how">
         <summary><span>{t('person.how')}</span>{recs.length > 0
-          ? <span class="muted" style="font-weight: 400; margin-left: auto">{t.n('n.records', recs.length)}</span>
+          ? <span class="how-none">{t.n('n.records', recs.length)}</span>
           : <span class="how-none">{t('person.no_entry')}</span>}</summary>
         <div class="fold-in">
-          <p>{t(howKey)}</p>
+          <p>{t(howKey)}{noBirth && ` ${t('person.how_no_birth')}`}</p>
           {p.note && <p class="note-box" lang={dataLang} set:html={plainHtml(familyText(p.note), lang)} />}
           {recs.length > 0 ? (
             <ul class="rec-list">
@@ -159,18 +133,6 @@ const templates = templateRecords(p);
       </details>
     </section>
 
-    <section class="sec">
-      <div class="sec-h"><h2>{t('person.next')}</h2></div>
-      <div class="next-steps">
-        {nextPerson && (
-          <a href={link.person(lang, nextPerson.slug)} data-dir={nextPerson.slug === p.father ? 'past' : 'present'}>
-            <span class="k">{t('next.person')}</span><span class="t" data-vt="person-name">{who(nextPerson.slug)!.name}</span>
-          </a>
-        )}
-        <a href={link.place(lang, placeNext)}><span class="k">{t('next.place')}</span><span class="t">{placeNext ? placeName(placeNext) : t('next.places_title')}</span></a>
-        <a href={storyNext?.href ?? link.stories(lang)}><span class="k">{t('next.story')}</span><span class="t" lang={storyNext?.cz ? 'cs' : undefined}>{storyNext?.title ?? t('next.story_title')}</span></a>
-      </div>
-    </section>
   </div>
 
   {templates.map((r) => <RecordTemplate entry={r} lang={lang} />)}

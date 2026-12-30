@@ -7,6 +7,7 @@ odrážky kol patří do `STAV_archiv.md`.
 ## Pro koho
 - Výchozí osoba: (doplnit – jméno, rok a místo narození)
 - Kdo s Claudem pracuje a jak chce komunikovat: (doplnit)
+- Rozsah pátrání: 1 (1 = jen předci, 2 = i jejich sourozenci, 3 = i děti sourozenců; mění jen uživatel)
 
 ## Kde co je
 | Soubor | Obsah |

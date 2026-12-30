@@ -177,6 +177,7 @@ def test_vystup():
        open(os.path.join(plna, "media", vyrez + ".jpg"), "rb").read() == plne)
     ok("--slozka --plne-rozliseni: bez druhé kopie (media/plne/)", not os.path.exists(os.path.join(plna, "media", "plne")))
     def puvod(f):
+        f = f.replace("_osobni.jpg", ".jpg")   # portrét je ve složce i jako osobní fotka
         z = os.path.join(d, "zdroje", f)
         return open(z if os.path.isfile(z) else os.path.join(d, "vyrezy", f), "rb").read()
     ok("--slozka: každý obrázek ze zdroje/, není-li, z vyrezy/", all(
@@ -249,7 +250,7 @@ def spolecne(ged, recs, files):
     ok("řádky nejvýš 255 znaků", all(len(line) <= 255 for line in ged.splitlines()))
     soubory = re.findall(r"^\d+ FILE (.+)$", ged, re.M)
     ok("každý FILE je v ZIP", all(f in files for f in soubory), [f for f in soubory if f not in files])
-    chranene = [r for r in recs.values() if r["_type"] == "INDI" and gi.first(r, "NAME") in ("Žijící osoba", "Chráněná osoba")]
+    chranene = [r for r in recs.values() if r["_type"] == "INDI" and gi.first(r, "NAME") in ("Žijící osoba",)]
     ok("chránění mají jen NAME/SEX/RESN/FAMC/FAMS",
        all(set(tags(r)) <= {"NAME", "SEX", "RESN", "FAMC", "FAMS"} for r in chranene),
        [(r["_id"], tags(r)) for r in chranene])
@@ -267,11 +268,12 @@ def test_ukazka():
     P, SAME = ns["P"], ns.get("SAME", {})
     cekane = [k for k in P if k not in SAME and not ge.placeholder(P[k])]
     indi = [r for r in recs.values() if r["_type"] == "INDI"]
-    ok("round-trip: počet osob", len(indi) == len(cekane), (len(indi), len(cekane)))
+    kolik = len(cekane) + len(ns["SOUROZENCI"])   # předci a zemřelí sourozenci předků
+    ok("round-trip: počet osob", len(indi) == kolik, (len(indi), kolik))
     ok("výchozí osoba a rodiče žijící", {"@I1@", "@I2@", "@I3@"} <= {r["_id"] for r in chranene})
-    ok("zemřelý 1990 není chráněný (36 let)", gi.first(recs["@I4@"], "NAME") not in ("Žijící osoba", "Chráněná osoba"))
-    ok("žijící = „Žijící osoba“, zemřelá 2011 = „Chráněná osoba“",
-       gi.first(recs["@I2@"], "NAME") == "Žijící osoba" and gi.first(recs["@I5@"], "NAME") == "Chráněná osoba",
+    ok("zemřelý 1990 není chráněný (36 let)", gi.first(recs["@I4@"], "NAME") not in ("Žijící osoba",))
+    ok("žijící = „Žijící osoba“, zemřelá 2011 celá",
+       gi.first(recs["@I2@"], "NAME") == "Žijící osoba" and gi.first(recs["@I5@"], "NAME") != "Žijící osoba" and first(recs["@I5@"], "DEAT") is not None,
        (gi.first(recs["@I2@"], "NAME"), gi.first(recs["@I5@"], "NAME")))
 
     jan = recs["@I8@"]
@@ -391,11 +393,10 @@ def test_umely():
     ok("asi 1890 → ABT 1890", gi.first(first(jan, "BIRT"), "DATE") == "ABT 1890")
     ok("křest citován u narození (rok sedí)", any("Křest Jana" in p for p in page(recs, first(jan, "BIRT"))))
     ok("citace s plným rozlišením (2 OBJE)", len(sub(sub(first(jan, "BIRT"), "SOUR")[0], "OBJE")) == 2)
-    ok("úmrtí 1950: příčina vynechána", gi.first(first(jan, "DEAT"), "CAUS") == "")
-    ok("úmrtí 1950: poznámka vynechána", not any("nedávné" in n["val"] for n in sub(jan, "NOTE")))
-    ok("úmrtí 1950: doplněk „na tuberkulózu“ ani jako poznámka u úmrtí",
-       not any("tuberkul" in n["val"] for n in sub(first(jan, "DEAT"), "NOTE")))
-    ok("boční příbuzný z poslední doby vynechán", not any("Petr Malý" in n["val"] for n in sub(jan, "NOTE")))
+    ok("úmrtí 1950: poznámka zůstává", any("nedávné" in n["val"] for n in sub(jan, "NOTE")))
+    ok("úmrtí 1950: doplněk „na tuberkulózu“ jako poznámka u úmrtí",
+       any("tuberkul" in n["val"] for n in sub(first(jan, "DEAT"), "NOTE")))
+    ok("boční příbuzný zemřelý 2001 exportován", any("Petr Malý" in n["val"] for n in sub(jan, "NOTE")))
     ok("boční příbuzný starší exportován", any("Karel Nový" in n["val"] for n in sub(recs["@I6@"], "NOTE")))
     ok("svatební fotka u obou manželů", "OBJE" in tags(jan) and "OBJE" in tags(recs["@I3@"]))
     ok("fotka s žijící osobou vynechána", "media/rodina_1995.jpg" not in files)
@@ -480,7 +481,7 @@ def test_ochrana_bez_roku():
     jmeno = {k: gi.first(recs[f"@I{k}@"], "NAME") for k in (1, 2, 8, 9, 16)}
     ok("bez roků: výchozí osoba a otec chránění", jmeno[1] == jmeno[2] == "Žijící osoba", jmeno)
     ok("bez roků: děd syna nar. 1950 (odhad 1930) chráněn", jmeno[8] == "Žijící osoba", jmeno)
-    ok("„† ?“ s odhadem narození 1930 chráněna", jmeno[9] == "Chráněná osoba", jmeno)
+    ok("„† ?“ s odhadem narození 1930 celá", jmeno[9] != "Žijící osoba", jmeno)
     ok("bez roků, odhad 1910: exportován", jmeno[16].startswith("Matěj"), jmeno)
     f = fam_of(recs, "@I16@", "@I17@")
     marr = first(f, "MARR") if f else None
@@ -496,7 +497,7 @@ ZIJICI_OSOBY = """P = {
  3: dict(n="Eva Malá", y="* 1951", st="fam", f=["† po 1990"], r=[]),
  4: dict(n="Karel Vzor", y="* 1885", st="fam", f=["† po 1920"], r=[]),
  5: dict(n="Marie Stará", y="* 1840–1845", st="fam", f=[], r=[]),
- 6: dict(n="Otto Malý", y="* 1920", st="fam", f=["† po 2010"], r=[]),
+ 6: dict(n="Otto Malý", y="* 1920", st="fam", f=["† po 2010"], r=[], note="Truhlář, podle Jana Vzora měl dílnu."),
  7: dict(n="Hana Malá", y="1922–po 2010", st="fam", f=[], r=[]),
  8: dict(n="Rudolf Vzor", y="* 1915", st="fam", f=["† po 1990, příčina: rakovina"], r=[], note="Rodinný spor o dům."),
 }
@@ -505,6 +506,7 @@ SIDE = [
  dict(k=4, n="Lenka Vzorová", t="sestra, * 3. 4. 1958 Holice, lékařka", r=[]),
  dict(k=4, n="Alena Vzorová", t="sestra", r=[]),
  dict(k=4, n="Milada Vzorová", t="sestra, * 1920, † 3. 4. 2015", r=[]),
+ dict(k=4, n="Zdenka Vzorová", t="sestra, * 1945, vdova po Karlovi, † 2015", r=[]),
  dict(k=4, n="Hedvika Vzorová", t="sestra, vdova po Janovi († 1915)", r=[]),
  dict(k=4, n="Bohumil Vzor (1920)", t="bratr, žije v Brně", r=[]),
  dict(k=5, n="Emil Starý", t="bratr, † 1915 v Haliči", r=[]),
@@ -526,15 +528,16 @@ def test_zijici_s_neurcitym_rokem():
     ged, recs, files = nacti_zip(os.path.join(d, "pracovni", "rodokmen.zip"))
     jmeno = {k: gi.first(recs[f"@I{k}@"], "NAME") for k in (2, 3, 4, 5, 6, 7, 8)}
     ok("„* 1950–1955“ je rozmezí narození: chráněn", jmeno[2] == "Žijící osoba", jmeno)
-    ok("„† po 1990“ u narozené 1951: chráněna", jmeno[3] == "Chráněná osoba", jmeno)
+    ok("„† po 1990“ u narozené 1951: exportována", jmeno[3].startswith("Eva"), jmeno)
     ok("„† po 1920“ u narozeného 1885: exportován", jmeno[4].startswith("Karel"), jmeno)
     ok("„* 1840–1845“: exportována", jmeno[5].startswith("Marie"), jmeno)
-    ok("„† po 2010“: zemřeli nedávno, chráněni i narození před 100 lety",
-       jmeno[6] == "Chráněná osoba" and "Hana" not in jmeno[7], jmeno)
-    ok("„† po 1990“ u narozeného 1915: exportován bez poznámky a příčiny úmrtí",
-       jmeno[8].startswith("Rudolf") and "rakovina" not in ged and "Rodinný spor" not in ged, ged)
-    ok("boční příbuzní, kteří mohou žít nebo zemřeli nedávno, v exportu nejsou",
-       not any(x in ged for x in ("Tomáš", "Lenka", "Alena", "Milada", "Hedvika", "Bohumil")), ged)
+    ok("„† po 2010“: zemřeli nedávno, exportováni celí", jmeno[6].startswith("Otto") and jmeno[7].startswith("Hana"), jmeno)
+    ok("„† po 1990“ u narozeného 1915: i s poznámkou a příčinou úmrtí",
+       jmeno[8].startswith("Rudolf") and "rakovina" in ged and "Rodinný spor" in ged, ged)
+    ok("poznámka o zemřelém, která jmenuje žijícího, v exportu není", "podle Jana Vzora" not in ged, ged)
+    ok("boční příbuzní, kteří mohou žít, v exportu nejsou",
+       not any(x in ged for x in ("Tomáš", "Lenka", "Alena", "Hedvika", "Bohumil", "Zdenka")), ged)
+    ok("nedávno zemřelá boční příbuzná v exportu je", "Milada" in ged, ged)
     ok("staří boční příbuzní v exportu zůstali, i bez let u jména",
        all(x in ged for x in ("Josef Starý", "Václav Starý", "Emil Starý")), ged)
     shutil.rmtree(os.path.dirname(d), ignore_errors=True)

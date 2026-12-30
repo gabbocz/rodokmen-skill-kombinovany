@@ -1,7 +1,7 @@
 // `npm test`: an uncertain reading marks the word itself (dotted, with the tap tip), never a raised "?" (art review item 8).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { memoryQuote, plainHtml, transcriptRows } from './plain.ts';
+import { memoryQuote, plainHtml, sentences, transcriptRows } from './plain.ts';
 
 const mark = (w: string) => `<abbr class="unsure" tabindex="0" role="button" title="nejisté čtení" data-tip="nejisté čtení">${w}</abbr>`;
 
@@ -29,4 +29,9 @@ test('monogram initials: first and last capitalised word', async () => {
   assert.equal(initials('Jana (Johana) Nováková'), 'JN');
   assert.equal(initials('Josef Kovář'), 'JK');
   assert.equal(initials('Ondřej'), 'O');
+});
+
+test('a sentence does not end after a title, an initial or "roz."', () => {
+  assert.deepEqual(sentences('Zapsal Dr. Novák. Rozálie roz. Koubová, kmotr J. Kovář. Dům č. 7.'),
+    ['Zapsal Dr. Novák.', 'Rozálie roz. Koubová, kmotr J. Kovář.', 'Dům č. 7.']);
 });

@@ -8,6 +8,7 @@ src/data/site.json
 src/generated/
 public/img/
 public/zdroje/
+public/zvuk/
 .ramecky_zdroju.json*
 public/prihlaseni.html
 nginx.conf

@@ -1,19 +1,18 @@
 ---
 // Header of an ancestor: relation and line chips, name, life in years, status badge, portrait or the register
-// strip. Used by the person page (h1, morph target) and by the card under the fan on Strom (card: h2).
+// strip of the person page.
 import { lineIn } from '../../lib/translations';
 import Badge from './Badge.astro';
 import PageHead from '../PageHead.astro';
 import Portrait from './Portrait.astro';
-import ScanThumb from './ScanThumb.astro';
 import { site } from '../../lib/site';
-import { lineOf, lineVars, ownRecord, portraitOf, recordsOf, relationText, who } from '../../lib/people';
+import { lineOf, lineVars, portraitOf, recordsOf, relationText, who } from '../../lib/people';
 import { ageAtDeath, yearShort, yearsShort } from '../../lib/dates';
 import { link } from '../../lib/links';
-import { useT, type Key, type Lang } from '../../i18n';
+import { useT, type Lang } from '../../i18n';
 
-interface Props { lang: Lang; slug: string; card?: boolean }
-const { lang, slug, card = false } = Astro.props;
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
 const t = useT(lang);
 const p = site.people[slug];
 const w = who(slug)!;
@@ -23,7 +22,6 @@ const dataLang = cz ? undefined : 'cs';
 
 const recs = recordsOf(p);
 const portrait = portraitOf(slug);
-const own = portrait ? null : ownRecord(p);
 const ownLine = lineOf(p.line);
 const line = ownLine && lineIn(ownLine, lang);
 const b = p.birth?.date, d = p.death?.date, est = p.lifeEst;
@@ -53,15 +51,14 @@ const relSelf = relationText('nobody', slug, lang);
 // yet) would replace it; until then it stays undefined.
 const probWhy = (p as typeof p & { proc?: string }).proc;
 ---
-<PageHead lang={lang} title={w.name} as={card ? 'h2' : 'h1'} titleId={card ? undefined : 'person-head'} vt={card ? undefined : 'person-name'} figPhone="first" compact={card} unsure={p.nameUncertain} open={card ? { href: link.person(lang, slug), dir: 'past', vt: 'person-name' } : undefined} class="ph">
-  {!card && <Fragment slot="top"><slot name="top" /></Fragment>}
+<PageHead lang={lang} crumb={[{ label: t('nav.tree'), href: link.tree(lang, slug) }]} title={w.name} titleId="person-head" vt="person-name" figPhone="first" unsure={p.nameUncertain} class="ph">
   <p slot="eyebrow" class="ph-eyebrow">
     <span class="rel-chip" data-rel={slug} title={relSelf && relSelf[1] !== relSelf[0] ? relSelf[1] : undefined} hidden={!relSelf}>{relSelf?.[0]}</span>
-    {!card && <a class="tree-link" href={link.tree(lang, slug)} data-dir="past">{t('person.in_tree')} <span class="arrow" aria-hidden="true"></span></a>}
+    <a class="tree-link" href={link.tree(lang, slug)} data-dir="past">{t('person.in_tree')} <span class="arrow" aria-hidden="true"></span></a>
     {line && <a class="line-chip" style={lineVars(line.k)} href={link.tree(lang, line.root)} data-dir="past" title={line.desc}><span class="lm" aria-hidden="true"></span>{line.name}</a>}
   </p>
-  {p.nameUncertain && !card && <button slot="title-after" type="button" class="unsure-btn" popovertarget={unsureId} style={`anchor-name:--${unsureId}`} aria-label={t('person.unsure_name')}></button>}
-  {p.nameUncertain && !card && (
+  {p.nameUncertain && <button slot="title-after" type="button" class="unsure-btn" popovertarget={unsureId} style={`anchor-name:--${unsureId}`} aria-label={t('person.unsure_name')}></button>}
+  {p.nameUncertain && (
     <div class="pop" id={unsureId} popover style={`position-anchor:--${unsureId}`} role="dialog" aria-label={t('person.unsure_name')}>
       <button type="button" class="pop-x" popovertarget={unsureId} popovertargetaction="hide" aria-label={t('picker.close')}>×</button>
       <p>{t('person.unsure_name')}</p>
@@ -71,17 +68,9 @@ const probWhy = (p as typeof p & { proc?: string }).proc;
   <p class="ph-life num">{lifeText}{ageText && <span class="ph-age">, {ageText}</span>}</p>
   <p class="ph-ev" data-pagefind-ignore>
     {p.st !== 'doc' && <Badge kind={p.st} lang={lang} long note={probWhy} />}
-    {recs.length > 0 && (card
-      ? <span class="muted">{t.n('n.records', recs.length)}</span>
-      : <a class="more" href="#jak-vime" data-jump="jak-vime">{t.n('n.records', recs.length)} <span class="arrow" aria-hidden="true"></span></a>)}
+    {recs.length > 0 && <a class="more" href="#jak-vime" data-jump="jak-vime">{t.n('n.records', recs.length)} <span class="arrow" aria-hidden="true"></span></a>}
   </p>
   <slot />
-  {portrait && <Portrait slot="figure" lang={lang} slug={slug} source={card} />}
-  {own && (
-    <figure slot="figure" class="ph-strip">
-      <ScanThumb entry={own} lang={lang} strip />
-      <figcaption data-pagefind-ignore>{t(`person.strip_${own.kind}` as Key, { year: own.y ?? '' })}</figcaption>
-    </figure>
-  )}
+  {portrait && <Portrait slot="figure" lang={lang} slug={slug} />}
 </PageHead>
 

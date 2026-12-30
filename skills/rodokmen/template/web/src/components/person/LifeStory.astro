@@ -1,0 +1,67 @@
+---
+// The life of a person in sentences (lib/moments.ts): the year in the margin, one sentence, then the thing that
+// proves it. Facts with no picture carry a small source word. Local history the person was there for stands at its
+// year; history that happened to everybody does not.
+import Badge from './Badge.astro';
+import Reading from './Reading.astro';
+import Context from '../Context.astro';
+import { moments, type Moment } from '../../lib/moments';
+import { jobContexts, livedLines } from '../../lib/context';
+import { lifeOf } from '../../lib/people';
+import { causeInk, causeName } from '../../lib/ink';
+import { familyText } from '../../lib/clean';
+import { site } from '../../lib/site';
+import { pick, useT, type Lang } from '../../i18n';
+
+interface Props { lang: Lang; slug: string; skip?: string }   // skip: a record already shown above, large
+const { lang, slug, skip } = Astro.props;
+const t = useT(lang);
+const p = lifeOf(slug)!;
+const list = moments(p, lang);
+const dead = site.people[slug], cause = dead?.cause, called = cause && causeName(cause, lang), ink = cause && causeInk(dead);
+const jobs = jobContexts(p.events.filter((e) => e.type === 'occupation').map((e) => e.text), lang);
+const unsure = pick(lang, { cs: 'nejisté čtení', sk: 'neisté čítanie', en: 'hard to read' });
+const local = livedLines(slug, lang).lines.filter((l) => l.local);
+type Item = { m?: Moment; l?: (typeof local)[number]; year: number | null };
+const items: Item[] = list.map((m) => ({ m, year: m.year }));
+for (const l of local) {
+  const at = items.findIndex((x) => (x.year ?? 1e4) > l.year || x.m?.kind === 'death');
+  items.splice(at < 0 ? items.length : at, 0, { l, year: l.year });
+}
+const seen = new Set(skip ? [skip] : []);
+const show = ({ record }: Moment) => {
+  if (!record?.img) return null;
+  const { key } = record;
+  if (seen.has(key)) return null;
+  seen.add(key);
+  return record;
+};
+---
+{items.length > 0 && (
+  <section class="ls" id="zivot" aria-label={t('person.life')}>
+    {items.map(({ m, l, year }) => {
+      if (l) return (
+        <div class="ls-m is-local"><p class="ls-y num">{year}</p>
+          <p class="ls-t" lang={l.cz && lang !== 'cs' ? 'cs' : undefined}>{l.before}{l.link && <a href={l.href}>{l.link}</a>}{l.after}</p></div>
+      );
+      const r = show(m!);
+      return (
+        <div class:list={['ls-m', `is-${m!.kind}`]}>
+          <p class:list={['ls-y num', { approx: m!.approx }]}>{m!.uncertain ? <abbr class="unsure" tabindex="0" role="button" title={unsure} data-tip={unsure}>{m!.date}</abbr> : m!.date}</p>
+          <div class="ls-b">
+            {m!.head && <h2 set:html={m!.head} />}
+            {m!.text.map((x) => <p class="ls-t" lang={m!.textLang} set:html={familyText(x)} />)}
+            {m!.kind === 'death' && cause && (
+              <p class="ls-t ls-cause">{t('person.cause')}: <b lang={called!.cz ? 'cs' : undefined}>{called!.text}</b>
+                {ink ? <img src={ink.img} alt="" loading="lazy" style={`--r:${ink.ratio.toFixed(2)};--z:${ink.lines}`} /> : cause.written && ', '}
+                {cause.written && t('person.cause_written', { word: cause.written })}</p>
+            )}
+            {m!.kind === 'work' && jobs.map((c) => <details class="ls-job"><summary>{t('person.job_meant', { job: c.term ?? '' })}</summary><Context c={c} lang={lang} variant="note" /></details>)}
+            {m!.source && <Badge kind={m!.source.kind} lang={lang} entry={m!.source.record} note={m!.source.note} />}
+            {r && <Reading entry={r} slug={slug} lang={lang} />}
+          </div>
+        </div>
+      );
+    })}
+  </section>
+)}

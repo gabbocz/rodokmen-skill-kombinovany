@@ -76,7 +76,7 @@ podklady s sebou (`template/ukazka_kniha/`), síť nepotřebuje.
 
 Žijící lidé (poznámka „Žijící…“, rok narození v posledních 100 letech bez úmrtí, nebo otevřené „1960–“) mají v knize
 jen jméno; v otázkách pro rodinu jen jméno a věk při události, ne svatba ani místa. Sourozence ze `SIDE`, kteří mohou
-žít, kniha vynechá. Zemřelí v posledních 30 letech jsou v knize celí (na webu jsou chránění): kniha je jen pro rodinu.
+žít, kniha vynechá. Zemřelí jsou v knize celí, i nedávní.
 Odkaz `[[128]]` v ručně psaném textu se vysází jako „jméno (s. 57)“ se skutečnou stranou.
 
 ## Spuštění

@@ -1,7 +1,7 @@
 // "U nás v rodině": the words that depend on which trade, month, decade or number the family's data gives. The
 // sentences themselves are in the catalogues (unas.*); the stars mark the words printed bold.
 import type { Lang } from './langs';
-import type { Trade } from '../lib/unas-core';
+import type { Origin, Trade } from '../lib/unas-core';
 
 /** What the most common way of life was, finishing "U nás v rodině …", and the label under its sign. */
 export const TRADE: Record<Lang, Record<Trade, [says: string, label: string]>> = {
@@ -22,6 +22,41 @@ export const TRADE: Record<Lang, Record<Trade, [says: string, label: string]>> =
     shop: ['people *kept shops and inns*.', 'Trade'], mine: ['people worked *down the mine*.', 'Mine'], factory: ['people worked *in factories and on the railway*.', 'Factory and railway'],
     forest: ['people worked *in the forest*.', 'Forest'], army: ['people *served in the army*.', 'Army'], farm: ['people *farmed*.', 'Farming'],
     cottage: ['people had *a cottage of their own* and hardly any land.', 'Cottage, no land'], service: ['people worked *for others*.', 'In service'],
+  },
+};
+
+/** What most of them died of, finishing "U nás v rodině …", for the groups the export uses. A group without a sentence never leads. */
+export const CAUSE: Record<Lang, Record<string, string>> = {
+  cs: {
+    plice: 'se, pokud víme, nejčastěji umíralo *na plíce*.', nakaza: 'se, pokud víme, nejčastěji umíralo *na nákazy*.', srdce: 'se, pokud víme, nejčastěji umíralo *na srdce*.', stari: 'se, pokud víme, nejčastěji umíralo *stářím*.',
+    porod: 'se, pokud víme, nejčastěji umíralo *při porodu*.', uraz: 'se, pokud víme, nejčastěji umíralo *při neštěstí*.', mrtvice: 'se, pokud víme, nejčastěji umíralo *na mrtvici*.', nador: 'se, pokud víme, nejčastěji umíralo *na rakovinu*.',
+  },
+  sk: {
+    plice: 'sa, pokiaľ vieme, najčastejšie umieralo *na pľúca*.', nakaza: 'sa, pokiaľ vieme, najčastejšie umieralo *na nákazy*.', srdce: 'sa, pokiaľ vieme, najčastejšie umieralo *na srdce*.', stari: 'sa, pokiaľ vieme, najčastejšie umieralo *na starobu*.',
+    porod: 'sa, pokiaľ vieme, najčastejšie umieralo *pri pôrode*.', uraz: 'sa, pokiaľ vieme, najčastejšie umieralo *pri nešťastí*.', mrtvice: 'sa, pokiaľ vieme, najčastejšie umieralo *na mŕtvicu*.', nador: 'sa, pokiaľ vieme, najčastejšie umieralo *na rakovinu*.',
+  },
+  en: {
+    plice: 'as far as we know, people most often died *of their lungs*.', nakaza: 'as far as we know, people most often died *of infections*.', srdce: 'as far as we know, people most often died *of their hearts*.', stari: 'as far as we know, people most often died *of old age*.',
+    porod: 'as far as we know, people most often died *in childbirth*.', uraz: 'as far as we know, people most often died *in accidents*.', mrtvice: 'as far as we know, people most often died *of strokes*.', nador: 'as far as we know, people most often died *of cancer*.',
+  },
+};
+
+/** How the family's surnames arose: the sentence for the most common way, and the name of its row. */
+export const ORIGIN: Record<Lang, Record<Origin, [says: string, label: string]>> = {
+  cs: {
+    nickname: ['příjmení, pokud víme, nejčastěji vznikala *z přezdívek*.', 'Z přezdívky'], craft: ['příjmení, pokud víme, nejčastěji vznikala *z řemesel*.', 'Z řemesla'],
+    father: ['příjmení, pokud víme, nejčastěji vznikala *ze jména otce*.', 'Po otci'], word: ['příjmení, pokud víme, nejčastěji vznikala *z obyčejných slov*.', 'Z obyčejného slova'],
+    place: ['příjmení, pokud víme, nejčastěji říkala, *odkud kdo přišel*.', 'Podle původu'], foreign: ['příjmení, pokud víme, nejčastěji vznikala *v jiném jazyce*.', 'Z cizího jazyka'], unknown: ['', 'Zatím nevíme'],
+  },
+  sk: {
+    nickname: ['priezviská, pokiaľ vieme, najčastejšie vznikali *z prezývok*.', 'Z prezývky'], craft: ['priezviská, pokiaľ vieme, najčastejšie vznikali *z remesiel*.', 'Z remesla'],
+    father: ['priezviská, pokiaľ vieme, najčastejšie vznikali *z mena otca*.', 'Po otcovi'], word: ['priezviská, pokiaľ vieme, najčastejšie vznikali *z obyčajných slov*.', 'Z obyčajného slova'],
+    place: ['priezviská, pokiaľ vieme, najčastejšie hovorili, *odkiaľ kto prišiel*.', 'Podľa pôvodu'], foreign: ['priezviská, pokiaľ vieme, najčastejšie vznikali *v inom jazyku*.', 'Z cudzieho jazyka'], unknown: ['', 'Zatiaľ nevieme'],
+  },
+  en: {
+    nickname: ['surnames, as far as we know, most often began *as nicknames*.', 'From a nickname'], craft: ['surnames, as far as we know, most often came *from a craft*.', 'From a craft'],
+    father: ['surnames, as far as we know, most often came *from a father’s name*.', 'From a father’s name'], word: ['surnames, as far as we know, most often came *from everyday words*.', 'From an everyday word'],
+    place: ['surnames, as far as we know, most often said *where someone came from*.', 'From where they came'], foreign: ['surnames, as far as we know, most often came *from another language*.', 'From another language'], unknown: ['', 'Not known yet'],
   },
 };
 

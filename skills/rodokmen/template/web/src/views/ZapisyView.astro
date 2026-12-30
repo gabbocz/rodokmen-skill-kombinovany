@@ -43,11 +43,20 @@ const updated = dateWords({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.
 ---
 <Base lang={lang} path="/archiv/zapisy/" nav="archive" title={t('sub.archive_records')}>
   <div class="wrap">
-    <PageHead lang={lang} crumb={[{ label: t('nav.archive'), href: link.archive(lang) }]} title={t('records.title')}>
+    <PageHead lang={lang} title={t('records.title')}>
+      <SubNav slot="tabs" lang={lang} section="archive" current="records" />
       <p class="muted num">{t.n('n.records', rows.length)} · {t('records.updated', { date: updated })}</p>
-      <p id="postup" class="rec-lead">{t('records.lead', { archives: archiveList }).replace(' .', '.')}</p>
     </PageHead>
-    <SubNav lang={lang} section="archive" current="records" />
+
+    <form class="filters" data-filter-for="rec-list" data-filter-at=".pg-tabs" data-open={t('filter.open')} hidden>
+      <label>{t('filter.line')}<select data-f="lines"><option value="">{t('filter.all')}</option>{lines.map((l) => <option value={l.k} lang={l.cz ? 'cs' : undefined}>{l.name}</option>)}</select></label>
+      <label>{t('filter.place')}<select data-f="place"><option value="">{t('filter.all')}</option>{places.map((p) => <option value={p.s}>{p.name}</option>)}</select></label>
+      <label>{t('filter.person')}<select data-f="people"><option value="">{t('filter.all')}</option>{people.map((w) => <option value={w.slug}>{w.name}</option>)}</select></label>
+      <label>{t('filter.kind')}<select data-f="kind"><option value="">{t('filter.all')}</option>{KINDS.map((k) => <option value={k}>{t(`rec.kind_${k}` as Key)}</option>)}</select></label>
+      <label>{t('filter.century')}<select data-f="century"><option value="">{t('filter.all')}</option>{centuries.map((c) => <option value={c}>{t('filter.century_n', { n: String(c) })}</option>)}</select></label>
+      <button type="reset" class="btn quiet">{t('filter.reset')}</button>
+      <output class="f-count" data-tpl={t('filter.count')}></output>
+    </form>
 
     <figure class="ystrip" hidden={!strip.marks.length} data-y0={strip.y0} data-y1={strip.y1} data-pad={strip.pad}>
       <div class="ys-plot" style={`--rows:${rowsN}`} role="img" aria-label={t('records.strip_aria', { a: String(strip.y0), b: String(strip.y1) })}>
@@ -61,16 +70,6 @@ const updated = dateWords({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.
         <button type="button" class="btn quiet ys-clear" hidden>{t('records.strip_clear')}</button>
       </figcaption>
     </figure>
-
-    <form class="filters" data-filter-for="rec-list" hidden>
-      <label>{t('filter.line')}<select data-f="lines"><option value="">{t('filter.all')}</option>{lines.map((l) => <option value={l.k} lang={l.cz ? 'cs' : undefined}>{l.name}</option>)}</select></label>
-      <label>{t('filter.place')}<select data-f="place"><option value="">{t('filter.all')}</option>{places.map((p) => <option value={p.s}>{p.name}</option>)}</select></label>
-      <label>{t('filter.person')}<select data-f="people"><option value="">{t('filter.all')}</option>{people.map((w) => <option value={w.slug}>{w.name}</option>)}</select></label>
-      <label>{t('filter.kind')}<select data-f="kind"><option value="">{t('filter.all')}</option>{KINDS.map((k) => <option value={k}>{t(`rec.kind_${k}` as Key)}</option>)}</select></label>
-      <label>{t('filter.century')}<select data-f="century"><option value="">{t('filter.all')}</option>{centuries.map((c) => <option value={c}>{t('filter.century_n', { n: String(c) })}</option>)}</select></label>
-      <button type="reset" class="btn quiet">{t('filter.reset')}</button>
-      <output class="f-count" data-tpl={t('filter.count')}></output>
-    </form>
 
     <ul class="rec-index" id="rec-list">
       {rows.map((x) => {
@@ -89,6 +88,7 @@ const updated = dateWords({ y: now.getFullYear(), m: now.getMonth() + 1, d: now.
         );
       })}
     </ul>
+    <p id="postup" class="rec-lead muted">{t('records.lead', { archives: archiveList }).replace(' .', '.')}</p>
   </div>
   <dialog class="drawer" id="record-drawer" aria-labelledby="drawer-title"></dialog>
 </Base>

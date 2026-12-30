@@ -20,7 +20,7 @@ const people = entry.people.map((s) => who(s)).filter((w) => w && !w.living);
 ---
 <Base lang={lang} path={`/zapis/${entry.key}/`} nav="archive" title={plainText(entry.title)}>
   <div class="wrap rec-wrap">
-    <Crumb lang={lang} items={[{ label: t('nav.archive'), href: link.archive(lang) }, { label: t('sub.archive_records'), href: link.records(lang) }]} />
+    <Crumb lang={lang} items={[{ label: t('sub.archive_records'), href: link.records(lang) }]} />
     <article class="rec-page" data-pagefind-body data-pagefind-meta="typ:record">
       <RecordBody entry={entry} lang={lang} page />
     </article>

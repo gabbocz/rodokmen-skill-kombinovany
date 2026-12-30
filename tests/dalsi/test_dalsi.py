@@ -9,15 +9,15 @@ P = {1: dict(n="Eva Dubinová", y="* 1985", st="fam", sex="F", f=[], note="Žij�
      2: dict(n="Karel Dubina", y="1890–1960", st="doc", f=["* 3. 5. 1890 Lhota čp. 12", "× 1915 Lhota, Anna Vaňková"], r=["n2"]),
      3: dict(n="Anna Vaňková", y="1894–1970", st="doc", f=["* 1. 2. 1894 Lhota"], r=["n3"]),
      4: dict(n="Josef Dubina", y="", st="prob", f=["sedlák ve Lhotě čp. 12 (1888)"], note="Psáno „Dubinna“ (?)."),
-     5: dict(n="Marie Děcká", y="1868–1920", st="doc", f=["* 1868 Lhota", "× 1889 Lhota, Josef Dubina"], r=["n5", "o5"]),
+     5: dict(n="Marie Horecká", y="1868–1920", st="doc", f=["* 1868 Lhota", "× 1889 Lhota, Josef Dubina"], r=["n5", "o5"]),
      6: dict(n="Václav Vaněk", y="", st="doc", f=[], r=["n3"]),
      7: dict(n="matka neuvedena", y="", st="unk", f=[]),
      8: dict(n="Matěj Dubina", y="", st="doc", f=[], r=[]),
      9: dict(n="Rozina Malá", y="", st="doc", f=[]),
-     10: dict(n="Jiří Děcký", y="", st="doc", f=[], r=["n5"])}
+     10: dict(n="Jiří Horecký", y="", st="doc", f=[], r=["n5"])}
 ZAZNAMY = [dict(klic="n2", druh="N", datum="3. 5. 1890", svazek="a"), dict(klic="n3", druh="N", datum="1. 2. 1894", svazek="a"),
            dict(klic="n5", druh="N", datum="1868", svazek="a"), dict(klic="o5", druh="O", datum="1889", svazek="a")]
-PREPISY = {"n5": {"orig": "[Otec] Georg Dietzky, Bauer; [Matka] Maria Kahanek"}}
+PREPISY = {"n5": {"orig": "[Otec] Georg Horetzky, Bauer; [Matka] Maria Wihanek"}}
 DENIK = ("| # | datum | zdroj | rozsah | hledáno | výsledek | citace |\n|---|---|---|---|---|---|---|\n"
          "| 1 | 2026-12-01 | N Lhota, sn. 4 | 1860–1870 | křest 4 Josefa | NENALEZENO-DOKLAD: nic | — |\n"
          "| 2 | 2026-12-02 | N Lhota, sn. 10 | 4. 10. 1868 | 10 | NALEZENO: otec | — |\n"
@@ -56,7 +56,7 @@ def test_nejista_vazba_je_prvni_a_nad_ni_se_nehleda(d):
     assert "1 nejistých vazeb, stojí na nich 3 " in slabe          # 4 a nad ním 8 a 9
     assert "1. 4 Josef Dubina [prob]: padlo by s ním i 2 předků" in slabe
     assert "8 Matěj" not in konce and "9 Rozina" not in konce and "Dalším 2 předkům" in konce
-    assert "1. 5 Marie Děcká (1868–1920) [doc]: chybí matka" in konce and "2. 6 Václav Vaněk" in konce and "10 Jiří Děcký" in konce
+    assert "1. 5 Marie Horecká (1868–1920) [doc]: chybí matka" in konce and "2. 6 Václav Vaněk" in konce and "10 Jiří Horecký" in konce
     assert "Karel Dubina (1890–1960) [doc]: chybí" not in out        # má oba rodiče
     assert "7 matka neuvedena" not in out and "Eva" not in out       # zástupná a žijící osoba nejsou cíl
 
@@ -93,8 +93,8 @@ def test_zapis_ditete_neni_zapis_rodice(d):
 
 def test_tvary_jmena_a_odkazy(d):
     out = spust(d, "10").stdout
-    assert "Příjmení v zápisech rodiny: Dietzky" in out and "Kahanek" not in out.split("Dřívější")[0]
-    assert "f.collectionId=1804263&q.givenName=Georg&q.surname=Dietzky" in out and "pmgenealogie" not in out
+    assert "Příjmení v zápisech rodiny: Horetzky" in out and "Wihanek" not in out.split("Dřívější")[0]
+    assert "f.collectionId=1804263&q.givenName=Georg&q.surname=Horetzky" in out and "pmgenealogie" not in out
     assert "Dubinna" in spust(d, "4").stdout
 
 
@@ -160,7 +160,7 @@ def test_vdana_zena_je_mezi_pohrby_pod_prijmenim_muze(tmp_path):
 def test_zijici_a_neznama_jmena_nejdou_do_dotazu(tmp_path):
     osoby = copy.deepcopy(P)
     osoby[4] = dict(n="Josef Dubina", y="* 1935", st="doc", f=[], note="Žijící")
-    osoby[5] = dict(n="Marie Děcká", y="1937–2015", st="doc", f=[])
+    osoby[5] = dict(n="Marie Horecká", y="1937–2015", st="doc", f=[])
     projekt(tmp_path, osoby)
     out = spust(tmp_path, "5").stdout
     assert "marriageLikeDate" in out and "Joseph" not in out and "děti otce" not in out
@@ -240,7 +240,7 @@ def test_prijmeni_zeny_podle_otce_a_ne_krestni_jmeno(tmp_path):
 
 @pytest.mark.parametrize("hledano, koho", [
     ("snímek 4", set()), ("sn. 3, 4, 5", set()), ("č. 4", set()), ("3 roky", set()), ("4. 5. 1868", set()), ("čp. 4", set()),
-    ("rodiče 4/5", {4, 5}), ("rodiče (4 × 5)", {4, 5}), ("křest Marie Děcké (5)", {5}), ("4, 5, 6", {4, 5, 6}),
+    ("rodiče 4/5", {4, 5}), ("rodiče (4 × 5)", {4, 5}), ("křest Marie Horecké (5)", {5}), ("4, 5, 6", {4, 5, 6}),
     ("rodiče 8, 9.", {8, 9}), ("sňatek osoby 5. Nic.", {5}), ("5. května 1868", set()), ("4. generace", set()), ("Anna Vaňkovánek", set())])
 def test_denik_cisla(d, hledano, koho):
     sys.path.insert(0, str(d / "tools"))
@@ -305,3 +305,39 @@ def test_spatne_pouziti_a_zijici(d):
     for a in (["99"], ["7"], ["--vetev"], ["--vetev", "99"], ["cokoli"]):
         assert spust(d, *a).returncode == 1
     assert "Co hledat dál" in spust(d, "--help").stdout
+
+
+def test_rozsah_2_pary_leta_a_prohledano(d):
+    osoby = copy.deepcopy(P)
+    osoby[4].update(st="doc", y="1860–1899", f=["* 1860 Lhota", "† 1899 Lhota"])
+    projekt(d, osoby)
+    data = d / "data" / "osoby.py"
+    zaklad = data.read_text(encoding="utf-8")
+    out = spust(d, "--sourozenci").stdout
+    assert "4 Josef Dubina + 5 Marie Horecká: křty 1889–1900" in out      # od sňatku do roku po smrti otce
+    assert "2 Karel Dubina + 3" not in out                                 # děti žijícího páru se nehledají
+    kin = 'SOUROZENCI = {"jan": dict(n="Jan Dubina", sex="M", rodice=[4, 5], vazba="doc", nar="1892", um="1950")}\n'
+    data.write_text(zaklad + kin + 'PROHLEDANO = {(4, 5): "1889–1893, 1895"}\n', encoding="utf-8")
+    out = spust(d, "--sourozenci").stdout
+    assert "křty 1894, 1896–1900" in out and "sourozenců zatím 1" in out
+    data.write_text(zaklad + kin + 'PROHLEDANO = {(4, 5): "1880–1910"}\n', encoding="utf-8")
+    out = spust(d, "--sourozenci").stdout
+    assert "4 Josef Dubina + 5" not in out and "Prošlých párů: 1" in out
+
+
+def test_rozsah_2_nehleda_nad_nejistou_vazbou(d):
+    out = spust(d, "--sourozenci").stdout
+    assert "8 Matěj Dubina" not in out and "4 Josef Dubina" not in out and "vede nejistá vazba" in out
+
+
+def test_rozsah_3_jen_dospeli_bez_deti(d):
+    data = d / "data" / "osoby.py"
+    zaklad = data.read_text(encoding="utf-8")
+    kin = ('dict(n="{}", sex="M", rodice=[4, 5], vazba="doc", nar="{}", um="{}")')
+    lide = {"jan": ("Jan", "1892", "1950"), "vit": ("Vít", "1893", "1895"), "ota": ("Ota", "1895", "1960"), "ivo": ("Ivo", "1897", "1970")}
+    radek = "SOUROZENCI = {" + ", ".join(f'"{i}": {kin.format(*x)}' for i, x in lide.items()) \
+        + ', "eva": dict(n="Eva", sex="F", rodice=["ota", None], vazba="doc", nar="1920", um="1990")}\n'
+    data.write_text(zaklad + radek + 'PROHLEDANO = {("ivo", None): "1920–1930"}\n', encoding="utf-8")
+    out = spust(d, "--deti-sourozencu").stdout
+    assert "jan Jan: sňatek 1908–1942" in out and "Sourozenců k prohledání: 1. S dětmi nebo prošlých: 2" in out
+    assert "vit" not in out                                                # zemřel jako dítě

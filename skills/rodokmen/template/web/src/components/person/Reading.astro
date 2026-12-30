@@ -1,0 +1,29 @@
+---
+// A register entry as a picture: the strip of handwriting around the person's own name, the words it says under it.
+// The whole strip opens the record: beside the page where its card is there, else on its own page. big = the only record of a life, so it takes the room a portrait would.
+import Pencil from './Pencil.astro';
+import { img, link } from '../../lib/links';
+import { nameBox, says } from '../../lib/reading';
+import { who } from '../../lib/people';
+import type { RecordEntry } from '../../lib/site';
+import { useT, type Lang } from '../../i18n';
+
+interface Props { entry: RecordEntry; slug: string; lang: Lang; big?: boolean; bare?: boolean }   // bare: the strip alone
+const { entry, slug, lang, big = false, bare = false } = Astro.props;
+const { key, title, boxes, people } = entry;
+const t = useT(lang);
+const own = nameBox(entry, slug), b = own ?? boxes[0] ?? [0, .1, 1, .5]; // no box drawn yet: the upper half, so a page never shrinks to a stamp
+const say = says(entry, big ? 4 : 1);
+const others = big ? people.filter((s) => s !== slug).map((s) => who(s)).filter((w) => !!w) : [];
+---
+<figure class:list={['rd-fig', { 'is-big': big }]}>
+  <a href={link.record(lang, key)} class="scan-strip scan-fill tap" data-record={key} aria-label={t('person.show_entry', { title })}
+    style={`--cx:${((b[0] + b[2]) / 2).toFixed(3)};--cy:${((b[1] + b[3]) / 2).toFixed(3)};--bh:${Math.min(1, (b[3] - b[1]) * (own ? 2.6 : 1)).toFixed(3)}`}>
+    <span class="st-in"><img src={img(key)} alt="" loading={big ? 'eager' : 'lazy'} data-ar /><Pencil boxes={own ? [own] : []} class="thin" /></span>
+  </a>
+  {!bare && <figcaption>
+    <p class="rd-says" lang={lang === 'cs' ? undefined : 'cs'} set:html={say.html} />
+    {others.length > 0 && <p class="rd-who"><span>{t('person.also_there')}</span> {others.map((w, i) => <Fragment>{i > 0 && ', '}<a href={link.person(lang, w!.slug)}>{w!.name}</a></Fragment>)}</p>}
+    <a href={link.record(lang, key)} class="more" data-record={key}>{t('person.whole_entry')} <span class="arrow" aria-hidden="true"></span></a>
+  </figcaption>}
+</figure>

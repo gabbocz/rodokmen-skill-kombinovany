@@ -26,15 +26,21 @@ ge, gi, kn, pr = (modul(m) for m in ("ged_export", "ged_import", "kniha", "prect
     ("Hana", "provdaná v Brně", LETOS - 120, True),       # sestra předka bez roku: dítě bývá až o 45 let mladší
     ("Hana", "provdaná v Brně", LETOS - 200, False),
     ("Josef (1865–1920)", "", None, False),
+    (f"Josef (* {LETOS - 100}, † {LETOS - 20})", "", None, False),       # zemřelí jdou celí, i nedávní
+    ("Hana", f"sestra, * 3. 4. {LETOS - 90} Holice, † {LETOS - 10}", None, False),
+    (f"Hana (* {LETOS - 56}, provd. {LETOS - 31})", "", None, True),     # druhý rok není úmrtí, křížek patří jinému
+    ("Hana", f"* {LETOS - 71}, provdaná za Jiřího Kose † {LETOS - 16}", None, True),
+    ("Hana", f"* {LETOS - 71}, žije v Brně, dědeček † {LETOS - 36}", None, True),
 ])
 def test_side_relative_protection(n, t, predek, chraneny):
     assert ge.side_protected(n, LETOS, t, predek) is chraneny
 
 
-def test_last_seen_year_is_not_a_death_year():
-    p = dict(n="X", y=f"* {LETOS - 80}", f=[f"† po {LETOS - 36}"])
+def test_last_seen_year_is_not_a_death():
+    assert ge.is_protected(dict(n="X", y=f"{LETOS - 80}–po {LETOS - 36}", f=[]), [], LETOS)
+    p = dict(n="X", y=f"* {LETOS - 80}", f=[f"† po {LETOS - 36}"])      # křížek = zemřel, i když se neví kdy
     ev = ge.parse_fact(p["f"][0], {})
-    assert ge.is_protected(p, [e for e in [ev] if isinstance(e, dict)], LETOS)
+    assert not ge.is_protected(p, [e for e in [ev] if isinstance(e, dict)], LETOS)
 
 
 @pytest.mark.parametrize("fakt, znacka", [("* (křest) 14. 2. 1861 Holice", "CHR"), ("† (pohřeb) 2. 3. 1920 Holice", "BURI"),
@@ -108,3 +114,17 @@ def test_undated_living_start_person_stays_basic(tmp_path):
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(TOOLS, "ged_import.py"), str(ged), "@I1@", "--osoby"],
                        capture_output=True, text=True, encoding="utf-8")
     assert "programátor" not in r.stdout and "Žijící" in r.stdout
+
+
+def test_text_o_zemrelem_bez_vet_o_zijicich():
+    ex = ge.Export()
+    ex.everyone, ex.SIDE, ex.ZIJICI, ex.SAME = [1, 2, 3], [], [dict(n="Ondra Pozdní", y=str(LETOS - 5))], {}
+    ex.SOUROZENCI = {"zdenka": dict(n="Zdenka Mladá", sex="F", rodice=[2, 1], nar=str(LETOS - 50))}
+    ex.P = {1: dict(n="Marie Testíková"), 2: dict(n="Karel Testík"), 3: dict(n="Josef Testík")}
+    ex.info = {1: dict(protected=True, birth=LETOS - 80), 2: dict(protected=False, birth=LETOS - 85), 3: dict(protected=False, birth=1850)}
+    for veta in ("vdova Marie Testíková, bytem Brno 7, má rakovinu", "Vnuk Ondra Pozdní má epilepsii.", "Zanechal vdovu Zdenu.", "Manželka Hedvika má cukrovku.", "Dcera Zdenka Mladá má astma."):
+        assert ex.bez_zivych("Karel Testík", veta, True) == "", veta
+    for veta in ("Zemřel na rakovinu, pohřben v Holicích.", "Syn Josefa Testíka, vyučil se truhlářem.", "Bratr zemřel na tyfus."):
+        assert ex.bez_zivych("Karel Testík", veta, True) == veta
+    assert ex.bez_zivych("Karel Testík", "Byl kovář ve Lhotě. Vnuk Ondra Pozdní má jeho hodinky. Zemřel doma.", True) == "Byl kovář ve Lhotě. Zemřel doma."
+    assert len(ex.vynechane) == 6 and "hodinky" in ex.vynechane[-1]

@@ -1,0 +1,8 @@
+---
+import DumView from '../../../views/DumView.astro';
+import { HOUSES, housePath } from '../../../lib/house-keys';
+
+export const getStaticPaths = () => HOUSES.map((h) => ({ params: { slug: h.place, cp: housePath(h).match(/dum-(.+)\/$/)![1] }, props: { h } }));
+const { h } = Astro.props;
+---
+<DumView lang="cs" h={h} />

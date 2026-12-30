@@ -1,6 +1,8 @@
 # pracovní soubory a stažené stránky (nejdou na web ani do historie)
 pracovni/
 dokumenty/originaly/
+# zdravotní historie rodiny (tools/zdravi.py)
+zdravi/
 .playwright-mcp/
 __pycache__/
 .DS_Store
@@ -16,6 +18,7 @@ web/src/data/site.json
 web/src/generated/
 web/public/img/
 web/public/zdroje/
+web/public/zvuk/
 web/public/prihlaseni.html
 web/nginx.conf
 web/apache.htaccess

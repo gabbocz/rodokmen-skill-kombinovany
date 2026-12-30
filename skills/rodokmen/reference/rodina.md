@@ -30,6 +30,7 @@ a na stránce Vzpomínky.
 - Vzpomínka v rozporu s matrikou (svatba „týž den“ × zápis o čtyři dny později): slova vypravěče nech a rozdíl
   vysvětli v zajímavosti.
 - Vzpomínka může patřit i k domu (`domy`) nebo k fotce.
+- Vyprávěný hlas: nahrávku (mp3 nebo m4a, do 10 MB) ulož do `zvuk/` a její jméno do pole `zvuk` u vzpomínky, psaný text u ní zůstává. Žijící vypravěč musí se zpřístupněním nahrávky na rodinném webu souhlasit.
 
 ## Příbuzenské označení podle toho, kdo se dívá
 Příbuzenství ber doslova, jak ho rodina řekla (SKILL.md). Web umí „Kdo jsi?“: návštěvník si vybere sebe a označení

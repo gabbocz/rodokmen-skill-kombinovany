@@ -24,8 +24,8 @@ sestavený web (`dist/`) na portu 4341 (jen tam funguje hledání, viz níže).
 `npm run build` sestaví statický web do `dist/`, `npm run preview` ho ukáže na stejném portu, `npm run nahled` udělá
 data, sestavení i náhled najednou. Sestavení na konci zapíše index hledání (`dist/pagefind/`, pár sekund); `npm run dev`
 index nemá, proto tam hledání odkáže na sestavený web. `npm test` kontroluje výpočet příbuznosti, přihlašovací bránu
-a to, že karta ve Stromu ukazuje totéž co stránka osoby (stejný portrét, fotky, oživené fotky, vzpomínky). Poslední
-kontrola čte `dist/`, takže nejdřív sestav: `npm run data && npm run build && npm test`. Stačí Node, žádné další balíky.
+a sestavené stránky. Část
+kontrol čte `dist/`, takže nejdřív sestav: `npm run data && npm run build && npm test`. Stačí Node, žádné další balíky.
 
 ## Co kde je
 
@@ -38,23 +38,26 @@ kontrola čte `dist/`, takže nejdřív sestav: `npm run data && npm run build &
 | Barvy, písmo, rozestupy, pohyb | `src/styles/tokens.css` (komponenty berou tokeny, nikdy přímé barvy) |
 | Chování rámu (výběr osoby, nápověda, přechody) | `src/scripts/shell.ts` |
 | Stránky osob (`/osoba/<slug>/`) | `src/views/PersonView.astro` (předkové), `LivingView.astro` (žijící: jen jméno, rok narození, rodina), části v `src/components/person/`, chování (okno se zápisem, fotky) v `src/scripts/person.ts` |
-| Strom (`/strom/`, `?osoba=<slug>`) | `src/views/StromView.astro` (kreslí se při sestavení, bez JavaScriptu), chování `src/scripts/strom.ts`, geometrie, popisky a značky společné oběma `src/lib/fan-core.ts`, data stránky `src/lib/fan-data.ts`, styly `src/styles/strom.css` |
-| Karta pod vějířem | `src/components/strom/PersonCard.astro`, pro každou osobu jednou jako část stránky `/strom/karta/<slug>/`, načte se po přesunutí vějíře; používá části stránky osoby ze `src/components/person/` (PersonHead, PersonSummary, LifeList, FamilyBlock, PhotoPrints) |
+| Rodokmen (`/strom/`, `?osoba=<slug>`, `?pohled=strom` nebo `seznam`) | `src/views/StromView.astro` (kreslí se při sestavení, bez JavaScriptu), chování `src/scripts/strom.ts`, geometrie, popisky a značky společné oběma `src/lib/fan-core.ts`, data stránky `src/lib/fan-data.ts`, styly `src/styles/strom.css` |
+| Karta člověka (stejná v Rodokmenu i v U nás v rodině) | co na ní je `src/lib/who-data.ts`, vzhled `src/lib/who-card.ts`, otevírání `src/scripts/who-card.ts` |
+| „Ukaž mi“ v Rodokmenu (`?ukaz=<druh>`, `?stopa=<id>`) | co mají lidé společné `src/lib/tree-data.ts`, karta s odpovědí `src/scripts/explore.ts`; svítí ve vějíři, ve stromu i v seznamu (`src/scripts/tree.ts`) |
+| Kapitoly dlouhých stránek, filtry | `src/components/ChapterNav.astro` a `src/scripts/chapters.ts`; `src/scripts/filter.ts` |
 | Místa (`/mista/`, `?obec=<slug>`) | `src/views/MistaView.astro` (kreslí se při sestavení), chování `src/scripts/mista.ts`, projekce a značky společné oběma `src/lib/map-core.ts`, data stránky a umístění obcí (`GEO`: oblast, posun popisku) `src/lib/map-data.ts`, styly `src/styles/mista.css` |
 | Reliéf pod mapou | `public/mista/relief.webp` a `src/lib/relief.json`, vyrábí je `tools/build_relief.py` (viz „Když něco nejde“) |
-| Stránky obcí (`/misto/<slug>/`) | `src/views/MistoView.astro`; domy a výřezy jejich map jsou v exportu v `houses.domy` |
-| Časová osa Doby (`/pribehy/doby/`, `?rok=1866`) | `src/views/DobyView.astro`, chování `src/scripts/doby.ts`, životy a věk `src/lib/time-core.ts` (společné), data `src/lib/time-data.ts`, styly `src/styles/doby.css` |
-| Stránky dob (`/doba/<id>/`) a jejich seznam | `src/views/DobaView.astro`; doby a jejich hranice `src/lib/eras-core.ts`, texty a události `src/lib/eras.ts` (z `doby.json` a exportu časové osy), karta události `src/components/doby/EventCard.astro` |
+| Stránky obcí (`/misto/<slug>/`) | `src/views/MistoView.astro` |
+| Stránky domů (`/misto/<slug>/dum-<čp>/`) | `src/views/DumView.astro`; které domy stránku mají `src/lib/house-keys.ts`, dějiny domu skládá `src/lib/houses.ts` (z `domy.json` a faktů předků), posuvník tehdy a dnes `src/components/HouseFigure.astro`, styly `src/styles/dum.css` |
+| V čase: časová osa (`/pribehy/doby/`) a stránky dob (`/doba/<id>/`) | `src/views/DobyView.astro` s chováním `src/scripts/doby.ts`, `src/views/DobaView.astro` (styly `src/styles/doby.css`), životy a věk `src/lib/time-core.ts` a `time-data.ts`; doby a jejich hranice `src/lib/eras-core.ts`, texty a události `src/lib/eras.ts` (z `doby.json` a exportu časové osy), karta události `src/components/doby/EventCard.astro` |
 | Kdo je komu kým | `src/lib/relations.ts` a `graph.ts` (z vazeb na rodiče a partnery), slova v `src/i18n/relations.ts`; texty podle návštěvníka skládá `src/lib/people.ts` a vyměňuje `ftApplyViewer` v `Base.astro` |
 | Vzpomínky rodiny (nahoře na stránce osoby, i u žijících, a seznam v Příbězích) | text v `../data/vzpominky.json` (každá vzpomínka zvlášť: o kom je, kdo ji vyprávěl, kdy, slova, kolo, ze kterého je); překlady `preklady/vzpominky.sk.json` a `.en.json`; vykresluje `src/components/person/Memories.astro`. Nová vzpomínka patří sem, ne do poznámky osoby v `osoby.py`; soubor kontroluje `tools/kontrola.py` |
 | Fotky oživené AI (jen na stránkách osob, ve „Fotky a dokumenty“) | seznam `src/data/animace.json`, pravidla viz „Oživené fotky“ níže |
 | Řádky života, zmínky, běžná řeč | `src/lib/events.ts`, `mentions.ts`, `dates.ts`, `plain.ts`, `places.ts` (sem přidej tvar obce „v …“) |
 | Všechny vnitřní odkazy | `src/lib/links.ts` |
-| Domů (`/`) | `src/views/HomeView.astro`, výběr obsahu `src/lib/home-data.ts` (nejstarší předek, výročí, nejnovější zápisy, zajímavost, otevřená otázka), výročí pro dnešní datum `src/scripts/home.ts`, styly `src/styles/home.css` |
+| Domů (`/`) | `src/views/HomeView.astro`, výběr obsahu `src/lib/home-data.ts` (čísla o předcích, výročí, nejnovější zápisy, zajímavost, otevřená otázka), výročí pro dnešní datum `src/scripts/home.ts`, styly `src/styles/home.css` |
 | U nás v rodině (`/pribehy/zajimavosti/`, kapitoly `#u-jmeno`…) | výpočty a prahy kapitol `src/lib/unas-core.ts`, data rodiny `src/lib/unas.ts`; kapitoly `src/components/unas/Chapters.astro`, kartička osoby a přepínače `src/scripts/unas.ts`, styly `src/styles/unas.css`; věty `unas.*` v `src/i18n/`, slova podle dat `src/i18n/unas.ts`. Text se nikde nepíše ani neudržuje, vše se spočítá při sestavení. Nové povolání, které stránka nepočítá, přidej do `STEMS`. Rodina, která má dat jen na dvě kapitoly, vidí samotné Zajímavosti |
-| Příběhy, Zajímavosti, Jména | `src/views/PribehyView.astro`, `ZajimavostiView.astro` (`/pribehy/zajimavosti/#<id>`), `JmenaView.astro` (`/pribehy/jmena/#<id>`); karty a jejich třídění `src/lib/facts.ts`, `src/components/pribehy/FactCard.astro`; podnabídka `src/components/SubNav.astro`; styly `src/styles/pribehy.css` |
+| Příběhy (i Jak se žilo), U nás v rodině, příjmení | `src/views/PribehyView.astro`, `ZajimavostiView.astro` (`/pribehy/zajimavosti/#<id>`), příjmení `src/components/unas/Surnames.astro` (`/pribehy/zajimavosti/#<id>`); karty a jejich třídění `src/lib/facts.ts`, `src/components/pribehy/FactCard.astro`; podnabídka `src/components/SubNav.astro`; styly `src/styles/pribehy.css` |
+| Hlas u vzpomínky (`zvuk/`, pole `zvuk`) | `tools/zvuk.py` (co smí na web, délka), kopie `public/zvuk/` (mimo git), přehrávač `src/components/VoiceClip.astro` |
 | Rodové příběhy (`/pribeh/<slug rodu>/`, `?osoba=`) | `src/views/PribehView.astro`; převod Markdownu na kapitoly (malý vlastní, bez balíku) `src/lib/stories.ts`, klíč na adresu `src/lib/story-keys.ts`; dobové obrázky ke kapitolám tamtéž v `STORY_IMAGES`; postranní lišta a `?osoba=` v `src/scripts/pribeh.ts` |
-| Archiv (`/archiv/`, `zapisy/`, `fotky/`, `hledame/`, `co-pribylo/`; starý `jak-to-vime/` vede na Zápisy) | `src/views/ArchivView.astro`, `ZapisyView.astro`, `FotkyView.astro`, `HledameView.astro`, `NovinkyView.astro` (dny skládá `src/lib/novinky.ts`); data (seznam zápisů, pás let, fotky, přehled pokrytí) `src/lib/archive.ts`; přehled pokrytí `src/components/archiv/Coverage.astro`; filtry `src/scripts/filter.ts`, pás let `src/scripts/zapisy.ts`; styly `src/styles/archiv.css` |
+| Archiv (`zapisy/`, `fotky/`, `hledame/`, `co-pribylo/`; starý `jak-to-vime/` vede na Zápisy; zrušené stránky (`/archiv/`, seznam Jak se žilo, Jména) přesměrovává `integrations/redirects.mjs` (`MOVED`)) | `src/views/ZapisyView.astro`, `FotkyView.astro`, `HledameView.astro`, `NovinkyView.astro` (dny skládá `src/lib/novinky.ts`); data (seznam zápisů, pás let, fotky, přehled pokrytí) `src/lib/archive.ts`; přehled pokrytí `src/components/archiv/Coverage.astro`; filtry `src/scripts/filter.ts`, pás let `src/scripts/zapisy.ts`; styly `src/styles/archiv.css` |
 | Jeden zápis (`/zapis/<klic>/`) | `src/views/ZapisView.astro`; obsah zápisu `src/components/person/RecordBody.astro` (i uvnitř `<template>` okna, `RecordTemplate.astro`). Stránky bez šablony (Domů, seznam zápisů) si ho po kliknutí načtou z této stránky. Snímek je `ScanViewer.astro` a `src/scripts/scan-viewer.ts`; zápis s označenými poli má i klikací slova (`src/lib/spots.ts`), viz „Označená pole“ |
 | Hledání | tlačítko v `src/components/SiteHeader.astro`, formulář `src/components/SearchBox.astro`, okno v `Base.astro`, stránka `/hledat/` (`src/views/HledatView.astro`), chování `src/scripts/search.ts`; index zapisuje po každém sestavení `integrations/pagefind.mjs`. Stránka se do indexu hlásí přes `data-pagefind-body` a svůj druh uvádí v `data-pagefind-meta="typ:person\|story\|place\|record"` (skupiny výsledků) |
 | Slovenské a anglické verze dlouhých textů | `preklady/` (příběhy `pribeh*.sk.md`, `zajimavosti.sk.json`, `jmena.sk.json`, `doby.sk.json`, `vzpominky.sk.json`, `kontext.sk.json`; anglické stejně s `.en.`); čte je `src/lib/translations.ts`, stavy a počty `src/lib/preklady-core.mjs`; poznámka na přeložených stránkách `src/components/TrNote.astro`. Viz „Překlady“ |
@@ -65,6 +68,7 @@ kontrola čte `dist/`, takže nejdřív sestav: `npm run data && npm run build &
 | Písma | npm balíky `@fontsource-variable/literata` a `/source-sans-3` (jen soubory s tloušťkou), zapojené v `astro.config.mjs` (z vlastního webu, žádná cizí adresa); v `src/fonts/` jsou česky zmenšené soubory Latin Extended-A a řez „Literata Title“ pro nadpisy stránek (token `--font-title`). Vyrábí je `python3 -I web/tools/fonts_cz.py` (fontTools), po aktualizaci balíku s písmem spusť znovu |
 | Čisté snímky pro prohlížeč zápisů | `public/img/z/<klic>.jpg` (mimo git), kopíruje je `npm run data` ze `../zdroje/` (nebo `../vyrezy/`); rozměry v `src/generated/scans.json`, označená pole v `src/generated/pole_zapisu.json` (`scripts/scans.mjs`); v `public/zdroje/` je červený rámeček vypálený do obrázku |
 | Jména rukopisem | `public/img/p/` (mimo git): inkoust `.png` a výřez do oválu `.webp`, pro nové a změněné zápisy je dělá `npm run data` (`scripts/pismo.mjs`, ImageMagick) z polí `dite`, `otec`, `matka`, `zenich`, `nevesta`, `jmeno` v `../data/pole_zapisu.json`; seznam `src/generated/pismo.json`. Bez nich ukáže web jména tiskem |
+| Příčiny úmrtí (kapitola Nemoci, řádek u osoby) | `cause` u osoby v `site.json`; koho se týká, rozhoduje jen export (`priciny_umrti` ve `web.json`). Slovo ze zápisu vyřízne `scripts/pismo.mjs` z pole `pricina`, bez něj se ukáže tiskem |
 | Malé kopie fotek | `public/img/s/<klic>-480.webp` a `-960.webp` (mimo git), pro nové a změněné fotky je dělá `npm run data` (`scripts/thumbs.mjs`, ImageMagick); seznam `src/generated/thumbs.json`, používají se přes `lib/thumbs.ts` / `printSrc` v náhledech, medailonech a galerii; prohlížeč fotek otevírá plný JPG. Bez nich web ukazuje plné JPG |
 
 ### Oživené fotky
@@ -78,7 +82,7 @@ kontrola čte `dist/`, takže nejdřív sestav: `npm run data && npm run build &
   kolem videa: náhled má značku přehrání a „Oživená fotka (AI)“, velký náhled se otevře na originálu s přepínačem
   „Původní fotka / Oživená (AI)“ (klip se opakuje, dokud ho návštěvník nepřepne nebo nezavře) a popisek AI (klíče `clip.*`).
 - Kód: `PhotoPrints.astro` (vlastnost `clips`, nastavuje ji jen `PersonView`), `clipPlayer` v `src/scripts/person.ts`,
-  styly v `components.css`. Karta ve Stromu ani fotky v Archivu klipy neukazují.
+  styly v `components.css`. Karta v Rodokmenu ani fotky v Archivu klipy neukazují.
 
 ## Odkud jsou data
 
@@ -261,7 +265,6 @@ zveřejněním zrestaurované.
 | Popisky vějíře se po změně písma překrývají nebo uřezávají | Šířku popisků počítá tabulka pro Source Sans 3 v `src/lib/fan-core.ts` (při sestavení písma nejsou). Změř ji znovu v prohlížeči (postup je v komentáři) a vlož nová čísla. |
 | Nová obec nemá na mapě popisek nebo je ve špatné oblasti | Přidej její řádek do `GEO` v `src/lib/map-data.ts` (oblast B, D nebo X, posun popisku). Když leží mimo reliéf, rozšiř hranice v `tools/build_relief.py` a z kořene projektu ho spusť znovu: `python3 -I tools/slusne.py web/tools/build_relief.py` (potřebuje numpy a Pillow, dlaždice zůstávají v dočasné složce). |
 | `doby.json eras (…) differ from ERA_STARTS` | V `doby.json` přibyla nebo se přejmenovala doba: doplň její id a začátek do `ERA_STARTS` v `src/lib/eras-core.ts`. |
-| Karta pod vějířem píše, že se nenačetla | Chybí část stránky `/strom/karta/<slug>/`: spusť znovu `npm run build`, při vývoji restartuj `npm run dev`. |
 | Hledání píše, že funguje jen v sestaveném webu | Běží `npm run dev`. Spusť `npm run build` a otevři náhled `web-nahled` (port 4341), nebo `npm run nahled`. |
 | Sestavení skončí s `Pagefind could not start` | Spusť `npm install` (balík `pagefind` si nese vlastní program pro Windows). |
 | Nový druh stránky chybí ve výsledcích hledání | Dej jejímu hlavnímu prvku `data-pagefind-body` a `data-pagefind-meta="typ:…"` (viz řádek Hledání výše); části, které se hledat nemají, dostanou `data-pagefind-ignore`. |

@@ -277,10 +277,20 @@ LINES = {
 }
 
 SIDE = [
- dict(k=8, n="Marie Nováková (1892–1970)", t="Sestra Jana, provdaná do Ostřetína.", r=[]),
- dict(k=8, n="Václav Novák (1896–1916)", t="Bratr Jana, padl v 1. světové válce u Doberdò.", r=[]),
  dict(k=26, n="Antonín Kučera (1869–1941)", t="Bratr Josefa, převzal mlýn v Třemošnici.", r=[]),
 ]
+
+SOUROZENCI = {
+ "anna-1920": dict(n="Anna Nováková", sex="F", rodice=[8, 9], vazba="fam", nar="12. 8. 1920", um="3. 1. 1922"),
+ "josef-1923": dict(n="Josef Novák", sex="M", rodice=[8, 9], vazba="fam", nar="1923", um="1998", t="Bratr dědy Františka, vyučil se tesařem."),
+ "zdenek": dict(n="Zdeněk Novák", sex="M", rodice=["josef-1923", None], vazba="fam", nar="1950", um="2009"),
+ "vaclav-1914": dict(n="Václav Pokorný", sex="M", rodice=[None, 9], vazba="prob", nar="asi 1914", um="1978", t="Nejspíš syn Josefy z doby před svatbou."),
+ "antonie": dict(n="Antonie Horáková", sex="F", rodice=[16, 17], vazba="doc", nar="1887", um="1961"),
+ "marie-1892": dict(n="Marie Nováková", sex="F", rodice=[16, 17], vazba="fam", nar="1892", um="1970", t="Provdala se do Ostřetína."),
+ "vaclav-1896": dict(n="Václav Novák", sex="M", rodice=[16, 17], vazba="fam", nar="1896", um="1916", t="Padl v 1. světové válce u Doberdò."),
+ "stanislav": dict(n="Stanislav Horák", sex="M", rodice=[None, "antonie"], vazba="fam", nar="1912", um="1944"),
+ "dite-1950": dict(n="", sex="M", rodice=[4, 5], vazba="fam", nar="1950", mrtve=True),
+}
 
 ISSUES = [
  ("Odkud přišel kovář Jakub Novák do Ostřetína? Jeho křest je starší než ostřetínské matriky.", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu.",

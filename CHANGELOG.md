@@ -6,6 +6,84 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.0 – 30. 12. 2026
+
+Web je teď hlavně o lidech. Data projektu zůstávají, jak jsou, a aktualizaci Claude nabídne sám. Staré adresy fungují dál.
+
+### Nové
+**Stránka předka vypráví život**
+- Nahoře jméno, kdo to pro vás je a vzpomínka rodiny. Pod tím život ve větách: kde se narodil, čím se živil, koho si vzal
+  a kdy zemřel. U každé události je kus původního rukopisu s orámovaným jménem a tím, co v zápisu stojí.
+- I člověk, o kterém mluví jediný zápis, má svou stránku: zápis přes celou šířku a kdo další v něm stojí.
+- V rodině jsou vidět všichni sourozenci a všechny děti, ne jen ty z přímé linie.
+
+**Celý rodokmen na jedné ploše**
+- Část Strom se jmenuje **Rodokmen** a vedle vějíře a seznamu má nový pohled Strom. Celou rodinu máte před sebou, táhnete a přibližujete, na počítači i prsty
+  na telefonu. Tlačítko „Zpět ke mně“ vás vždy vrátí domů.
+- Umí tři stupně: jen předky, i jejich sourozence, i děti sourozenců. Domněnky jsou čárkovaně.
+- Koho má Claude hledat, určíte vy a on si to zapamatuje: `/rodokmen hledej 1` jen předky (výchozí), `2` i sourozence, `3` i jejich děti.
+  Než začne, spočítá, u kolika rodin a v kterých letech hledat, a prošlé ročníky podruhé neprochází.
+- Sourozenci se přidávají do nového oddílu `SOUROZENCI`, přejdou i do GEDCOM a staré
+  poznámky o příbuzných se nemění.
+
+**Příkazy**
+- `/rodokmen` řekne, kde jste skončili a co dál. Dál `nový`, `ukázka`, `hledej`, `přidej`, `otázky`, `web`, `kniha`, `zkontroluj` a `zveřejni`.
+  Všechno jde pořád říct i obyčejnou větou.
+
+**Ukaž mi, co se u nás opakuje**
+- V Rodokmenu se zeptáte na nemoci, povolání, jména, rodiště nebo na to, kdo se dožil aspoň osmdesáti. Lidé se rozsvítí
+  ve vějíři, ve stromu i v seznamu a vedle stojí, kdo z nich je z otcovy strany a kdo z matčiny a co ten člověk je pro vás.
+- U nemoci a věku je vidět i to, když totéž potkalo rodiče a dítě.
+
+**Mapy přes celou šířku**
+- Místa jsou jedna velká mapa od kraje ke kraji, s časem na posuvníku. Každá obec začíná svou vlastní mapou.
+
+**Každý dům má svou stránku**
+- Kdo dům koupil, kdo se v něm narodil, oženil a zemřel a co se s domem stalo, v jednom příběhu podle let. K tomu stará mapa
+  a dnešní snímek, fotky a vzpomínky. Stránku dostane každý dům z `domy.json` a každý, o kterém mluví aspoň dva fakty.
+- Do `domy.json` jde nově zapsat i události domu (`udalosti`: požár, přestavba, zboření).
+- `stopy.py domy --chybi` řekne, co o kterém domě ještě zjistit, a návod má postup, kde hledat.
+- Od rodu na mapě i u obce vede odkaz rovnou na jeho příběh.
+
+**Každý den jeden předek**
+- Úvodní stránka vás přivítá jedním z vašich předků: tvář nebo jméno rukou faráře, jedna věta a cesta k jeho životu.
+- Kapitoly příběhů samy ukážou fotku nebo zápis lidí, o kterých mluví.
+- Portrét mají ve stromu i ti, pro které rodokmen je, a jejich sourozenci. Společná fotka s žijícím příbuzným už za portrét neplatí a tvář
+  vyříznutá jen pro portrét (`jen_portret` v `dokumenty.json`) nejde mezi fotky.
+
+**Příčiny úmrtí**
+- `priciny.py` vyloží staré slovo pro příčinu smrti (česky, německy, latinsky, slovensky, maďarsky) a řekne, jak jisté to je.
+- `dalsi.py --priciny` ukáže, komu příčina chybí a kde se ptát, `--zadost` napíše žádost na matriku.
+- Na webu stojí příčina u úmrtí i slovem ze zápisu a U nás v rodině má kapitolu, na co se umíralo.
+- `zdravi.py` připraví přehled pro lékaře. Zůstává jen ve vašem počítači.
+
+**Vzpomínka může mít hlas**
+- Ke vzpomínce přidáte nahrávku a na webu si ji rodina pustí vedle psaného textu.
+
+**Web hned první večer**
+- Stačí rodiče, prarodiče a jedna vzpomínka. Web dává smysl i bez jediné matriky a u všeho říká, že to ví od rodiny.
+
+### Změny
+- Celý web se ovládá stejně: jedna drobečková cesta, jeden přepínač, jedna karta člověka, kapitoly i filtry vypadají všude stejně.
+- Oznámení nahoře na úvodní stránce je vidět, jen když od poslední návštěvy něco přibylo. Po otevření Co přibylo zmizí.
+- Úvodní stránka začíná názvem webu, jednou větou o rodině (`uvod.kratce` ve `web.json`) a třemi čísly: kolik předků známe,
+  kolik jich potvrzuje zápis a kdo je nejstarší. Co přibylo, hlásí proužek nahoře.
+- Co hledáme se jmenuje **Stále zkoumáme**.
+- Méně sekcí: zmizel samostatný seznam Jak se žilo, stránka Jména a rozcestník Archivu. Jejich obsah je
+  v Příbězích a v U nás v rodině. Časová osa Doby se jmenuje V čase a je mezi Příběhy.
+- Příjmení mají v U nás v rodině vlastní kapitolu: z čeho která vznikla a kolik lidí v rodokmenu je nosilo.
+- Vzpomínky jsou seřazené podle narození toho, o kom jsou. Obce v seznamu začínají tou, kde žilo nejvíc předků.
+- Mapu míst jde posunout tak, že je uprostřed kterákoli obec, i ta u hranic. Výchozí reliéf sahá dál za hranice Česka.
+- **Veřejný GEDCOM z `ged_export.py` nově obsahuje všechny zemřelé v plném znění**, i nedávno zemřelé, s poznámkami a příčinou
+  úmrtí. Žijící chrání dál. Nahráváte-li ho do MyHeritage nebo jinam, počítejte s tím.
+- Při aktualizaci projektu zmizí ze složky webu i staré soubory, které jste neměnili. Vaše vlastní úpravy zůstanou.
+- Vějíř vždy ukáže všechny generace, i v menším okně.
+- V Seznamu jsou sourozenci sbalení u každého člověka.
+- Dlouhý název webu se v hlavičce neuřízne.
+
+### Návody
+- Hlavní návod je o čtvrtinu kratší. Podrobnosti o archivech v prohlížeči jsou v `setrne.md`, přehled nástrojů v `nastroje.md`.
+
 ## 1.16.1 – 29. 12. 2026
 
 ### Opravy

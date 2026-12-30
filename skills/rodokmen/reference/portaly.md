@@ -719,6 +719,14 @@ Nástroje pro ně hotové nejsou. Postupuj takto a výsledek zapiš do `STAV.md`
   - **Prolínačka tehdy/dnes na webu:** ortofoto a mapy ČÚZK jsou otevřená data (CC BY 4.0, uvést „ČÚZK, rok“;
     dlaždice `ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}`). Archivní mapy mezi
     otevřená data nepatří – na web jen výřezy skic, které projekt má (`domy.json`, nástroj `stara_mapa.py`).
+- **Dějiny domu** (stránka domu na webu, `domy.json`; co kterému domu chybí: `python3 -I tools/stopy.py domy --chybi`):
+  1. kdo tu žil: `stopy.py domy "<Obec>" <čp.>`; čísla se měnila, u skoku mezi rody ověř přečíslování;
+  2. majitelé: gruntovní kniha do 1850, pak pozemková kniha okresního soudu, před 1784 urbář a katastry výš;
+  3. kde stál: indikační skica (výš), číslo stavební parcely, dnešní adresa;
+  4. kdo bydlel u koho: sčítání 1857–1921 (`scitani.md`);
+  5. co se s ním stalo (požár, přestavba, prodej, zboření): kronika obce, noviny (`anno.py`, `kramerius.py`), letecké
+     snímky v Archivu ČÚZK → `udalosti`, vždy se zdrojem;
+  6. zeptej se rodiny na fotku a vzpomínku (`domy` u obojího). Majitele, kteří mohou žít, na web nepiš.
 - **Dnešní adresa domu** podle čísla popisného: RÚIAN (ČÚZK, vrstva AdresniMisto). Pozor, staré centrum mívá od 19. století
   stejná čp., ale předměstí a vesnice čísla přečíslovávaly. Hodí se na „procházku po stopách předků“.
   Stavbu podle obce a čísla popisného najde i nahlizenidokn.cuzk.gov.cz (ověření adresy z dokladu); vlastník je za

@@ -1,4 +1,4 @@
-// `npm test`: resolved vs open questions on Co hledáme.
+// `npm test`: resolved vs open questions on Stále zkoumáme.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isResolved, resolution } from './issues.ts';

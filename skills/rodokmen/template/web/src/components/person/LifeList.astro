@@ -2,10 +2,11 @@
 // "Životní cesta": every life row with its source (badge and scan thumb opening the record drawer).
 import Badge from './Badge.astro';
 import ScanThumb from './ScanThumb.astro';
-import { type RecordEntry } from '../../lib/site';
+import { site, type RecordEntry } from '../../lib/site';
 import { lifeOf } from '../../lib/people';
 import { lifeRows, type Row } from '../../lib/events';
 import { dateWords } from '../../lib/dates';
+import { causeInk, causeName } from '../../lib/ink';
 import { familyText } from '../../lib/clean';
 import { pick, useT, type Key, type Lang } from '../../i18n';
 
@@ -15,6 +16,9 @@ const t = useT(lang);
 const p = lifeOf(slug)!;   // an ancestor, or a late partner (LivingView)
 const unsure = pick(lang, { cs: 'nejisté čtení', sk: 'neisté čítanie', en: 'hard to read' });
 const rows: Row[] = lifeRows(p, lang);
+const dead = site.people[slug], cause = dead?.cause, called = cause && causeName(cause, lang), ink = cause && causeInk(dead);
+const deaths = rows.filter((r) => r.kind === 'death').concat(rows.filter((r) => r.kind === 'burial'));
+const deathRow = deaths.find(({ source }) => { const { key } = source?.record ?? {}; return key && key === cause?.record; }) ?? deaths[0];   // the row with the register that says it
 const KICON: Record<string, string> = {
   birth: '<circle cx="9" cy="9" r="3"/><path d="M9 2v2.5M9 13.5V16M2 9h2.5M13.5 9H16"/>',
   marriage: '<circle cx="7" cy="10" r="4"/><circle cx="11" cy="10" r="4"/>',
@@ -41,6 +45,11 @@ const recSrc = (r: RecordEntry) => [kindWord(r), r.when ? dateWords(r.when, lang
         <span class="ev-text" lang={r.textLang}>
           <Fragment set:html={r.main} />
           {r.sub && ' '}{r.sub && <span class="ev-sub" set:html={familyText(r.sub)} />}
+          {cause && r === deathRow && <span class="ev-sub ev-cause" lang={r.textLang && lang}>
+            {t('person.cause')}: <b lang={called!.cz ? 'cs' : undefined}>{called!.text}</b>
+            {ink ? <img src={ink.img} alt="" loading="lazy" style={`--r:${ink.ratio.toFixed(2)};--z:${ink.lines}`} /> : cause.written && ', '}
+            {cause.written && t('person.cause_written', { word: cause.written })}
+          </span>}
         </span>
         <span class="ev-src">
           {r.source?.record && (

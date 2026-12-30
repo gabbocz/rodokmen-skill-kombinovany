@@ -49,7 +49,7 @@ export function mentionsOf(slug: string, lang: Lang): Mention[] {
     const entry = h.lidi.find((l) => l.slug === slug);
     if (!entry) continue;
     const title = pick(lang, { cs: `${h.obec}, dům č. ${h.cp}`, sk: `${h.obec}, dom č. ${h.cp}`, en: `${h.obec}, house no. ${h.cp}` });
-    out.push({ kind: 'house', title, href: link.place(lang, h.place), quote: [plainHtml(entry.text, lang), esc(h.stav_text ?? '')].filter(Boolean).join('. ') });
+    out.push({ kind: 'house', title, href: link.house(lang, h.place, h.cp), quote: [plainHtml(entry.text, lang), esc(h.stav_text ?? '')].filter(Boolean).join('. ') });
   }
   const surname = w.person?.surname;
   const name = surname && site.names.prijmeni.find((n) => n.jmeno === surname);

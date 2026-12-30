@@ -1,6 +1,6 @@
 ---
 // A village page: when our people are recorded there, who by family line,
-// the houses from the 1830s cadastral maps (/misto/<slug>/#dum-65, the old /domy/), history and story sentences
+// its houses as cards that open their own pages (DumView.astro), history and story sentences
 // that name the village, a locator map, three next steps. Data text (house notes, events, stories) stays Czech;
 // on the other languages' pages it carries lang="cs". Living relatives are never listed.
 import Base from '../layouts/Base.astro';
@@ -10,21 +10,20 @@ import { placePhoto } from '../lib/place-card';
 import Context from '../components/Context.astro';
 import { placeContext } from '../lib/context';
 import '../styles/mista.css';
-import { site } from '../lib/site';
+import '../styles/dum.css';
 import { mapData, presence, stemOf, fold } from '../lib/map-data';
-import { FIT, fit, geometry, lineColor, placesOf, radii, svgInner } from '../lib/map-core';
+import { KY, clampView, fit, geometry, lineColor, placesOf, radii, svgInner } from '../lib/map-core';
 import { EVENTS, eraById, eraIn } from '../lib/eras';
 import { yearsEvery } from '../lib/time-core';
 import { ERA_STARTS, eraIdAt } from '../lib/eras-core';
-import { img, link } from '../lib/links';
+import { link } from '../lib/links';
 import { hasMap } from '../lib/house-map';
+import { housePath, housesOf } from '../lib/house-keys';
+import { houseCard } from '../lib/houses';
 import { who } from '../lib/people';
-import { esc, memoryQuote, plainHtml, sentences } from '../lib/plain';
-import { familyText } from '../lib/clean';
-import { safeUrl } from '../lib/safe-url';
-import { eventIn, localized, storyMarkdown } from '../lib/translations';
+import { plainHtml, sentences } from '../lib/plain';
+import { eventIn, storyMarkdown } from '../lib/translations';
 import { useT, type Lang } from '../i18n';
-import dnes from '../data/dnes_domy.json';   // today's aerial photo per house, aligned to the map crop (tools/dnes_domy.py)
 
 interface Props { lang: Lang; slug: string }
 const { lang, slug } = Astro.props;
@@ -36,50 +35,17 @@ const p = d.places[i];
 const s = d.s;
 const ctx = placeContext(slug, lang);
 
-// locator map: the village's own landscape (towns: the whole strip), this village selected
+// The map behind the title: the village's own landscape (towns: all of it) in real pixels, this village selected. The
+// page slides the drawing sideways so that the village stands clear of the title (--at = its place in the drawing).
 const near = p.cluster === 'X' ? d.places : placesOf(d, p.cluster);
-const W = 560, H = 300, r = radii(d, 5, 11);
-const locator = svgInner(d, geometry(d, fit(near, W, H, FIT.locator[0], FIT.locator[1], FIT.locator[2]), W, H, r), r,
-  { interactive: true, labels: true, arcs: false, rMin: 5, rMax: 11, sel: i });
+const W = 2400, H = 380, r = radii(d, 5, 12);
+const v0 = fit(near, 1000, H, 90, 50, 20);
+const view = clampView({ ...v0, lon: p.lon, lat: p.lat + 30 / (KY * v0.s) }, d.places, W, H);
+const geo = geometry(d, view, W, H, r);
+const locator = svgInner(d, geo, r, { interactive: true, labels: true, arcs: false, rMin: 5, rMax: 12, sel: i });
 
 const groups = p.segs.slice().sort((a, b) => b.who.length - a.who.length);
-const houses = site.houses.domy.filter((h) => h.place === slug) as (typeof site.houses.domy[number] & { doba?: string;
-  mapa?: { obrazek?: string; popis?: string; zdroj?: string; odkaz?: string } })[];
-// 20th-century houses from the export (nothing else shows them): number, who lived there, years. Research tags
-// ("Zdroj J", "viz Co hledáme") and Kekulé numbers come out; {slug} references become names, linked unless living.
-type Later = { place?: string; cp: string | number; text: string };
-const laterHouses = ((site.houses as unknown as { pozdejsi?: Later[] }).pozdejsi ?? []).filter((h) => h.place === slug).map((h) => {
-  const txt = familyText(h.text)
-    .replace(/\s*\((?=[^()]*(?:zdroj J|viz Co hledáme))[^()]*\)/gi, '').replace(/\s*Zdroj [A-Z],?(?:\s*opis)?\.?/g, '')
-    .replace(/\((\d{1,3}),\s/g, '(').replace(/\s+\(\d{1,3}\)/g, '').replace(/\s+([.,;:])/g, '$1').trim();
-  const html = esc(txt).replace(/\{([a-z0-9-]+)@?\}/g, (m, ref: string) => {
-    const w = who(ref);
-    return !w ? m : w.living ? esc(w.name) : `<a href="${link.person(lang, w.slug)}">${esc(w.name)}</a>`;
-  });
-  return { cp: h.cp, html };
-});
-// then/now slider: only where tools/dnes_domy.py made a photo for the house; --pos starts on the house
-type Today = { img: string; w: number; h: number; dum: number[] | null };
-const today = (id: string | undefined) => (id ? (dnes.domy as Record<string, Today>)[id] : undefined);
-const tnStart = (x: Today) => Math.min(0.75, Math.max(0.25, x.dum?.[0] ?? 0.5));   // on the house, but leave both sides room
-const tnStyle = (x: Today) => `--ar: ${x.w} / ${x.h}; --pos: ${pct(tnStart(x))}`
-  + (x.dum ? `; --hx: ${pct(x.dum[0])}; --hy: ${pct(x.dum[1])}` : '');
-const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
-// A house card's own extras: family photos of the house (docs with "domy"), the owners from the land books and the
-// family ("majitele"), and what the family remembers about it (memories with "domy"). Data text stays Czech.
-const housePhotos = (id: string) => site.docs.filter((d) => d.houses?.includes(id));
-const houseMemories = (id: string) => (site.memories ?? []).filter((m) => m.houses?.includes(id)).map((m) => {
-  const w = who(m.teller.slug);
-  const loc = localized(`memory:${m.id}`, { text: m.text, verbatim: m.verbatim }, lang);
-  const q = memoryQuote(loc.text, loc.verbatim, loc.cz ? 'cs' : lang, lang);
-  const teller = w ? `<a href="${link.person(lang, w.slug)}">${esc(w.called)}</a>` : esc(m.teller.name ?? '');
-  return { q, cz: loc.cz, by: t('memory.by', { who: teller }), year: m.told.slice(0, 4) };
-});
-const photoData = (id: string) => housePhotos(id).map((ph) => ({
-  src: img(ph.img), caption: familyText(ph.caption ?? ''),
-  people: (ph.people ?? []).map((x) => who(x)).filter((x) => x && !x.living).map((x) => ({ href: link.person(lang, x!.slug), name: x!.name })),
-}));
-const anyPhotos = houses.some((h) => housePhotos(h.id).length > 0);
+const houses = housesOf(slug), cards = houses.map((h) => ({ id: housePath(h).match(/dum-[^/]+/)![0], ...houseCard(h, lang) }));
 
 // History and stories that name the village (by stem, so every grammatical case matches: "Holicích", "Holicemi").
 const stem = stemOf(slug);
@@ -115,14 +81,18 @@ const era = era0 ? eraIn(era0, lang) : null;
 ---
 <Base lang={lang} path={`/misto/${slug}/`} nav="places" title={p.name}>
   <div class="mista misto">
-    <article class="wrap misto-in" data-pagefind-body data-pagefind-meta="typ:place">
-      <PageHead lang={lang} crumb={[{ label: t('nav.places'), href: link.places(lang) }, { label: s[p.cluster] }]} title={p.name} vt="place-name" class="misto-head">
-        <p class="m-p-sub">{s[`sub_${slug}`]}</p>
-        {ctx && <Context c={ctx} lang={lang} variant="lead" />}
-        {photo && <Plate slot="figure" src={photo.src} alt={p.name} focus={photo.zoom ? `${Math.round(photo.zoom.x * 100)}% ${Math.round(photo.zoom.y * 100)}%` : undefined} />}
-      </PageHead>
+    <article class="misto-in" data-pagefind-body data-pagefind-meta="typ:place">
+      <div class="misto-hero">
+        <svg class="m-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={s.map} style={`--w:${W}px;--at:${Math.round(geo.marks[i][0])}px`} set:html={locator} />
+        <PageHead lang={lang} crumb={[{ label: t('nav.places'), href: link.places(lang) }]} title={p.name} vt="place-name" class="misto-head">
+          <p class="m-p-sub">{s[`sub_${slug}`]}</p>
+        </PageHead>
+        <a class="btn ghost misto-all" href={`${link.places(lang)}?obec=${slug}`}>{s.map} <span class="arrow" aria-hidden="true"></span></a>
+      </div>
+      <div class="wrap">
+      {ctx && <Context c={ctx} lang={lang} variant="lead" />}
 
-      <div class="misto-grid">
+      <div class:list={['misto-grid', { 'has-side': photo }]}>
         <div class="misto-main">
           <section class="sec" aria-labelledby="h-dec">
             <div class="sec-h"><h2 id="h-dec">{t('misto.decades')}</h2></div>
@@ -138,7 +108,7 @@ const era = era0 ? eraIn(era0, lang) : null;
               const row = (w: number) => <li><a class="m-person" href={link.person(lang, d.people[w].slug)}>{d.people[w].name}</a><span class="m-yrs">{d.people[w].yrs}</span></li>;
               return (
                 <div class="m-group">
-                  <h3><span class="m-dot" style={`background:${lineColor(g.k)}`}></span>{g.k ? s[`line_${g.k}`] : s.line0}<span class="m-n">{g.who.length}</span></h3>
+                  <h3><span class="m-dot" style={`background:${lineColor(g.k)}`}></span>{g.k ? s[`line_${g.k}`] : s.line0}<span class="m-n">{g.who.length}</span>{d.stories[g.k] && <a class="m-story" href={d.stories[g.k]}>{t('mista.line_story')} <span class="arrow" aria-hidden="true"></span></a>}</h3>
                   <ul>{g.who.slice(0, 6).map(row)}</ul>
                   {g.who.length > 6 && (
                     <details class="m-more">
@@ -152,98 +122,16 @@ const era = era0 ? eraIn(era0, lang) : null;
           </section>
 
           <section class="sec" aria-labelledby="h-houses">
-            <div class="sec-h"><h2 id="h-houses">{t('misto.houses_h')}</h2></div>
-            {houses.some(hasMap) && <p class="m-open misto-maplink"><a href={`${link.place(lang, slug)}mapa/`}>{t('misto.map_link')} →</a></p>}
-            {houses.length ? houses.map((h) => (
-              <article class:list={['house', { 'has-tn': !!today(h.id), 'tn-wide': (today(h.id)?.w ?? 0) > 1.6 * (today(h.id)?.h ?? 1) }]} id={`dum-${h.cp}`}>
-                {h.mapa?.obrazek && (() => {
-                  const tn = today(h.id);
-                  const alt = t('misto.cadastre', { place: p.name, cp: h.cp });
-                  return (
-                    <figure class="house-fig">
-                      {tn ? (
-                        <div class="tn" style={tnStyle(tn)}>
-                          <img class="tn-now" src={tn.img} width={tn.w} height={tn.h} alt={t('misto.tn_today_alt')} loading="lazy" />
-                          <img class="tn-then" src={h.mapa!.obrazek} width={tn.w} height={tn.h} alt={alt} loading="lazy" />
-                          {tn.dum && <span class="tn-dum" aria-hidden="true"></span>}
-                          <span class="tn-line" aria-hidden="true"></span>
-                          <span class="tn-knob" aria-hidden="true">&#x2039;&#x203A;</span>
-                          <span class="tn-tag tn-l" aria-hidden="true">{t('misto.tn_then')}</span>
-                          <span class="tn-tag tn-r" aria-hidden="true">{t('misto.tn_now')}</span>
-                          <input type="range" min="0" max="100" step="1" value={Math.round(tnStart(tn) * 100)} aria-label={t('misto.tn_label')} />
-                        </div>
-                      ) : <img src={h.mapa!.obrazek} alt={alt} loading="lazy" />}
-                      {(h.mapa!.popis || tn) && (
-                        <figcaption>
-                          {h.mapa!.popis && <span lang={cz}>{h.mapa!.popis}</span>}
-                          {tn && <span class="tn-credit">{t('misto.tn_credit', { src: dnes.zdroj })}{tn.dum ? ' ' + t('misto.tn_ring') : ''}</span>}
-                          {tn && <a class="tn-big" href={`${link.place(lang, slug)}mapa/#${h.cp}`}>{t('misto.big_map')} →</a>}
-                        </figcaption>
-                      )}
-                    </figure>
-                  );
-                })()}
-                <div class="house-body">
-                  <h3>{t('mista.house_no', { cp: h.cp })}{h.doba && <span class="house-doba" lang={cz}> · {h.doba}</span>}</h3>
-                  {h.stav_text && <p class="house-state" lang={cz}>{h.stav_text}</p>}
-                  {h.lidi.length > 0 && (
-                    <>
-                      <h4>{t('misto.house_people')}</h4>
-                      <ul class="house-people">
-                        {h.lidi.map((l) => {
-                          const w = l.slug ? who(l.slug) : null;
-                          return <li>{w && !w.living ? <a href={link.person(lang, w.slug)}>{w.name}</a> : null}{w && !w.living ? ': ' : ''}<span lang={cz} set:html={plainHtml(l.text, lang)} /></li>;
-                        })}
-                      </ul>
-                    </>
-                  )}
-                  {h.majitele?.rada?.length ? (
-                    <>
-                      <h4>{t('misto.house_owners')}</h4>
-                      <ul class="house-owners" lang={cz}>
-                        {h.majitele.rada.map((o) => <li><span class="num">{o.rok}</span> {o.kdo}{o.jak && <>: {o.jak}</>}{o.sken && <span class="house-owner-src"> ({o.sken})</span>}</li>)}
-                      </ul>
-                    </>
-                  ) : null}
-                  {houseMemories(h.id).length > 0 && (
-                    <>
-                      <h4>{t('person.memories')}</h4>
-                      {houseMemories(h.id).map((m) => (
-                        <figure class="house-mem">
-                          <blockquote lang={m.cz ? 'cs' : undefined}><p set:html={m.q} /></blockquote>
-                          <figcaption set:html={`${m.by}, <span class="num">${m.year}</span>`} />
-                        </figure>
-                      ))}
-                    </>
-                  )}
-                  {housePhotos(h.id).length > 0 && (
-                    <>
-                      <h4>{t('misto.house_photos')}</h4>
-                      <div class="prints house-prints" data-photos={JSON.stringify(photoData(h.id))}>
-                        {housePhotos(h.id).map((ph, j) => (
-                          <figure class="print">
-                            <button type="button" data-photo={j} aria-label={t('person.enlarge', { caption: familyText(ph.caption ?? '') })}><img src={img(ph.img)} alt="" loading="lazy" /></button>
-                            <figcaption lang={cz}>{familyText(ph.caption ?? '')}</figcaption>
-                          </figure>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  {h.mapa?.zdroj && <p class="house-src"><span>{t('misto.source')}:</span> <span lang={cz}>{h.mapa.zdroj}</span>{safeUrl(h.mapa.odkaz) && <> · <a href={h.mapa.odkaz} rel="noopener noreferrer">{new URL(h.mapa.odkaz).hostname}</a></>}</p>}
-                  {h.majitele?.zdroj && <p class="house-src"><span>{t('misto.owners_source')}:</span> <span lang={cz}>{h.majitele.zdroj}</span></p>}
-                </div>
-              </article>
-            )) : <p class="m-muted">{t('misto.nohouses')}</p>}
+            <div class="sec-h"><h2 id="h-houses">{t('mista.houses')}</h2>{houses.some((h) => h.data && hasMap(h.data)) && <a class="more" href={`${link.place(lang, slug)}mapa/`}>{t('misto.map_link')} <span class="arrow" aria-hidden="true"></span></a>}</div>
+            {cards.length ? <div class="hcards">{cards.map((c) => (
+              <a class="hcard tap" id={c.id} href={c.href}>
+                {c.pic && <img src={c.pic} alt="" loading="lazy" />}
+                <b>{t('mista.house_no', { cp: c.cp })}</b>
+                {c.years && <span class="num">{c.years}</span>}
+                {c.people.length > 0 && <span>{c.people.slice(0, 2).join(', ')}{c.people.length > 2 && ` ${t('dum.more', { n: c.people.length - 2 })}`}</span>}
+              </a>
+            ))}</div> : <p class="m-muted">{t('misto.nohouses')}</p>}
           </section>
-
-          {laterHouses.length > 0 && (
-            <section class="sec" aria-labelledby="h-later">
-              <div class="sec-h"><h2 id="h-later">{t('misto.later')}</h2></div>
-              <ul class="misto-later">
-                {laterHouses.map((h) => <li><b>{t('mista.house_no', { cp: h.cp })}</b> <span lang={cz} set:html={h.html} /></li>)}
-              </ul>
-            </section>
-          )}
 
           {history.length > 0 && (
             <section class="sec" aria-labelledby="h-hist">
@@ -266,13 +154,7 @@ const era = era0 ? eraIn(era0, lang) : null;
           )}
         </div>
 
-        <aside class="misto-side sec" aria-labelledby="h-map">
-          <div class="sec-h"><h2 id="h-map">{t('misto.on_map')}</h2></div>
-          <div class="misto-map"><svg class="m-svg" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={s.map} set:html={locator} /></div>
-          {houses.some(hasMap) && <p class="m-open misto-mapbtn"><a href={`${link.place(lang, slug)}mapa/`}>{t('misto.map_link')} →</a></p>}
-          <p class="m-open"><a href={`${link.places(lang)}?obec=${slug}`}>{s.map} →</a></p>
-          {lang !== 'cs' && <p class="m-muted">{t('lang.cz_only')}</p>}
-        </aside>
+        {photo && <aside class="misto-side"><Plate src={photo.src} alt={p.name} focus={photo.zoom ? `${Math.round(photo.zoom.x * 100)}% ${Math.round(photo.zoom.y * 100)}%` : undefined} /></aside>}
       </div>
 
       <section class="next" aria-labelledby="h-next">
@@ -283,102 +165,40 @@ const era = era0 ? eraIn(era0, lang) : null;
           {era && <a href={link.era(lang, era.id)}><span class="k">{t('misto.next_era')}</span><span class="t" lang={era.cz ? 'cs' : undefined}>{era.name}</span></a>}
         </div>
       </section>
+      </div>
     </article>
   </div>
-  {anyPhotos && <dialog class="lightbox" id="lightbox" aria-label={t('lb.label')} data-prev={t('lb.prev')} data-next={t('lb.next')} data-close={t('picker.close')}></dialog>}
 </Base>
 
 <style>
   .misto-in { padding-bottom: var(--sp-7); }
-  .misto-grid { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--sp-6); align-items: start; margin-top: var(--sp-5); }
+  .misto-hero { position: relative; height: 380px; overflow: hidden; container-type: inline-size; background: var(--paper); border-bottom: 1px solid var(--rule); }
+  .misto-hero > .m-svg { position: absolute; top: 0; width: var(--w); height: 100%; max-width: none; left: clamp(100cqw - var(--w), 68cqw - var(--at), 0px); }
+  .misto-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, var(--paper) 8%, transparent 58%); }
+  .misto-hero > :global(.misto-head) { position: absolute; z-index: 1; inset: 0 var(--gutter) auto; max-width: var(--page); margin: 0 auto; pointer-events: none; }
+  .misto-hero > :global(.misto-head) :global(a) { pointer-events: auto; }
+  .misto-all { position: absolute; z-index: 1; right: var(--gutter); bottom: var(--sp-4); background: var(--surface); }
+  .misto-grid { margin-top: var(--sp-5); }
+  .misto-grid.has-side { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--sp-6); align-items: start; }
   .misto-main > .sec { margin-top: var(--sp-6); }
   .misto-main > .sec:first-child { margin-top: 0; }
   .misto-side { position: sticky; top: calc(var(--header-h) + var(--sp-4)); }
-  .misto-map { aspect-ratio: 560 / 300; border: 1px solid var(--rule); border-radius: var(--r-2); overflow: hidden; background: var(--paper); box-shadow: var(--e-1); }
-  .misto-side.sec { margin-top: 0; }
   .misto .m-group h3 { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-1); font: 700 var(--fs-small)/1.3 var(--font-sans); color: var(--ink); }
   .misto .m-group li { grid-template-columns: 1fr auto; }
-  .house { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--sp-4); padding-block: var(--sp-4); border-top: 1px solid var(--rule); scroll-margin-top: calc(var(--header-h) + var(--sp-4)); }
-  .house:not(:has(> .house-fig)) { grid-template-columns: minmax(0, 1fr); }
-  .house:target { background: var(--accent-wash); }
-  .house-fig { margin: 0; }
-  .house-fig img { width: 100%; height: auto; display: block; border: 1px solid var(--rule); background: var(--sunk); }
-  .house-fig figcaption { font-size: var(--fs-meta); color: var(--ink-3); line-height: var(--lh-ui); margin-top: var(--sp-2); }
-  /* then/now: the map crop over today's aerial photo of the same frame; drag anywhere on it, or arrow keys */
-  .misto-maplink { margin: 0 0 var(--sp-3); }
-  .house.has-tn { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
-  .misto-main { container-type: inline-size; }
-  .house.has-tn.tn-wide { grid-template-columns: 1fr; }                                /* panoramas: picture above the text */
-  @container (max-width: 40rem) { .house.has-tn { grid-template-columns: 1fr; } }
-  .tn { position: relative; aspect-ratio: var(--ar); width: min(100%, calc(32rem * var(--ar)));   /* tall crops stay under 32rem */ border: 1px solid var(--rule); background: var(--sunk); overflow: hidden;
-    cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .house-fig .tn img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-  .house-fig .tn-then { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
-  .tn-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: var(--surface);
-    box-shadow: 0 0 0 1px rgb(0 0 0 / .25); pointer-events: none; }
-  .tn-knob { position: absolute; top: 50%; left: var(--pos); width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
-    display: grid; place-items: center; background: var(--accent); color: var(--on-accent); border: 2px solid var(--surface);
-    box-shadow: 0 1px 4px rgb(0 0 0 / .35); font-size: .9rem; line-height: 1; pointer-events: none; }
-  .tn:has(input:focus-visible) .tn-knob { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .tn-tag { position: absolute; top: var(--sp-2); padding: 1px 7px; border-radius: 4px; background: var(--surface); color: var(--ink);
-    font: 600 var(--fs-meta)/1.45 var(--font-sans); box-shadow: 0 1px 3px rgb(0 0 0 / .25); pointer-events: none; }
-  .tn-l { left: var(--sp-2); } .tn-r { right: var(--sp-2); }
-  .tn-dum { position: absolute; left: var(--hx); top: var(--hy); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
-    border: 2px solid var(--surface); box-shadow: 0 0 0 2px var(--accent); pointer-events: none; }
-  .tn input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }   /* keyboard and screen readers */
-  .tn-credit { display: block; margin-top: var(--sp-1); }
-  .tn-big { display: inline-block; margin-top: var(--sp-1); color: var(--accent); font-weight: 600; }
-  .misto-mapbtn a { font-weight: 600; }
-  .house-body h3 { font-size: var(--fs-h3); margin-bottom: var(--sp-2); }
-  .house-doba { color: var(--ink-3); font-size: var(--fs-small); font-family: var(--font-sans); }
-  .house-body h4 { font: 700 var(--fs-meta)/1.2 var(--font-sans); color: var(--ink-3); margin: var(--sp-3) 0 var(--sp-1); }
-  .house-state { margin: 0; color: var(--ink-2); }
-  .house-people { margin: 0; padding-left: 1.1em; font-size: var(--fs-small); line-height: var(--lh-ui); }
-  .misto-later { list-style: none; margin: 0; padding: 0; }
-  .misto-later li { border-top: 1px solid var(--rule); padding: var(--sp-3) 0; font-size: var(--fs-small); line-height: var(--lh-ui); color: var(--ink-2); }
-  .misto-later b { color: var(--ink); }
-  .misto-later a { color: var(--accent); }
   .m-more summary { cursor: pointer; font: 600 var(--fs-small)/1.2 var(--font-sans); color: var(--accent); padding-block: var(--sp-2); }
-  .house-people a, .misto-quotes a { color: var(--accent); }
-  .house-src { font-size: var(--fs-meta); color: var(--ink-3); margin-top: var(--sp-3); line-height: var(--lh-ui); }
-  .house-src + .house-src { margin-top: var(--sp-1); }
-  .house-owners { margin: 0; padding-left: 1.1em; font-size: var(--fs-small); line-height: var(--lh-ui); }
-  .house-owners .num { font-weight: 600; }
-  .house-owner-src { color: var(--ink-3); font-size: var(--fs-meta); }
-  .house-mem { margin: var(--sp-2) 0 0; padding-left: var(--sp-4); border-left: 3px solid var(--accent-line); }
-  .house-mem blockquote { margin: 0; }
-  .house-mem p { margin: 0; font: italic 400 1.0625rem/1.55 var(--font-serif); color: var(--ink); }
-  .house-mem figcaption { margin-top: var(--sp-1); font: 400 var(--fs-meta)/1.4 var(--font-sans); color: var(--ink-3); }
-  .house-mem figcaption a { color: var(--accent); }
-  .house-prints { grid-template-columns: repeat(auto-fill, minmax(150px, 13rem)); margin-top: var(--sp-2); }
+  .misto-quotes a { color: var(--accent); }
   .misto-quotes { list-style: none; margin: 0; padding: 0; }
   .misto-quotes li { border-top: 1px solid var(--rule); padding: var(--sp-3) 0; display: grid; gap: var(--sp-1); }
   .q-year { font-size: var(--fs-meta); color: var(--ink-3); font-variant-numeric: tabular-nums; }
   .misto .m-quote { font-family: var(--font-serif); font-size: var(--fs-small); line-height: var(--lh-body); color: var(--ink-2); }
   .next { margin-top: var(--sp-7); }
+  @media (max-width: 767.98px) {
+    .misto-hero { height: 320px; }
+    .misto-hero::after { background: linear-gradient(to bottom, var(--paper) 36%, transparent 60%); }
+    .misto-all { display: none; }   /* Místa in the breadcrumb leads there */
+  }
   @media (max-width: 899.98px) {
-    .misto-grid { grid-template-columns: 1fr; }
+    .misto-grid.has-side { grid-template-columns: 1fr; }
     .misto-side { position: static; order: -1; }
-    .house, .house.has-tn { grid-template-columns: 1fr; }
   }
 </style>
-
-<script>
-  import '../scripts/person.ts';   // the photo lightbox for family photos on a house card
-  // then/now slider in the house cards: drag anywhere on the picture (mouse or finger); the hidden range input
-  // carries the arrow keys and the screen-reader value.
-  document.querySelectorAll<HTMLElement>('.tn').forEach((tn) => {
-    const input = tn.querySelector('input')!;
-    const set = (v: number) => {
-      const pct = Math.max(0, Math.min(100, v));
-      tn.style.setProperty('--pos', `${pct}%`);
-      input.value = String(Math.round(pct));
-    };
-    const fromEvent = (e: PointerEvent) => { const r = tn.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
-    let drag = false;
-    tn.addEventListener('pointerdown', (e) => { drag = true; tn.setPointerCapture(e.pointerId); fromEvent(e); input.focus({ preventScroll: true }); });
-    tn.addEventListener('pointermove', (e) => { if (drag) fromEvent(e); });
-    for (const type of ['pointerup', 'pointercancel']) tn.addEventListener(type, () => { drag = false; });
-    input.addEventListener('input', () => set(Number(input.value)));
-  });
-</script>

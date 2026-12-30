@@ -37,18 +37,60 @@
   "prijmeni": {
     "novak": {
       "stav": "ok",
-      "typ": "puvod",
+      "typ": "pôvod",
       "vyznam": "Nový človek v obci, prisťahovalec.",
       "dnes": "Najčastejšie české priezvisko.",
       "nejstarsi": "kováč v Ostřetíne, asi 1665",
-      "zdroj": "0l841q5k62u"
+      "zdroj": "1f3cfhad0mn"
     },
     "kucera": {
       "stav": "ok",
-      "typ": "prezdivka",
+      "typ": "prezývka",
       "vyznam": "Podľa kučeravých vlasov.",
-      "nejstarsi": "mlynár v Slatiňanoch",
-      "zdroj": "1qumlsdec43"
+      "nejstarsi": "mlynár v Slatiňanoch, narodený 1773",
+      "zdroj": "1ogfifks1ml"
+    },
+    "pokorny": {
+      "stav": "ok",
+      "typ": "prezývka",
+      "vyznam": "Človek tichý a skromný.",
+      "nejstarsi": "sedliak v Dolnej Rovni, narodený 1799",
+      "zdroj": "2eziksz5gwm"
+    },
+    "kral": {
+      "stav": "ok",
+      "typ": "prezývka",
+      "vyznam": "Prezývka, často podľa úlohy kráľa v ľudovej hre alebo na fašiangy.",
+      "nejstarsi": "roľník v Holiciach, narodený 1832",
+      "zdroj": "1jxn8lk7kxx"
+    },
+    "hruby": {
+      "stav": "ok",
+      "typ": "prezývka",
+      "vyznam": "V starej češtine veľký, silný človek.",
+      "nejstarsi": "súkenník v Chocni, narodený 1779",
+      "zdroj": "2darvjrboox"
+    },
+    "dvorak": {
+      "stav": "ok",
+      "typ": "povolanie",
+      "vyznam": "Gazda na dvore, teda na väčšom slobodnom statku.",
+      "nejstarsi": "tkáč v Nasavrkách, narodený 1740",
+      "zdroj": "1769ijee041"
+    },
+    "simek": {
+      "stav": "ok",
+      "typ": "meno po otcovi",
+      "vyznam": "Domácka podoba mena Šimon.",
+      "nejstarsi": "stolár v Chrudimi, narodený 1736",
+      "zdroj": "0q9jnn4onr6"
+    },
+    "vondracek": {
+      "stav": "ok",
+      "typ": "meno po otcovi",
+      "vyznam": "Od Vondru, ľudovej podoby mena Ondřej.",
+      "nejstarsi": "Luže, narodený 1777",
+      "zdroj": "1qzu3su81f8"
     }
   },
   "slovnik": {

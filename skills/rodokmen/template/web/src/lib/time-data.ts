@@ -1,5 +1,5 @@
-// The timeline's data from structured export fields only: birth/death Datum,
-// event years, records (kind, year, people). TPerson is also the page's JSON slice for the browser (alive()).
+// Lives and ages from structured export fields only: birth/death Datum,
+// event years, records (kind, year, people). TPerson is what alive() reads.
 import { isLifeRecord, site, type Person, type RecordEntry } from './site';
 import { who } from './people';
 import { EVENTS, refSlug, type EraEvent } from './eras';
@@ -40,6 +40,7 @@ export function ownRecords(p: Person): RecordEntry[] {
     return !marriageY || marriageY === r.y;
   });
 }
+
 export const marriageYear = (p: Person) => { const e = p.events.find((x) => x.type === 'marriage' && (x.date?.y || x.years?.length)); return e?.date?.y ?? e?.years?.[0] ?? null; };
 
 export function tPerson(p: Person): TPerson {

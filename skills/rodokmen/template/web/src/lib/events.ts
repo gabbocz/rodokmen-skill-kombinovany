@@ -6,6 +6,7 @@ import { dateWords, listWords, type DateValue } from './dates';
 import { cap, esc, plainHtml, unsureHtml } from './plain';
 import { inPlace, placeName } from './places';
 import { link } from './links';
+import { houseKey } from './house-keys';
 import { records, who, type Life } from './people';
 import { eventIn } from './translations';
 import { pick, type Lang } from '../i18n';
@@ -22,6 +23,7 @@ export interface Row {
   textLang?: 'cs';         // set on non-Czech pages when the sentence is Czech data text
   source: { kind: SourceKind; record?: RecordEntry; note?: string } | null;
   year: number | null;
+  event?: LifeEvent;       // what the row was made of; none for history
 }
 
 const ORD_CS = ['', 'první', 'druhý', 'třetí', 'čtvrtý'];
@@ -30,11 +32,12 @@ const ORD_EN = ['', 'first', 'second', 'third', 'fourth'];
 const YEARS_SK: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'rok', few: 'roky' };
 const NBSP = String.fromCharCode(0xa0);
 
-function where(e: LifeEvent, lang: Lang): string {
+export function where(e: LifeEvent, lang: Lang): string {
   const name = placeName(e.place, e.placeName);
   if (!name) return '';
   const house = e.house ? pick(lang, { cs: `, dům č.${NBSP}${e.house}`, sk: `, dom č.${NBSP}${e.house}`, en: `, house no.${NBSP}${e.house}` }) : '';
-  const place = esc(inPlace(name, lang));
+  const place = esc(inPlace(name, lang)), known = houseKey(e.place, e.house);
+  if (known && !e.placeUncertain) return ` ${place}, <a class="plink" href="${link.house(lang, e.place, e.house!)}">${house.slice(2)}</a>`;
   return ` ${e.placeUncertain ? unsureHtml(place, lang) : place}${house}`;
 }
 
@@ -175,19 +178,19 @@ function dateOf(e: LifeEvent, lang: Lang): { text: string; approx: boolean; year
   return { text: '', approx: false, year: null };
 }
 
-export function lifeRows(p: Life, lang: Lang): Row[] {
+export function lifeRows(p: Life, lang: Lang, history = true): Row[] {
   const rows: Row[] = p.events.map((e) => {
     const d = dateOf(e, lang);
     const s = sentence(p, e, lang);
     return {
       kind: e.type, date: d.text, approx: d.approx, uncertain: !!e.date?.uncertain, main: s.main, sub: s.sub,
-      textLang: s.czechText ? 'cs' : undefined, source: sourceOf(p, e, lang), year: d.year,
+      textLang: s.czechText ? 'cs' : undefined, source: sourceOf(p, e, lang), year: d.year, event: e,
     };
   });
   // Dated rows in time order; undated ones (an occupation without a year) keep their place after them.
   const dated = rows.filter((r) => r.year !== null).sort((a, b) => a.year! - b.year!);
   const undated = rows.filter((r) => r.year === null);
-  const eras = p.eras === false ? [] : eraRows(p, lang);   // PARTNERI with doby=False: the villages' history is not theirs
+  const eras = p.eras === false || !history ? [] : eraRows(p, lang);   // PARTNERI with doby=False: the villages' history is not theirs
   return [...[...dated, ...eras].sort((a, b) => a.year! - b.year!), ...undated];
 }
 

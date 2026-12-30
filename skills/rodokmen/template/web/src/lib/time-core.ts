@@ -1,5 +1,5 @@
-// Lives on a time axis, shared by the build (timeline rows, era pages' "who was alive")
-// and the browser (year cursor, phone sheet "V roce X žili"). Pure TypeScript, no DOM.
+// Lives on a time axis, shared by the build (era pages' "who was alive", the map)
+// and the browser. Pure TypeScript, no DOM.
 // Honest dates: a bar is drawn only for what the records say. Exact = solid, square end; approximate = the end
 // fades over ±5 years; "mezi A a B" = solid to A, hatched to B; "před/po" = hatched to the bound or a fade after
 // it; unknown death = solid to the last attested year, then a 15-year fade, never a guessed end; unknown birth =

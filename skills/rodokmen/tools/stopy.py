@@ -6,6 +6,8 @@ Použití (z kořene projektu):
                                   příjmení má někdo z rodokmenu
   stopy.py domy [obec [čp.]]   -> domy, o kterých mluví víc zpráv: roky a příjmení v pořadí, jak se v domě objevila (dřívější
                                   hospodář bývá tchán); s číslem domu vypíše všechny zprávy podle let
+  stopy.py domy --chybi [obec] -> co ještě zjistit o domech rodiny (majitelé, mapa, osud domu, text, fotka), od domu,
+                                  ve kterém žilo nejvíc předků; kde hledat: portaly.md → Dějiny domu
 
 Čte `shrnuti` v data/zaznamy.json a fakta v data/osoby.py. Je to návod, kde hledat, ne doklad: kmotři bývali i ustálení
 (učitel, kostelník, porodní bába) a dům mohl změnit majitele prodejem (metodika.md → Okruh rodiny a sousedů).
@@ -98,7 +100,8 @@ def kmotri(P, SIDE, zaznamy, jen=None):
     return len(vyber)
 
 
-def domy(P, SIDE, zaznamy, mista, obec=None, cp=None):
+def zpravy_domu(P, SIDE, zaznamy, mista):
+    """{(obec, čp.): {(rok, zdroj): (popis, lidé)}} ze zápisů a faktů."""
     patri, kde = koho(P, SIDE), Places({n: {"lat": 0, **e} for n, e in mista.items()})
     nazvy = {slug: n for n, slug in kde.by_name.items()}
     dum = collections.defaultdict(dict)
@@ -116,7 +119,11 @@ def domy(P, SIDE, zaznamy, mista, obec=None, cp=None):
                 pridej(f, rok(f), f"{p.get('n')} (č. {k}): {f}", k, [p.get("n", "")])
     for z in zaznamy:
         pridej(z.get("shrnuti"), rok(z.get("datum")), f"{z.get('nazev', z['klic'])}  ({z['klic']})", z["klic"], [n for _, n in patri[z["klic"]]])
-    vyber = []
+    return dum
+
+
+def domy(P, SIDE, zaznamy, mista, obec=None, cp=None):
+    dum, vyber = zpravy_domu(P, SIDE, zaznamy, mista), []
     for (ves, c), zpravy in dum.items():
         if len(zpravy) < 2 or obec and ves.lower() != obec.lower() or cp and c != cp:
             continue
@@ -136,7 +143,39 @@ def domy(P, SIDE, zaznamy, mista, obec=None, cp=None):
     return len(vyber)
 
 
+def chybi(P, SIDE, zaznamy, mista, obec=None):
+    cesta = lambda n: os.path.join(ROOT, "data", n)   # noqa: E731
+    nacti_json = lambda n, jinak: json.load(open(cesta(n), encoding="utf-8-sig")) if os.path.exists(cesta(n)) else jinak   # noqa: E731
+    karty = {(h.get("obec"), str(h.get("cp"))): h for h in nacti_json("domy.json", {}).get("domy", [])}
+    s_fotkou = {d for x in nacti_json("dokumenty.json", []) for d in x.get("domy", [])}
+    dum = {(ves, str(c)): z for (ves, c), z in zpravy_domu(P, SIDE, zaznamy, mista).items()}
+    vyber = []
+    for klic in {*karty, *(k for k, z in dum.items() if len(z) > 1)}:
+        ves, c = klic
+        if obec and str(ves).lower() != obec.lower():
+            continue
+        h, lidi = karty.get(klic) or {}, {n for _, l in dum.get(klic, {}).values() for n in l if n}
+        mapa = h.get("mapa") or {}
+        ceho = [co for co, je in (("majitelé", (h.get("majitele") or {}).get("rada")), ("stará mapa", mapa.get("obrazek")),
+                                  ("dnešní místo (georef)", mapa.get("georef") or not mapa.get("obrazek")), ("osud domu", h.get("udalosti")),
+                                  ("text (kontext)", h.get("kontext")), ("fotka", h.get("id") in s_fotkou)) if not je]
+        if ceho:
+            vyber.append((-max(len(lidi), len(h.get("lidi") or [])), str(ves), c, bool(h), ceho))
+    vyber.sort()
+    for n, ves, c, ma, ceho in vyber[:NEJVIC]:
+        print(f"{ves} čp. {c} ({-n} {'předek' if n == -1 else 'předci' if -5 < n < -1 else 'předků'}): " + ("" if ma else "není v domy.json; ") + "chybí " + ", ".join(ceho))
+    if len(vyber) > NEJVIC:
+        print(f"(a dalších {len(vyber) - NEJVIC}; výběr zúží obec)")
+    if vyber:
+        print("Kde hledat a v jakém pořadí: reference/portaly.md → Dějiny domu. Co neseženeš na webu, dej do data/archivni_dotazy.md.")
+    return len(vyber)
+
+
 def main(a):
+    if a[:2] == ["domy", "--chybi"] and len(a) < 4:
+        if not chybi(*nacti(), *a[2:]):
+            print("U žádného domu nic nechybí, nebo o domech rodiny ještě nic nevíme.")
+        return 0
     if not (a and (a[0] == "kmotri" and len(a) < 3 or a[0] == "domy" and len(a) < 4 and (len(a) < 3 or a[2].isdigit()))):
         sys.exit(__doc__.strip())
     P, SIDE, zaznamy, mista = nacti()

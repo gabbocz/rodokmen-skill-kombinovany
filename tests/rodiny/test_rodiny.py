@@ -18,6 +18,8 @@ BEHY = {
     "fan_chart": ["fan_chart.py", "pracovni/vejir.svg", "--web", "pracovni/odkazy.json"],
     "mezery": ["mezery.py"],
     "dalsi": ["dalsi.py"],
+    "priciny": ["dalsi.py", "--priciny"],
+    "zdravi": ["zdravi.py"],
     "napady": ["napady.py"],
     "ged": ["ged_export.py", "--bez-obrazku", "--vystup", "pracovni/verejny.ged"],
     "ged_zijici": ["ged_export.py", "--bez-obrazku", "--zijici", "--vystup", "pracovni/vse.ged"],
@@ -102,6 +104,17 @@ def test_nastroj_dobehne(projekty, rodina, beh):
     assert r.returncode == 0 and "Traceback" not in r.stdout + r.stderr, (r.stdout + r.stderr)[-3000:]
 
 
+@pytest.mark.parametrize("rodina", [r.__name__ for r in RODINY])
+def test_priciny_a_zdravi(projekty, rodina):
+    """Kdo nemá příčinu, je v přehledu jako nezjištěný; nikdo dvakrát a nic se nehlásí jako rodinný výskyt bez údajů."""
+    p = projekty[rodina]
+    stranka = p.cti("zdravi", "zdravotni_historie.html")
+    assert "None" not in stranka and "None" not in p.vystup("priciny")
+    assert "Zapsáno:" not in stranka
+    lidi = [r for r in p.vystup("priciny").splitlines() if r.startswith("    ") and "†" in r]
+    assert len(lidi) == len(set(lidi))
+
+
 def jmena(ged):
     return re.findall(r"(?m)^1 NAME (.+)$", ged.split("0 @U1@ SUBM")[1].split("\n", 2)[2])
 
@@ -152,7 +165,7 @@ def test_jen_od_rodiny(projekty):
 
 def test_skoro_bez_roku(projekty):
     p = projekty["skoro_bez_roku"]
-    assert jmena(p.ged())[:5] == ["Žijící osoba"] * 3 + ["Žijící osoba", "Chráněná osoba"]
+    assert jmena(p.ged())[:5] == ["Žijící osoba"] * 3 + ["Žijící osoba", "Florián /Hruška/"]
     assert "Matouš /Hruška/" in p.ged()
 
 
@@ -165,7 +178,7 @@ def test_dve_manzelstvi(projekty):
 
 def test_male_dite(projekty):
     p = projekty["male_dite"]
-    assert set(jmena(p.ged())) == {"Žijící osoba", "Chráněná osoba"}
+    assert set(jmena(p.ged())) == {"Žijící osoba", "Ervín /Krejčí/"}
     assert "Matyáš /Krejčí/" in jmena(p.ged("vse"))
     assert "Matyáš" not in p.ged()
 

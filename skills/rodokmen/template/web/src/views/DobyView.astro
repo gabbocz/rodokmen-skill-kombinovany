@@ -7,7 +7,7 @@
 // line expansion, tooltips, the era drawer and the phone strip.
 import { eraPicture } from '../lib/thumbs';
 import Base from '../layouts/Base.astro';
-import Crumb from '../components/Crumb.astro';
+import PageHead from '../components/PageHead.astro';
 import '../styles/doby.css';
 import EventCard from '../components/doby/EventCard.astro';
 import { site, type Person } from '../lib/site';
@@ -15,13 +15,14 @@ import { EVENTS, erasIn, eventsOf } from '../lib/eras';
 import { eventIn, pageNote, lineIn } from '../lib/translations';
 import TrNote from '../components/TrNote.astro';
 import SubNav from '../components/SubNav.astro';
-import { Y1, barHTML, colorVar, desktopPos, makePlan, phonePos, yearsEvery, type Plan } from '../lib/time-core';
+import { Y1, barHTML, colorVar, desktopPos, makePlan, phonePos, yearsEvery } from '../lib/time-core';
 import { Y0 } from '../lib/span';
 import { PEOPLE, T_PEOPLE, familyEvents, lifeWords, marriageYear, ownRecords, planOf } from '../lib/time-data';
 import { link } from '../lib/links';
 import { relationMap, relationText } from '../lib/people';
 import { dateWords } from '../lib/dates';
 import { esc } from '../lib/plain';
+import { labelRows } from '../lib/label-levels';
 import { useT, type Key, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -44,6 +45,9 @@ const GL = {
   Z: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 3.6 10.4 10.4M10.4 3.6 3.6 10.4"/></svg>',
 };
 const DP = desktopPos(Y0), PP = phonePos(Y0);
+// Every era's name on one line over a bar as long as the era, in as few rows as they fit; the island measures again.
+const PX = 968 / (Y1 - Y0);
+const eraRows = labelRows(ERAS.map((e) => (e.a - Y0) * PX), ERAS.map((e) => e.name.length * 7.2), 968);
 const eraHref = (id: string, n?: number) => link.era(lang, id) + (n != null ? `#u-${n}` : '');
 
 function marks(p: Person): string {
@@ -104,8 +108,16 @@ const legendBars = [
 ];
 const glyphs = [`<span class="tk tk-N">${GL.N}</span>`, `<span class="tk tk-O">${GL.O}</span>`, `<span class="tk tk-Z">${GL.Z}</span>`, '<i class="dm dm-rodina"></i>', '<i class="mr"></i>'];
 
-// Phone strip: the 15 kmen rows, 3 px each.
-const strip = KMEN.map((p) => `<div class="tm-r" style="--c:${colorVar(planOf.get(p.slug)!.p.c)}">${barHTML(planOf.get(p.slug)!, PP)}</div>`).join('');
+// Phone strip: 15 lives spread evenly over the years, 3 px each.
+const bornY = (p: Person) => p.birth?.date?.y ?? p.attested?.[0]?.y ?? 0;
+const lives = PEOPLE.filter((p) => planOf.has(p.slug) && bornY(p)), spread: Person[] = [];
+const from = Math.min(...lives.map(bornY)), to = Math.max(...lives.map(bornY));
+for (let i = 0; i < 15 && spread.length < lives.length; i++) {
+  const y = from + ((to - from) * i) / 14;
+  spread.push(lives.filter((p) => !spread.includes(p)).reduce((a, b) => (Math.abs(bornY(b) - y) < Math.abs(bornY(a) - y) ? b : a)));
+}
+spread.sort((a, b) => bornY(b) - bornY(a));
+const strip = spread.map((p) => `<div class="tm-r" style="--c:${colorVar(planOf.get(p.slug)!.p.c)}">${barHTML(planOf.get(p.slug)!, PP)}</div>`).join('');
 const imgOf = (e: (typeof ERAS)[number]) => e.images[0];
 
 const S: Record<string, string> = {};
@@ -129,19 +141,19 @@ const json = JSON.stringify({
 <Base lang={lang} path="/pribehy/doby/" nav="stories" title={t('doby.title')}>
   <div class="doby" id="doby" style={`--span:${Y1 - Y0}`}>
     <section class="wrap tl" aria-labelledby="tl-h1">
-      <header class="tl-top">
-        <div><Crumb lang={lang} items={[{ label: t('nav.stories'), href: link.stories(lang) }]} /><h1 id="tl-h1">{t('doby.title')}</h1><p class="lead">{t('doby.lead')}</p><TrNote lang={lang} notes={notes} /><SubNav lang={lang} section="stories" current="times" /></div>
-        <div class="tl-tools js-only"><button type="button" class="tl-btn" data-act="all">{t('doby.expand_all')}</button></div>
-      </header>
-      <div class="tl-legend"><b class="lg-h">{t('doby.how')}</b>
+      <PageHead lang={lang} title={t('doby.title')} titleId="tl-h1"><SubNav slot="tabs" lang={lang} section="stories" current="times" /><TrNote lang={lang} notes={notes} /></PageHead>
+      <div class="tl-bar">
+        <details class="tl-how"><summary>{t('doby.how')}</summary><div class="tl-legend">
         <ul>{legendBars.map((b, i) => <li data-tip={i === 4 || i === 6 ? t(`doby.lgt_${i}` as Key) : undefined} tabindex={i === 4 || i === 6 ? 0 : undefined}><span class="lg-bar" style="--c:var(--ink-2)" set:html={b} /><span>{t(`doby.lg_${i}` as Key)}</span></li>)}</ul>
         <ul class="lg-g">{glyphs.map((g, i) => <li><span class="lg-gl" set:html={g} /><span>{t(`doby.lgg_${i}` as Key)}</span></li>)}</ul>
+        </div></details>
+        <button type="button" class="tl-btn js-only" data-act="all">{t('doby.expand_all')}</button>
       </div>
       <div class="tl-chart" data-chart>
-        <div class="tl-eras"><div class="tl-lab tl-lab-h"><span>{t('doby.eras')}</span></div>
-          <div class="tl-plot">{ERAS.map((e) => (
-            <a class="era" href={eraHref(e.id)} data-era={e.id} style={`left:${DP.pos(e.a)};width:${DP.len(e.b - e.a)}`} aria-label={`${e.name}, ${e.roky}`}>
-              <span class="era-n" lang={ic(e)}>{e.name}</span><span class="era-y">{e.roky}</span>
+        <div class="tl-eras" style={`--rows:${Math.max(...eraRows.map((x) => x.row)) + 1}`}><div class="tl-lab tl-lab-h"><span>{t('doby.eras')}</span></div>
+          <div class="tl-plot">{ERAS.map((e, i) => (
+            <a class="era" href={eraHref(e.id)} data-era={e.id} style={`left:${DP.pos(e.a)};width:${DP.len(e.b - e.a)};--lv:${eraRows[i].row};--back:${eraRows[i].shift.toFixed(0)}px`} data-tip={`${e.name}\n${e.roky}`} aria-label={`${e.name}, ${e.roky}`}>
+              <span class="era-n" lang={ic(e)}>{e.name}</span>
             </a>))}
           </div>
         </div>
@@ -158,6 +170,9 @@ const json = JSON.stringify({
     </section>
 
     <section class="tm" aria-labelledby="tm-h1">
+      <div class="wrap tm-intro">
+        <PageHead lang={lang} title={t('doby.title')} titleId="tm-h1"><SubNav slot="tabs" lang={lang} section="stories" current="times" /><TrNote lang={lang} notes={notes} /></PageHead>
+      </div>
       <div class="tm-strip js-only" role="button" tabindex="0" aria-label={t('doby.tap_strip')}>
         <div class="tm-sh"><b class="tm-year">{ERAS[0].roky.slice(0, 4)}</b><span class="tm-hint">{t('doby.tap_strip')}</span></div>
         <div class="tm-plot">
@@ -166,10 +181,6 @@ const json = JSON.stringify({
           <div class="tm-cur"></div>
         </div>
         <div class="tm-ax" aria-hidden="true">{yearsEvery(Y0, Y1, 50).map((y) => <span style={`left:${PP.pos(y)}`}>{y}</span>)}</div>
-      </div>
-      <div class="wrap tm-intro">
-        <Crumb lang={lang} items={[{ label: t('nav.stories'), href: link.stories(lang) }]} />
-        <h1 id="tm-h1">{t('doby.title')}</h1><p class="lead">{t('doby.lead')}</p><TrNote lang={lang} notes={notes} /><SubNav lang={lang} section="stories" current="times" />
       </div>
       {ERAS.map((e) => {
         const img = imgOf(e);

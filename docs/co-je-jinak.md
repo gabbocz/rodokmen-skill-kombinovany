@@ -2,9 +2,8 @@
 
 # Co je jinak než v původním skillu
 
-Základ je pořád Jindřichův: fáze práce od rozhovoru po web, nástroje pro archivy a jejich brzda, výřezy s přepisem
-a překladem, formát dat i stavy jistoty (`doc`, `prob`, `fam`, `mh`). Po předcích z něj vyrostl na jednom velkém
-rodokmenu (230 předků, 92 sezení) a změny míří hlavně na tři věci:
+Od Jindřicha Šaršona je základ: fáze práce od rozhovoru po web, nástroje pro archivy a jejich brzda, výřezy s přepisem
+a překladem, formát dat i stavy jistoty (`doc`, `prob`, `fam`, `mh`). Změny v Po předcích míří hlavně na tři věci:
 
 - **U velkého stromu se chyby sčítají.** Jeden špatně určený Jan Novák znamená celou větev cizích lidí. Část pravidel
   z původních návodů je proto podmínkou při každém zápisu a hlídá je i `kontrola.py`, další pravidla přibyla.
@@ -75,7 +74,7 @@ Staví na původní metodice a na výzkumných postupech z forku rodokmen v2. N�
 
 ## Velký projekt a práce s rodinou
 - **`reference/provoz.md`:** rodokmen ve víc sezeních naráz: role sezení, kola, předávání, validační a kontextová
-  kola, krátký `STAV.md`. Vznikl na skutečném projektu (92 sezení za tři týdny, 230 předků do 9. generace).
+  kola, krátký `STAV.md`. Vznikl na skutečném projektu.
 - **`mezery.py`:** kolik předků známe v každé generaci a čtvrtině stromu a kde chybí rodič. Podle toho se plánuje další
   kolo.
 - **`reference/rodina.md`:** kontakt s příbuznými přes vás, arch otázek pro příbuzného, vzpomínky jako data,
@@ -111,8 +110,8 @@ Web i kniha fungují s původními daty; každý nový soubor jen přidá část
 | Soubor nebo pole | Co přidá | Kde se to ukáže |
 |---|---|---|
 | `vzpominky.json` | vyprávění rodiny s tím, kdo ho vyprávěl a kdy | stránka osoby, Vzpomínky, kniha |
-| `domy.json` | domy předků s výřezem staré mapy a řadou majitelů z gruntovní knihy | stránka obce, kapitola rodu v knize |
-| `casova_osa.json` | doby a události: velké dějiny, okamžiky ze zápisů, střípky z kronik | Doby a události, kniha |
+| `domy.json` | domy předků s výřezem staré mapy a řadou majitelů z gruntovní knihy | stránka domu a obce, kapitola rodu v knize |
+| `casova_osa.json` | doby a události: velké dějiny, okamžiky ze zápisů, střípky z kronik | V čase, kniha |
 | `kontext.json` | ověřené pozadí obcí, řemesel a událostí (epidemie, války) se zdroji | úvod obce, „Co prožil“ |
 | `koreny.json` | karty příjmení a krajů: nejstarší předek, význam jména jen se zdrojem | Jména |
 | `pribeh_<rod>.md` | další rodové příběhy vedle hlavního | Příběhy, kniha |
@@ -124,16 +123,16 @@ Web i kniha fungují s původními daty; každý nový soubor jen přidá část
 
 ## Web: pět částí místo jedné dlouhé stránky
 Původní web dával všechno na úvodní stránku (příběh, zajímavosti, mapa, rody, vějíř) a k tomu seznamy, karty
-a výzkumný deník. Web z Po předcích je postavený jako kniha k prohlížení: **Domů, Strom, Příběhy, Místa a Archiv**, česky,
+a výzkumný deník. Web z Po předcích je postavený jako kniha k prohlížení: **Domů, Rodokmen, Příběhy, Místa a Archiv**, česky,
 slovensky (`/sk/`) a anglicky (`/en/`). Výzkumný deník na web nejde, protože jmenuje i cizí lidi. Návod: `reference/web.md`.
 
 | Část | Co tam je |
 |---|---|
-| **Domů** | kdo jsme a odkud, dveře do stromu, příběhů, míst a doby, výročí dne, vzpomínka dne |
-| **Strom** | vějíř předků (na telefonu žebřík), karta osoby; stránka osoby se shrnutím, vzpomínkami, „co prožil“, životní cestou se zdroji a „Jak to víme“ |
-| **Příběhy** | rodové příběhy, Vzpomínky, Doby a události, Jak se žilo, U nás v rodině se zajímavostmi, Jména |
-| **Místa** | mapa obcí s rody a sňatky mezi nimi; stránka obce s domy na starých mapách a posuvníkem tehdy/dnes |
-| **Archiv** | Co přibylo (z historie gitu), Co hledáme s přehledem pokrytí, Zápisy, Fotky |
+| **Domů** | kdo jsme a odkud, dveře do rodokmenu, příběhů, míst a na časovou osu, výročí dne, vzpomínka dne |
+| **Rodokmen** | vějíř předků (na telefonu žebřík), celý strom i se sourozenci, seznam; „Ukaž mi“; stránka osoby se shrnutím, vzpomínkami, „co prožil“, životní cestou se zdroji a „Jak to víme“ |
+| **Příběhy** | rodové příběhy a Jak se žilo, Vzpomínky, U nás v rodině se zajímavostmi a příjmeními, časová osa V čase a stránky dob |
+| **Místa** | mapa obcí s rody a sňatky mezi nimi; stránka obce a stránka každého domu s jeho dějinami, starou mapou a posuvníkem tehdy/dnes |
+| **Archiv** | Co přibylo (z historie gitu), Stále zkoumáme s přehledem pokrytí, Zápisy, Fotky |
 
 Navíc v hlavičce: **Kdo jsi?** (návštěvník si vybere sebe a příbuzenská slova se přepočítají z jeho pohledu)
 a **Doplnit** (+): příbuzný pošle vzpomínku, opravu, nový záznam nebo fotku do schránky, odkud ji Claude stáhne

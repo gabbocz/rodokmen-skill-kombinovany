@@ -2,7 +2,7 @@
 // The translations are hand-kept files in web/preklady/ (format and states in preklady-core.mjs). On a page in
 // that language a translated text replaces the Czech; a text without one stays Czech with lang="cs". Every result
 // says which language it is in (`cz`) and whether it is still a draft, so pages can show the right note.
-import { site, SITE_NAME, type TimelineEvent } from './site';
+import { site, OWNER, type TimelineEvent } from './site';
 import doby from '../data/doby.json';
 import { entryFor, eventKey, statusOf, units } from './preklady-core.mjs';
 import { SITE_LANGS, type Lang } from '../i18n';
@@ -43,8 +43,8 @@ export const eventIn = <E extends TimelineEvent>(e: E, lang: Lang): Localized<E>
 /** A family line with its name ("Novákové") and description in the page's language. */
 export const lineIn = <L extends { k: number; name: string; desc?: string }>(l: L, lang: Lang): Localized<L> =>
   ({ ...l, ...localized(`line:${l.k}`, { name: l.name, desc: l.desc }, lang) });
-/** The site's own name (web.json "nazev") in the page's language. */
-export const siteName = (lang: Lang) => localized('home:nazev', { nazev: SITE_NAME }, lang).nazev;
+/** Whose family tree it is (web.json "nazev") in the page's language; the site itself is always "Příběh naší rodiny" (site.name). */
+export const owner = (lang: Lang) => localized('home:nazev', { nazev: OWNER }, lang).nazev;
 
 /** One note for a page that shows several texts: "draft" when a draft translation is shown, "cz" when everything is
  *  still Czech, "some" when translated and Czech texts are mixed. */

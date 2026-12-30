@@ -2,16 +2,20 @@
 // and ages. Everything is computed here from the export at build time, so `npm run data` + build always refreshes it and
 // there is no text to keep up to date. Rules of the page: only people who have died; a chapter without enough data is
 // left out (thresholds in unas-core.ts), and a family with too few chapters keeps the plain Zajímavosti (UNAS = false).
-import { site, type Person, type Site } from './site';
-import { isLivingSlug, lineVars, ownRecord, portraitOf, relationText, who, yearsOf } from './people';
+import { site, type Cause, type Person, type Site } from './site';
+import { INK, causeInk, type CauseInk } from './ink';
+import { isLivingSlug, ownRecord, portraitOf, who } from './people';
 import { recordCrop } from './thumbs';
 import { ageAtDeath, type DateValue } from './dates';
 import { esc, initials } from './plain';
 import { FACTS } from './facts';
+import { kinOf } from './kin';
+import type { Relative } from './tree-kin';
 import { link } from './links';
+import { plainSurname, surnameFamilies } from './surnames';
 import { useT, type Key, type Lang } from '../i18n';
 import { tradeSk } from '../i18n/trades';
-import { TRADE, decadeWord, inMonth, numberWord } from '../i18n/unas';
+import { CAUSE, ORIGIN, TRADE, decadeWord, inMonth, numberWord } from '../i18n/unas';
 import * as core from './unas-core';
 import { MIN } from './unas-core';
 
@@ -35,11 +39,15 @@ const sameName = (p: Person) => p.sex + core.nameKey(first(p));
 const spelling = new Map(core.countBy(PEOPLE.filter(first), sameName).map(([name, all]) => [name, core.countBy(all, first)[0][0]]));
 /** The name in the spelling this family used most. */
 const nameOf = (p: Person) => spelling.get(sameName(p)) ?? first(p);
+/** Every ancestor's surname with its family, and how many of them carried it. */
+const familyNames = surnameFamilies(PEOPLE.map((p) => p.surname ?? ''));
+export const familyOf = (p: Person) => familyNames.get(plainSurname(p.surname)) ?? '';
+const carried = new Map(core.countBy(PEOPLE.filter(familyOf), familyOf).map(([name, all]) => [name, all.length]));
+export const carriers = (surname: string) => carried.get(familyNames.get(plainSurname(surname)) ?? plainSurname(surname)) ?? 0;
+export { dead as ancestor };
 export const shortName = (p: Person) => first(p) || who(p.slug)!.called;
 
 /* ------------------------------------------------------------------ handwriting (scripts/pismo.mjs) */
-type Ink = Record<string, { names: Record<string, { who: string; ink?: [number, number, number] }> }>;
-const INK = Object.values(import.meta.glob('../generated/pismo.json', { import: 'default', eager: true }) as Record<string, Ink>)[0] ?? {};
 const RECORD = new Map(site.records.map((rec) => [rec.key, rec]));
 export interface Hand { person: Person; img: string; ratio: number; y?: number; quality: number }
 const hands: Hand[] = [];
@@ -47,7 +55,7 @@ const ovals = new Map<string, string>();
 for (const [id, { names }] of Object.entries(INK)) {
   for (const [field, { ink, who: slug }] of Object.entries(names)) {
     const person = dead(slug);
-    if (!person) continue;
+    if (!person || field === 'pricina') continue;
     if (!ovals.has(person.slug)) ovals.set(person.slug, `/img/p/${id}-${field}.webp`);
     if (ink) hands.push({ person, img: `/img/p/${id}-${field}.png`, ratio: ink[0] / ink[1], y: RECORD.get(id)?.y, quality: ink[2] });
   }
@@ -61,7 +69,7 @@ export function ovalOf(slug: string): Oval {
 }
 const alive = (slug?: string | null) => !!slug && isLivingSlug(slug);
 /** A strip of an entry about this very person: one that only mentions them would pass for theirs. None where it could name someone living. */
-function cropOf(p: Person): { src: string; id: string } | null {
+export function cropOf(p: Person): { src: string; id: string } | null {
   const spouse = FAMILIES.some((f) => (f.father === p.slug && alive(f.mother)) || (f.mother === p.slug && alive(f.father)));
   if (spouse || alive(p.spouse) || alive(p.father) || alive(p.mother) || p.events.some((e) => alive(e.partner?.slug))) return null;
   const { key: own } = ownRecord(p) ?? {};
@@ -73,15 +81,17 @@ function cropOf(p: Person): { src: string; id: string } | null {
 }
 
 /* ------------------------------------------------------------------ names */
-export interface NameEntry { name: string; people: Person[]; hands: Hand[] }
+export interface NameEntry { name: string; people: Person[]; kin: Relative[]; count: number; hands: Hand[] }
 export const NAMES = (() => {
-  const all = PEOPLE.filter(first).sort(older);
+  const all = PEOPLE.filter(first).sort(older), { sibs, kids } = kinOf('cs');
+  const kin = [...sibs, ...kids].filter((r) => !site.living[r.id] && /^\p{Lu}/u.test(r.given));   // the same people "Ukaž mi" counts in Strom
   const of = (sex: string): NameEntry[] => core.countBy(all.filter((p) => p.sex === sex), nameOf).map(([name, people]) => {
     const own = hands.filter((h) => h.person.sex === sex && nameOf(h.person) === name);
-    return { name, people, hands: own.sort((a, b) => b.quality - a.quality).slice(0, 8).sort((a, b) => (a.y ?? 0) - (b.y ?? 0)) };
-  });
+    const beside = kin.filter((r) => r.sex === sex && core.nameKey(r.given.split(' ')[0]) === core.nameKey(name));
+    return { name, people, kin: beside, count: people.length + beside.length, hands: own.sort((a, b) => b.quality - a.quality).slice(0, 8).sort((a, b) => (a.y ?? 0) - (b.y ?? 0)) };
+  }).sort((a, b) => b.count - a.count);
   const m = of('M'), f = of('F');
-  const top = [m, f].map((x) => core.leaders(x.map(({ name, people }) => [name, people.length])));
+  const top = [m, f].map((x) => core.leaders(x.map(({ name, count }) => [name, count])));
   return all.length >= MIN.names && top[0] && top[1] ? { m, f, top: { m: top[0], f: top[1] } } : null;
 })();
 
@@ -165,6 +175,34 @@ export const AGES = (() => {
   return { all, steps, ...core.reached(all.map((x) => x.age)), oldest: all[0], fullest: Math.max(...steps.map((s) => s.people.length)) };
 })();
 
+/* ------------------------------------------------------------------ causes of death */
+export interface Death extends Cause { p: Person; ink?: CauseInk; age?: number }
+export const CAUSES = (() => {
+  const all: Death[] = PEOPLE.filter((p) => p.cause).map((p) => {
+    const age = ageAtDeath(p.birth?.date, p.death?.date);
+    return { ...p.cause!, p, ink: causeInk(p), age: age && !age.approx ? age.age : core.ageSaid(p.events.filter((e) => e.type === 'death').flatMap((e) => [e.text, ...(e.notes ?? [])]).join('; ')) };
+  }).sort((a, b) => (a.y ?? 9999) - (b.y ?? 9999));
+  if (all.length < MIN.causes) return null;
+  const lead = core.leadingCause(all.map((x) => x.group), Object.keys(CAUSE.cs));
+  const best = (list: Death[]) => [...list].sort((a, b) => (b.ink?.quality ?? 0) - (a.ink?.quality ?? 0));
+  const first = best(all.filter((x) => x.group === lead)).slice(0, 6), others = all.filter((x) => x.group !== lead);
+  const kinds = core.countBy(best(others), (x) => x.id).map(([, x]) => x);   // one of each cause before a second of any
+  const second = kinds.flatMap((x) => x.slice(0, 1)).concat(kinds.flatMap((x) => x.slice(1))).slice(0, 8);
+  const byYear = (list: Death[]) => list.sort((a, b) => (a.y ?? 9999) - (b.y ?? 9999));
+  const unborn = all.flatMap(({ p }) => {
+    const died = p.sex === 'M' && exact(p.death?.date);
+    return died ? PEOPLE.filter((x) => x.father === p.slug).flatMap((child) => {
+      const born = exact(child.birth?.date), months = born && core.bornAfter(died, born);
+      return months ? [{ father: p, child, months }] : [];
+    }) : [];
+  });
+  return {
+    all, lead, first: byYear(first), second: byYear(second),
+    kinds: all.length > first.length + second.length ? core.countBy(all, (x) => x.id) : [],   // more than the page can show in words: a list to press
+    of: PEOPLE.filter((p) => p.cause || (p.death?.date.y && p.death.date.q !== 'after')).length, unborn: unborn[0],
+  };
+})();
+
 /* ------------------------------------------------------------------ memory */
 export const MEMORY = (() => {
   const lives = new Map(PEOPLE.flatMap((p) => {
@@ -179,6 +217,15 @@ export const MEMORY = (() => {
     const next = all[i + 1], until = next && Math.min(next.to, l.to);
     return { p: l.p, left: x(l.from), width: x(l.to) - x(l.from), shared: next ? { years: until - l.from, left: x(l.from), width: x(until) - x(l.from) } : null };
   }) };
+})();
+
+/* ------------------------------------------------------------------ surnames (koreny.json) */
+/** Surnames by how they arose, the most common way first and the unexplained last. */
+export const ORIGINS = core.countBy([...site.names.prijmeni].sort((a, b) => carriers(b.jmeno) - carriers(a.jmeno) || a.jmeno.localeCompare(b.jmeno, 'cs')), (n) => core.originOf(n.typ))
+  .sort((a, b) => Number(a[0] === 'unknown') - Number(b[0] === 'unknown'));
+const fromWhat = (() => {
+  const [a, b] = ORIGINS.filter(([o]) => o !== 'unknown');
+  return a && a[1].length >= 3 && a[1].length > (b?.[1].length ?? 0) ? a[0] : null;
 })();
 
 /** Enough of the family is known for the page to say something; otherwise it stays the plain Zajímavosti. */
@@ -196,31 +243,14 @@ export function chapters(lang: Lang): Chapter[] {
   const t = useT(lang), out: Chapter[] = [];
   const add = (id: string, label: Key, says: string) => out.push({ id, label: t(label), says: sentence(says) });
   if (NAMES) add('jmeno', 'unas.nav_names', t('unas.names', { m: NAMES.top.m.join(t('unas.or')), f: NAMES.top.f.join(t('unas.or')) }));
+  if (site.names.prijmeni.length) add('prijmeni', 'unas.nav_surnames', fromWhat ? ORIGIN[lang][fromWhat][0] : t('unas.surnames_any'));
   if (WORK) add('prace', 'unas.nav_work', LIVING ? TRADE[lang][LIVING][0] : t('unas.work_any'));
   if (HOUSES.length) add('dum', 'unas.nav_house', t.n('unas.house', HOUSES[0].people.length, { w: numberWord(HOUSES[0].people.length, lang) }));
   if (BRIDES) add('nevesta', 'unas.nav_brides', t(`unas.brides_${BRIDES.distance}`));
   if (WEDDINGS) add('svatba', 'unas.nav_weddings', WEDDINGS.leaders.length ? t('unas.weddings', { month: WEDDINGS.leaders.map((m) => inMonth(m, lang)).join(t('unas.and')) }) : t('unas.weddings_any'));
   if (AGES) add('stari', 'unas.nav_age', t(`unas.age_${AGES.share}`, { decade: decadeWord(AGES.decade, lang) }));
+  if (CAUSES) add('smrt', 'unas.nav_cause', CAUSES.lead ? CAUSE[lang][CAUSES.lead] : t('unas.cause_any'));
   if (MEMORY) add('pamet', 'unas.nav_memory', t.n('unas.memory', MEMORY.lives.length, { w: numberWord(MEMORY.lives.length, lang), y: MEMORY.start }));
   if (FACTS.length) add('jednou', 'unas.nav_once', t('unas.once'));
-  return out;
-}
-
-export interface Card { n: string; y: string; r: string; h: string; l: string; o: Oval; j?: { t: string; cz: boolean }; p?: string; m?: string; z?: [src: string, what: string] }
-/** The small card a pressed name opens, for everyone the page mentions: read by scripts/unas.ts. */
-export function cards(slugs: Iterable<string>, lang: Lang): Record<string, Card> {
-  const t = useT(lang);
-  const out: Record<string, Card> = {};
-  for (const slug of new Set(slugs)) {
-    const w = who(slug)!, p = BY_SLUG.get(slug)!, job = jobs.get(slug), crop = cropOf(p), rec = crop && RECORD.get(crop.id);
-    const wed = FAMILIES.find((f) => (f.father === slug || f.mother === slug) && dead(f.father) && dead(f.mother));
-    const other = wed && who(wed.father === slug ? wed.mother : wed.father);
-    out[slug] = {
-      n: w.name, y: yearsOf(w, lang), r: relationText('nobody', slug, lang)?.[0] ?? '', h: link.person(lang, slug), l: lineVars(p.line), o: ovalOf(slug),
-      j: job && { t: jobWord(job.word, lang).text, cz: jobWord(job.word, lang).cz }, p: originOf(p)?.name,
-      m: other ? `× ${other.name}${wed.wedding?.date ? `, ${wed.wedding.date.y}` : ''}` : undefined,
-      z: crop && rec ? [crop.src, [t(`rec.kind_${rec.kind}`), rec.y].filter(Boolean).join(' ')] : undefined,
-    };
-  }
   return out;
 }

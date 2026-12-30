@@ -9,11 +9,12 @@ import { useT, type Lang } from '../../i18n';
 interface Props { slug: string; lang: Lang }
 const { slug, lang } = Astro.props;
 const t = useT(lang);
+const label = (id: string) => t(id === 'nobody' ? 'strom.stem' : 'person.path_label');
 const paths = VIEWER_IDS.map((id) => ({ id, steps: pathSteps(id, slug, lang) })).filter((x) => x.steps.length > 1);
 ---
 {paths.map(({ id, steps }) => (
-  <nav data-pagefind-ignore class:list={['path', { collapsed: steps.length > 4 }]} data-path-for={id} hidden={id !== 'nobody'} aria-label={t('person.path_label')}>
-    <span class="path-k">{t('person.path_label')}</span>
+  <nav data-pagefind-ignore class:list={['path', { collapsed: steps.length > 4 }]} data-path-for={id} hidden={id !== 'nobody'} aria-label={label(id)}>
+    <span class="path-k">{label(id)}</span>
     <ol>
       {steps.map((s, i) => i === 0
         ? <li><span class="path-me">{s.label}</span></li>

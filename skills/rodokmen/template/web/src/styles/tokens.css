@@ -89,7 +89,7 @@
   --page: 75rem;
   --target: 44px;
   --header-h: 64px;
-  --head-top: var(--sp-7);      /* page head (PageHead): space above the top row */
+  --head-top: var(--sp-5);      /* page head (PageHead): space above the top row */
   --head-bottom: var(--sp-6);
   --head-row: 1.25rem;          /* the top row (crumb, path) is reserved even when empty */
   --tabbar-h: 60px;
@@ -137,7 +137,7 @@
 }
 
 @media (max-width: 767.98px) {
-  :root { --head-top: var(--sp-5); --head-bottom: var(--sp-5); }
+  :root { --head-top: var(--sp-4); --head-bottom: var(--sp-5); }
 }
 
 /* ---------- reduced motion: travel, morph, zoom and drawing go to zero; fades stay short ---------- */

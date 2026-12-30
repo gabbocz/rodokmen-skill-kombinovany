@@ -4,6 +4,7 @@
 // sticky life strip follows the scroll, dragging it scrubs the page, a tap opens "V roce X žili".
 // Lives and ages come from time-core.ts, the code the build used.
 import { closed, opened } from './back';
+import { labelRows } from '../lib/label-levels';
 import { Y1, ageAt, alive, makePlan, type Plan, type TPerson } from '../lib/time-core';
 
 interface Data {
@@ -63,7 +64,10 @@ function start(root: HTMLElement, D: Data) {
     chart.classList.toggle('scrolls', lab + SPAN * ppy > w + 1);
     chart.style.setProperty('--lab', `${lab}px`);
     chart.style.setProperty('--ppy', `${ppy.toFixed(4)}px`);
-    chart.querySelectorAll<HTMLElement>('.era').forEach((b, i) => b.classList.toggle('narrow', (D.eras[i].b - D.eras[i].a) * ppy < 70));
+    const eras = [...chart.querySelectorAll<HTMLElement>('.era')];
+    const rows = labelRows(D.eras.map((e) => (e.a - Y0) * ppy), eras.map((b) => b.querySelector<HTMLElement>('.era-n')!.offsetWidth), SPAN * ppy);
+    eras.forEach((b, i) => { b.style.setProperty('--lv', String(rows[i].row)); b.style.setProperty('--back', `${rows[i].shift}px`); });
+    chart.querySelector<HTMLElement>('.tl-eras')!.style.setProperty('--rows', String(Math.max(0, ...rows.map((x) => x.row)) + 1));
     const ends = [-99, -99, -99, -99];
     main.querySelectorAll<HTMLElement>('.lm').forEach((m) => {
       const x = parseFloat(m.style.left.match(/\*\s*([\d.]+)/)?.[1] ?? '0') * ppy;
@@ -310,7 +314,7 @@ function start(root: HTMLElement, D: Data) {
   const yearFromX = (ev: PointerEvent) => { const r = root.querySelector('.tm-plot')!.getBoundingClientRect(); return Y0 + Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * SPAN; };
   stripEl.addEventListener('pointerdown', (ev) => { dragging = true; moved = 0; x0 = ev.clientX; stripEl.setPointerCapture(ev.pointerId); });
   stripEl.addEventListener('pointermove', (ev) => { if (!dragging) return; moved = Math.max(moved, Math.abs(ev.clientX - x0)); if (moved > 6) { const y = yearFromX(ev); paint(y); scrollToYear(y); } });
-  stripEl.addEventListener('pointerup', (ev) => { if (!dragging) return; dragging = false; if (moved <= 6) openSheet(yearFromX(ev), stripEl); else onScroll(); });
+  stripEl.addEventListener('pointerup', (ev) => { if (!dragging) return; dragging = false; if (moved <= 6) openSheet((ev.target as Element).closest('.tm-plot') || ev.clientY > root.querySelector('.tm-plot')!.getBoundingClientRect().top ? yearFromX(ev) : pyear, stripEl); else onScroll(); });
   stripEl.addEventListener('pointercancel', () => { dragging = false; });
   stripEl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openSheet(pyear, stripEl); } });
 

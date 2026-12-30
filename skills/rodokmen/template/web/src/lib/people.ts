@@ -73,10 +73,13 @@ export const lineOf = (k: number | null | undefined) => Object.values(site.lines
 /* ------------------------------------------------------------------ photos and records */
 export const isLivingSlug = (slug: string) => (livingBySlug.has(slug) && !livingBySlug.get(slug)!.died) || !!site.people[slug]?.living;
 const docPeople = new Map(site.docs.map((d) => [d.img, d.people ?? []]));
+const alone = new Set(site.docs.filter((d) => d.alone && d.img.startsWith('foto_')).map((d) => d.img));
+export const faces = new Set(site.docs.filter((d) => d.face).map((d) => d.img));
 
 /** Photos and documents of a person, ancestor or living relative (living relatives show
  *  everything we have; the site is family-only behind the login and never indexed). */
-export function photosOfSlug(slug: string): Doc[] {
+export const photosOfSlug = (slug: string): Doc[] => allPhotos(slug).filter((d) => !faces.has(d.img));
+function allPhotos(slug: string): Doc[] {
   const own = site.people[slug]?.docs ?? livingBySlug.get(slug)?.docs ?? [];
   const seen = new Set<string>();
   const list: Doc[] = [
@@ -87,11 +90,12 @@ export function photosOfSlug(slug: string): Doc[] {
   return list.filter((d) => (seen.has(d.img) ? false : (seen.add(d.img), true)));
 }
 
-/** The oval portrait, the same in every view (person page, Strom card, family rows, Home): a studio photo of this
- *  person alone (most ancestors have none). `src` is what the oval shows: the clip's cover frame when that photo's
+/** The oval portrait, the same in every view (person page, tree, family rows, Home): a photo of this person alone,
+ *  a face cut out for it (dokumenty.json jen_portret) first. `src` is what the oval shows: the clip's cover frame when that photo's
  *  clip has one, else the photo (clips.ts printSrc). */
 export function portraitOf(slug: string): { img: string; src: string; srcset?: string } | null {
-  const key = photosOfSlug(slug).find((d) => d.img.startsWith('foto_') && d.people?.length === 1 && d.people[0] === slug)?.img;
+  const own = allPhotos(slug).filter((d) => alone.has(d.img)).map((d) => d.img);
+  const key = own.find((img) => faces.has(img)) ?? own[0];
   return key ? { img: key, src: printSrc(key, clipOf(key, slug)), srcset: printSet(key, clipOf(key, slug)) } : null;
 }
 

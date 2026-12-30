@@ -1,0 +1,94 @@
+---
+// A house (/misto/<village>/dum-57/): what we know about it in a few sentences, then its story in time (owners, the
+// family's births, weddings and deaths, what happened to the house), pictures, memories and sources. Data: lib/houses.ts.
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import HouseFigure from '../components/HouseFigure.astro';
+import VoiceClip from '../components/VoiceClip.astro';
+import '../styles/person.css';
+import '../styles/dum.css';
+import { site } from '../lib/site';
+import { housePath, housesOf, type HouseKey } from '../lib/house-keys';
+import { houseCard, housePeople, housePhotos, houseRows, houseText, houseTitle, houseVillage } from '../lib/houses';
+import { lineSlot, relationMap, who } from '../lib/people';
+import { familyText } from '../lib/clean';
+import { memoryQuote, esc } from '../lib/plain';
+import { safeUrl } from '../lib/safe-url';
+import { localized } from '../lib/translations';
+import { img, link } from '../lib/links';
+import { useT, type Lang } from '../i18n';
+
+interface Props { lang: Lang; h: HouseKey }
+const { lang, h } = Astro.props;
+const t = useT(lang), cz = lang === 'cs' ? undefined : 'cs';
+const title = houseTitle(h, lang), village = houseVillage(h), d = h.data;
+const { rows, also } = houseRows(h, lang), card = houseCard(h, lang);
+const photos = housePhotos(h);
+const photoData = photos.map((ph) => ({ src: img(ph.img), caption: familyText(ph.caption ?? ''),
+  people: (ph.people ?? []).map((x) => who(x)).filter((x) => x && !x.living).map((x) => ({ href: link.person(lang, x!.slug), name: x!.name })) }));
+const memories = d ? (site.memories ?? []).filter((m) => m.houses?.includes(d.id)).map((m) => {
+  const w = who(m.teller.slug), loc = localized(`memory:${m.id}`, { text: m.text, verbatim: m.verbatim }, lang);
+  return { q: memoryQuote(loc.text, loc.verbatim, loc.cz ? 'cs' : lang, lang), zvuk: m.zvuk, cz: loc.cz, year: m.told.slice(0, 4),
+    by: t('memory.by', { who: w ? `<a href="${link.person(lang, w.slug)}">${esc(w.called)}</a>` : esc(m.teller.name ?? '') }) };
+}) : [];
+const others = housesOf(h.place).filter((x) => x !== h).slice(0, 6).map((x) => houseCard(x, lang));
+const own = rows.length + also.length > 0, picture = !!d?.mapa?.obrazek || photos.length > 0;
+const relJson = JSON.stringify(relationMap(housePeople(h), lang)).replace(/</g, '\\u003c');
+const mapUrl = safeUrl(d?.mapa?.odkaz) ? d!.mapa!.odkaz! : null;
+const line = (k: number) => `--lc:var(--line-${lineSlot(k > 0 ? k : 0)})`;
+---
+<Base lang={lang} path={housePath(h)} nav="places" title={`${title}, ${village}`}>
+  <article class="wrap dum" data-pagefind-body data-pagefind-meta="typ:place">
+    <PageHead lang={lang} crumb={[{ label: t('nav.places'), href: link.places(lang) }, { label: village, href: link.place(lang, h.place) }]} title={title}>
+      <p class="dum-sub">{village}{card.years && `, ${card.years}`}</p>
+      {d?.kontext && <p class="lead dum-lead" lang={cz} set:html={houseText(d.kontext, lang, h.cp)} />}
+    </PageHead>
+
+    <div class:list={['dum-grid', { 'has-pic': picture }]}>
+      {own && <section aria-labelledby="h-life">
+        <h2 class="sec-t" id="h-life">{t('dum.life')}</h2>
+        {rows.length > 0 && <ol class="dum-life">
+          {rows.map((r) => (
+            <li class:list={{ 'is-owner': r.k === -1, 'is-house': r.k === -2 }} style={line(r.k)}>
+              <span class="dum-y num">{r.when}</span>
+              <p lang={r.cz ? 'cs' : undefined}><Fragment set:html={r.html} />{r.k === -1 && <small>{t('dum.owner')}</small>}{r.rel && <small data-rel={r.rel}></small>}{r.note && <small set:html={r.note} />}</p>
+            </li>
+          ))}
+        </ol>}
+        {also.length > 0 && <Fragment>
+          {rows.length > 0 && <h3 class="dum-also">{t('dum.also')}</h3>}
+          <ul class="dum-life is-plain">{also.map((r) => <li style={line(r.k)}><p lang={r.cz ? 'cs' : undefined}><Fragment set:html={r.html} />{r.rel && <small data-rel={r.rel}></small>}</p></li>)}</ul>
+        </Fragment>}
+      </section>}
+
+      {picture && <div class="dum-pics">
+        <HouseFigure h={h} lang={lang} village={village} />
+        {photos.length > 0 && <div class="prints" data-photos={JSON.stringify(photoData)}>
+          {photos.map((ph, j) => <figure class="print"><button type="button" data-photo={j} aria-label={t('person.enlarge', { caption: familyText(ph.caption ?? '') })}><img src={img(ph.img)} alt="" loading="lazy" /></button><figcaption lang={cz}>{familyText(ph.caption ?? '')}</figcaption></figure>)}
+        </div>}
+      </div>}
+    </div>
+
+    {memories.length > 0 && <section class="sec">
+      <h2 class="sec-t">{t('person.memories')}</h2>
+      {memories.map((m) => <figure class="mem"><blockquote class="mem-q" lang={m.cz ? 'cs' : undefined}><p set:html={m.q} /></blockquote><VoiceClip memory={m} lang={lang} /><figcaption class="mem-by" set:html={`${m.by}, <span class="num">${m.year}</span>`} /></figure>)}
+    </section>}
+
+    {(d?.majitele?.zdroj || d?.mapa?.zdroj) && <details class="dum-src" lang={cz}>
+      <summary lang={lang}>{t('doba.sources')}</summary>
+      {d.mapa?.zdroj && <p>{d.mapa.zdroj}{mapUrl && <Fragment> · <a href={mapUrl} rel="noopener noreferrer">{new URL(mapUrl).hostname}</a></Fragment>}</p>}
+      {d.majitele?.zdroj && <p>{d.majitele.zdroj}</p>}
+    </details>}
+
+    {others.length > 0 && <section class="sec">
+      <h2 class="sec-t"><a href={link.place(lang, h.place)}>{t('dum.others', { place: village })} <span class="arrow" aria-hidden="true"></span></a></h2>
+      <div class="hcards">{others.map((c) => <a class="hcard tap" href={c.href}>{c.pic && <img src={c.pic} alt="" loading="lazy" />}<b>{t('mista.house_no', { cp: c.cp })}</b><span class="num">{c.years}</span></a>)}</div>
+    </section>}
+  </article>
+  {photos.length > 0 && <dialog class="lightbox" id="lightbox" aria-label={t('lb.label')} data-prev={t('lb.prev')} data-next={t('lb.next')} data-close={t('picker.close')}></dialog>}
+  <script type="application/json" id="rel-map" set:html={relJson} />
+</Base>
+
+<script>
+  import '../scripts/person.ts';
+</script>
