@@ -214,7 +214,7 @@ T["cs"].update(
   vzali_se_par="{a} a {b} se vzali v roce {rok}.", jejich_dite="Jejich {dite} {jm} je {vztah}.",
   jejich_ty="Jejich {dite} jsi ty.", syn="syn", dcera="dcera", dum_rok="v roce {rok} {kdo}", dum_po_nem="po něm",
   k_strom="Rodokmen", st_strany=("Tátova strana", "Mámina strana"), st_sour="SOUROZENCI", st_dite="dítě", st_vic="a dalších {n}",
-  st_slova=("sourozenec", "sourozenci", "sourozenců"), st_foto="Celá rodina", st_carky="Čárkovaně: spojení není doložené.",
+  st_slova=("sourozenec", "sourozenci", "sourozenců"), st_carky="Čárkovaně: spojení není doložené.",
   st_starsi="Větvičky nahoře vedou k ještě starším předkům, najdete je v rejstříku.",
   k_opakuje="Co se u nás opakuje",
   opakuje_lead=("Rody se v tobě sešly a s nimi i to, co měly společné. Ve vějíři svítí předkové, o kterých je zrovna řeč: "
@@ -281,7 +281,7 @@ T["sk"].update(
   vzali_se_par="{a} a {b} sa zobrali v roku {rok}.", jejich_dite="Ich {dite} {jm} je {vztah}.",
   jejich_ty="Ich {dite} si ty.", syn="syn", dcera="dcéra", dum_rok="v roku {rok} {kdo}", dum_po_nem="po ňom",
   k_strom="Rodokmeň", st_strany=("Otcova strana", "Mamina strana"), st_sour="SÚRODENCI", st_dite="dieťa", st_vic="a ďalších {n}",
-  st_slova=("súrodenec", "súrodenci", "súrodencov"), st_foto="Celá rodina", st_carky="Čiarkovane: spojenie nie je doložené.",
+  st_slova=("súrodenec", "súrodenci", "súrodencov"), st_carky="Čiarkovane: spojenie nie je doložené.",
   st_starsi="Vetvičky hore vedú k ešte starším predkom, nájdete ich v registri.",
   k_opakuje="Čo sa u nás opakuje",
   opakuje_lead=("Rody sa v tebe stretli a s nimi aj to, čo mali spoločné. Vo vejári svietia predkovia, o ktorých je práve reč: "
@@ -554,7 +554,6 @@ class Kniha:
         self.pouzite_dok = set()
         self.pouzite_vzp = set()
         self.pole = None
-        self.strom_sudy = False
         pohl = (self.v.get("rod") or P.get(self.ego, {}).get("sex") or ("M" if self.ego > 1 and self.ego % 2 == 0
                 else "F" if self.ego > 1 else "")).upper()[:1]
         self.ctenar = {"M": "m", "F": "z", "Z": "z", "Ž": "z"}.get(pohl, "")
@@ -1339,8 +1338,7 @@ def kapitola_nejblizsi(kn):
         out.append(f'<div class="par nova-strana" style="--foto:{vyska_fotky(texty, 172, 118):.0f}mm"><div class="kick">{E(kick)}</div><h3 class="par-h">{E(jm)}</h3>{sv}'
                    f'{fotky_paru(kn, par, jm)}'
                    f'<div class="par-dva">{"".join(texty)}</div></div>')
-    foto, dvoj = strom(kn)
-    out.append(foto + "</section>" + dvoj)
+    out.append("</section>" + strom(kn))
     return "\n".join(out)
 
 
@@ -1481,21 +1479,18 @@ def strom_strana(kn, koren, matka, vpravo, koreny):
             for j, (tx, vel, tr) in enumerate(radky):
                 txt(x + (j - (len(radky) - 1) / 2) * krok + vel * .32, dole - 2.4, tx, vel, tr, sloupec[g] - 3, "start", True)
     pozn = ([t["st_carky"]] if videt_domnenky else []) + ([t["st_starsi"]] if znama > G else [])
-    return (f'<section class="strana mapa-str strom-str {"vpravo" if vpravo else "vlevo"}">{"" if matka else kotva("k-strom")}{kotva("k-strom2") if matka else ""}'
+    return (f'<section class="strana mapa-str strom-str {"vpravo" if vpravo else "vlevo"}">{"" if matka else kotva("k-strom")}'
             f'<div class="orez"><svg viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg">{"".join(o)}</svg></div>'
             f'<div class="st-h" style="left:{x0}mm"><div class="kick">{E(t["k_strom"])}</div><h2 class="h2-maly">{E(t["st_strany"][matka])}</h2></div>'
             f'<p class="st-p" style="left:{x0}mm">{E(typo(" ".join(pozn)))}</p></section>')
 
 
 def strom(kn):
-    """Rodokmen na dvojstraně: vlevo tátova strana, vpravo mámina. Vazba tak nikoho nepřetne."""
+    """Rodokmen: jedna strana pro tátovy předky, jedna pro máminy. Vazba tak nikoho nepřetne."""
     strany = [(k, m) for m, k in enumerate((kn.kanon(2 * kn.ego), kn.kanon(2 * kn.ego + 1))) if k in kn.mnoz and stav(kn.d["P"][k]) != "unk"]
-    out = []
-    if kn.strom_sudy and len(strany) == 2:   # aby obě poloviny ležely proti sobě: strana na společnou fotku
-        out.append(f'<div class="nova-strana strom-foto"><h3 class="gen">{E(kn.t["st_foto"])}</h3>{ram_foto(kn, kn.t["fotka"], "", 4)}</div>')
     zac = kn.strany.get("k-strom")
     zac = int(zac) if str(zac).isdigit() else 2
-    return "".join(out), "".join(strom_strana(kn, k, m, (zac + i) % 2 == 1, [x for x, _ in strany]) for i, (k, m) in enumerate(strany))
+    return "".join(strom_strana(kn, k, m, (zac + i) % 2 == 1, [x for x, _ in strany]) for i, (k, m) in enumerate(strany))
 
 
 def vejir_kresba(kn, max_g=7):
@@ -2998,7 +2993,6 @@ h4 { font: 600 11pt/15pt KText, serif; margin: 5mm 0 1.5mm; }
 .st-j { font-family: KText, serif; font-weight: 500; fill: #17191C; } .st-r, .st-sj, .st-s { font-family: KSans, sans-serif; fill: #5E6369; }
 .st-s { font-weight: 600; letter-spacing: .12em; fill: #8C6A2A; } .st-sj { fill: #3A3E44; }
 .st-ty { font: italic 500 5px KText, serif; fill: #16233F; text-anchor: middle; }
-.strom-foto .foto-blok { margin-top: 10mm; } .strom-foto .ram-foto { height: 140mm; }
 
 /* část II: otvírák rodu (celá strana) */
 .otv { page: plna; width: 210mm; height: 297mm; }
@@ -3516,9 +3510,7 @@ def vyrob(vid, d, jazyk, pdf=True):
             if sude:
                 k = sude[0]
                 nove.symmetric_difference_update({k})
-        sudy = kn.strom_sudy != ("k-strom2" in strany and strany.get("k-strom", 0) % 2 == 1)   # rodokmen patří na protější strany
-        zmena = strany != kn.strany or nove != recto or sudy != kn.strom_sudy
-        kn.strom_sudy = sudy
+        zmena = strany != kn.strany or nove != recto
         print(f"  průchod {pruchod}: {pocet_stran(txt)} stran, {len(strany)} kotev")
         kn.strany, recto = strany, nove
         if not zmena:
