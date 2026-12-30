@@ -32,7 +32,8 @@ Kniha sama sebe nevysvětluje: žádné úvody o tom, co na straně je.
    - *dům* z `data/domy.json` (lidé z rodu v `lidi`): text (majitelé jen tam, kde není příběh) a vedle něj výřez staré mapy se
      zlatým kroužkem, když má dům `lat`/`lon`; druhý rod ze stejné obce má otvírák se středem na svém domě;
    - jeden *zápis z matriky* (výřez z `vyrezy/`, zlatá svorka u řádku, shrnutí); odkud je, stojí ve zdrojích obrázků.
-   - *viněta* podle řemesla rodu (`tools/kresby.py`, neznámé řemeslo = větev), zbývá-li pod textem místo.
+   - *viněta* podle řemesla rodu (`tools/kresby.py`, neznámé řemeslo = větev), zbývá-li pod textem místo;
+     v knize je každá kresba nejvýš jednou.
    Rod bez mapy, domu, zápisu, příběhu a vlastního textu nemá otvírák ani vlastní stranu: takové rody jdou za sebou.
    Příběhy bez `rod:` a vzpomínky, které nepatří žádnému rodu, jdou za rody.
    Část uzavírá *Co se u nás opakuje* (počítá `tools/opakuje.py` stejně jako web): jména, povolání, rodiště, kdo se dožil
@@ -50,14 +51,15 @@ Kniha sama sebe nevysvětluje: žádné úvody o tom, co na straně je.
    - *Tvůj příběh*: čtyři otázky na dvou stranách.
    - *Fotografie* (čtyři rámečky) a *Ti, kdo přijdou po mně* (prázdný strom: já, děti, vnoučata).
    Otevřené otázky z `ISSUES` piš lidsky („Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.“).
-6. **Životy předků** (vzadu, světlé): praprarodiče a jejich rodiče, dvě dvojice na stranu. Data nese *kresba vláken*
-   (`tools/vlakna.py`): on v barvě rodu, ona ve své, svatbou se spletou, zlaté vlákno vede k dítěti a dál ke čtenáři.
-   Text (`tools/zivot.py`) data neopakuje, říká, co znamenala: jak daleko k sobě měli, kolik jim bylo, jak dlouho byli
-   spolu, kdo koho přežil. Bez narození, svatby (nebo dítěte) a úmrtí obou kresba není a data jsou ve větách. Volné
-   fakty tiskne tak, jak jsou: zní-li věta divně, uprav fakt. Pod textem je *proužek rukopisu* se jménem
+6. **Životy předků** (vzadu): na celou stranu *tkanina* (`tools/vlakna.py`), vlákna všech prapraprarodičů v barvách rodů
+   se splétají až do jednoho lana u čtenáře; koho neznáme, toho vlákno chybí, pod šest vláken strana není. Pak
+   praprarodiče a jejich rodiče po dvojicích. Text (`tools/zivot.py`) k datům dodá, co znamenala: jak daleko k sobě
+   měli, kolik jim bylo, jak dlouho byli spolu. Obrázek má jen dvojice, která na něj má čím: velký rukopis (nejvýš 3),
+   vytažená věta (nejvýš 3: zemřeli v jednom roce, dlouhé manželství nebo vdovství) nebo mapa cesty mezi rodišti
+   (nejvýš 2, od 10 km, z `podklady/relief.jpg`). Ostatní jsou krátké odstavce, schválně. Volné fakty tiskne, jak jsou:
+   zní-li věta divně, uprav fakt. *Proužek rukopisu* je se jménem
    předka v zlatém rámečku. Bere se z pole `zenich`, `nevesta`, `dite` nebo `jmeno` v `pole_zapisu.json` (u sčítání z pole
-   s celým jménem), sedí-li rok zápisu s faktem, a potřebuje ImageMagick. Bez proužku je tu celý výřez zápisu, pokud už
-   není v kapitole rodu.
+   s celým jménem), sedí-li rok zápisu s faktem, a potřebuje ImageMagick.
 7. **Přílohy**: vysvětlivky k číslům a značkám jistoty (✓ ≈ ? ◆) a rejstřík předků podle české abecedy (č po c, ch po h…) s číslem, roky, obcí a povoláním; je v něm každý
    známý předek, od 5. pokolení jen tady, a kdo má život popsaný, má i stranu. Dál prameny po archivech, zdroje obrázků
    a map. Na sudý počet stran doplní kniha stránku *Poznámky* s řádky, poslední je tmavá zadní strana se zlatým vějířem.

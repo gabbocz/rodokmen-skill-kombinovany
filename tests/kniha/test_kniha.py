@@ -212,12 +212,13 @@ try:
     import kresby, vlakna, zivot as Zv
     ok("viněta podle povolání, jinak větev", [kresby.druh(x) for x in (["podkovář"], ["mlynář"], ["tkáč"], ["úředník", "sedlák"], ["úředník"], [])] == ["kovadlina", "mlyn", "clunek", "klasy", "vetev", "vetev"]
        and all("<" in kresby.vineta(k, "#16233F") for k in kresby.KRESBY))
-    cl = lambda n, u: dict(nar=n and (n, (str(n),)), umr=u and (u, (str(u),)))
-    ok("vlákna jen z úplných a možných dat", vlakna.kresba(cl(1860, 1918), cl(1867, 1943), (1892, ("1892",)), None, ("#16233F", "#8E2C2C")).startswith("<svg")
-       and not any(vlakna.kresba(x, cl(1867, 1943), sv, None, ("#16233F", "#8E2C2C")) for x, sv in
-                   ((cl(1860, None), (1892, ("1892",))), (cl(1860, 1918), None), (cl(1895, 1918), (1892, ("1892",))), (cl(1860, 1880), (1892, ("1892",))))))
+    ok("viněta se neopakuje", [kresby.dalsi("klasy", p_) for p_ in ((), ("klasy",), ("klasy", "srp"))] == ["klasy", "srp", None])
+    L_ = {m_: ("Jan", "Novák", "1850–1900") for m_ in range(2, 32)}
+    B_ = ["#16233F"] * 8
+    ridka = {m_: v_ for m_, v_ in L_.items() if m_ not in (9, 16, 17, 18, 19, 23, 26, 27, 30, 31)}
+    ok("tkanina s mezerami; z hrstky předků nic", vlakna.tkanina(ridka, B_, "ty").count("Novák") == len(ridka) and vlakna.tkanina({2: L_[2], 3: L_[3], 4: L_[4], 5: L_[5]}, B_, "ty") == "")
     C_ = lambda j_, m, *f: Zv.Clovek(j_, m, list(f))
-    ok("vyprávění bez dat nic netvrdí", Zv.vypraveni(C_("Jan", True, "* 1860"), C_("Eva", False, "† 1901, příčina: tyfus"), None, {}) == ["Jako příčina její smrti je zapsáno: tyfus."],
+    ok("vyprávění bez dat nic netvrdí", Zv.vypraveni(C_("Jan", True, "* 1860"), C_("Eva", False, "† 1901, příčina: tyfus"), None, {}) [-1:] == [("", "Jako příčina její smrti je zapsáno: tyfus.")],
        Zv.vypraveni(C_("Jan", True, "* 1860"), C_("Eva", False, "† 1901, příčina: tyfus"), None, {}))
     kn_ = type("K", (), dict(d=dict(SOUR={"a": dict(n="Ema", rodice=[16, None], nar="1899"), "b": dict(n="Jan", rodice=[None, 17], nar="1890")}), kanon=staticmethod(lambda n: n)))()
     ok("sourozenci i po jednom rodiči", [x["n"] for x in K_.sourozenci(kn_, 8)] == ["Jan", "Ema"] and K_.sourozenci(kn_, 9) == [])
@@ -240,10 +241,13 @@ try:
     ok("bez žargonu (Ukázka) z faktů", "(Ukázka" not in h[h.index("QQk-predkoveQQ"):h.index("QQk-prilohyQQ")])
     ok("rejstřík jmen", "QQk-seznamQQ" in h and 'class="lr rj"' in h)
     listy, rejst = h[h.index("QQk-predkoveQQ"):h.index("QQk-prilohyQQ")], h[h.index("QQk-seznamQQ"):h.index("QQk-prameneQQ")]
-    ok("život dvojice: kresba vláken s daty, text říká věk, vzdálenost a roky spolu", listy.count('class="vlakna"') == 12
-       and "14. února 1890" in listy and re.search(r"Jan\spřišel\sna\ssvět\sv\sHolicích,\sJosefa\so\s4\skilometry\sdál\sv\sDolní\sRovni\.", listy)
-       and re.search(r"Když\sse\sv\sčervnu\s1919\sbrali,\sbylo\sjemu\s29\slet\sa\sjí\sasi\s24\.\sO\s2\sroky\spozději\sse\sjim\snarodil\sFrantišek,\stvůj\sdědeček\.", listy)
-       and re.search(r"Prožili\sspolu\s25\slet,\snež\sJan\sv\slistopadu\s1944\szemřel\.\sJako\spříčina\sjeho\ssmrti\sje\szapsáno:\szápal\splic\.\sJosefa\sho\spřežila\so\s28\slet", listy))
+    ok("tkanina: jedna, se všemi 30 předky", h.count('class="tkanina"') == 1 and len(re.findall(r'class="tk-j4"', h)) == 16 and h.count('class="tk-ty"') == 1)
+    ok("životy: obrázky se střídají a žádný druh není šablona", listy.count('class="ziv"') == 12 and listy.count('class="ziv-pr') <= 3
+       and 1 <= listy.count('class="ziv-veta"') <= 3 and listy.count('class="cesta"') <= 2)
+    ok("velká věta se v odstavci neopakuje", re.search(r"Zemřeli\sv\sjednom\sroce,\sFrantiška\sv\sbřeznu\sa\sJosef\sv\skvětnu", listy) and len(re.findall(r"Zemřeli\sv\sjednom", listy)) == 1)
+    ok("život dvojice: data, vzdálenost, věk a roky spolu", re.search(r"Jan\spřišel\sna\ssvět\s14\.\súnora\s1890\sv\sHolicích\sčp\.\s112,\sJosefa\sv\sroce\s1895\so\s4\skilometry\sdál\sv\sDolní\sRovni\sčp\.\s7\.", listy)
+       and re.search(r"Když\sse\s20\.\sčervna\s1919\sv\sHolicích\sbrali,\sbylo\sjemu\s29\slet\sa\sjí\sasi\s24\.\sO\s2\sroky\spozději\sse\sjim\snarodil\sFrantišek,\stvůj\sdědeček\.", listy)
+       and re.search(r"Prožili\sspolu\s25\slet,\snež\sJan\s3\.\slistopadu\s1944\szemřel\.\sJako\spříčina\sjeho\ssmrti\sje\szapsáno:\szápal\splic\.\sJosefa\sho\spřežila\so\s28\slet", listy))
     ok("viněta řemesla v kapitole rodu", h.count('class="vineta"') >= 5 and 'class="vineta"' in rod8)
     ok("životy začínají praprarodiči, značky a čísla jsou jen v rejstříku", "František Novák" not in listy and 'class="zn' not in listy and 'class="legenda' in rejst)
     ok("každý předek má kotvu právě jednou: do 4. pokolení v životech, dál v rejstříku", all(h.count(f"QQo{n}QQ") == 1 for n in (2, 5, 8, 31, 32, 1024))

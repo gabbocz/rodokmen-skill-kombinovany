@@ -106,12 +106,34 @@ def _vetev():
     return _p("M14,32 C40,26 62,24 92,18", "none", 1) + listy
 
 
-KRESBY = dict(kovadlina=_kovadlina, mlyn=_mlyn, kola=_kola, clunek=_clunek, nuzky=_nuzky, hoblik=_hoblik, dzban=_dzban, sud=_sud, sekera=_sekera, klasy=_klasy, vetev=_vetev)
+def _srp():
+    return (_p("M40,40 C22,30 22,8 48,4 C70,1 88,14 90,30 C82,16 68,8.6 52,10 C34,12 33,27 44,36 Z") + _p("M41,34.6 L47,38.4 L37,52 C34,54 29.6,51 31.4,47.6 Z")
+            + _srafy(33.4, 40, 43, 46, 1, .8) + _p("M36,18 C38,12 45,8 52,7.4", "none", .35))
+
+
+def _vreteno():
+    navin = "".join(f'<path d="M{46 - w},{y} Q56,{y + 2.6} {66 + w},{y}" fill="none" stroke-width=".45"/>' for y, w in zip([14 + i * 1.7 for i in range(11)], (0, 2, 3.6, 4.6, 5.2, 5.4, 5.2, 4.6, 3.6, 2, 0)))
+    return (_p("M55,1 H57 L57.8,48 L56,50 L54.2,48 Z") + _p("M46,13 C38,20 38,26 46,33 H66 C74,26 74,20 66,13 Z") + navin + _p("M44,39 H68 V42 H44 Z")
+            + _p("M57,5 C70,2 76,9 86,6 C96,3 100,10 106,8", "none", .5))
+
+
+def _podkova():
+    diry = "".join(_c(x, y, .9, "#fff", .5) for x, y in ((39.6, 32), (37, 23.4), (40.6, 14.4), (71.4, 14.4), (75, 23.4), (72.4, 32)))
+    return _p("M40,46 C24,30 28,3 56,3 C84,3 88,30 72,46 L64.6,42 C75,30 72,12.6 56,12.6 C40,12.6 37,30 47.4,42 Z") + diry
+
+
+KRESBY = dict(kovadlina=_kovadlina, mlyn=_mlyn, kola=_kola, clunek=_clunek, nuzky=_nuzky, hoblik=_hoblik, dzban=_dzban, sud=_sud, sekera=_sekera, klasy=_klasy, vetev=_vetev, srp=_srp, vreteno=_vreteno, podkova=_podkova)
+DRUHA = dict(klasy="srp", clunek="vreteno", kovadlina="podkova")   # druhý rod se stejným řemeslem
 
 
 def druh(povolani):
     """Kresba k povoláním rodu (od nejčastějšího); neznáme-li žádné, větev."""
     return next((k for p in povolani for vzor, k in REMESLA if re.search(vzor, p.lower())), "vetev")
+
+
+def dalsi(co, pouzite):
+    """Stejná kresba nesmí být v knize dvakrát: druhý rod má jinou, třetí žádnou."""
+    return next((k for k in (co, DRUHA.get(co)) if k and k not in pouzite), None)
 
 
 def vineta(co, barva):
