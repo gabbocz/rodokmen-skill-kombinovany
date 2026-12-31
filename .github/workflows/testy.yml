@@ -1,0 +1,38 @@
+# Testy, kterých se týkají změněné soubory (tests/run_all.py --zmeny). Všechny se pouští ručně před vydáním (CLAUDE.md).
+name: Testy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      od:
+        description: Commit, od kterého se počítají změny
+        default: HEAD~1
+permissions:
+  contents: read
+concurrency:
+  group: testy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: python -m pip install --quiet pytest
+      - name: Testy ke změnám
+        env:
+          OD: ${{ github.event.pull_request.base.sha || inputs.od || github.event.before }}
+        run: |
+          git cat-file -e "$OD^{commit}" 2>/dev/null || OD=HEAD~1
+          python -I -X utf8 tests/run_all.py --zmeny "$OD"
