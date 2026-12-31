@@ -75,6 +75,8 @@ def tyka_se(zmena, test, text):
     if zmena.startswith("tests/"):   # test sám, nebo pomocný soubor vedle něj
         return zmena == test or (not jmeno.startswith("test_") and os.path.dirname(zmena) == os.path.dirname(test)
                                  and zmena.count("/") > 1)
+    if zmena in ("CLAUDE.md", ".gitignore"):   # testy zkouší stejně pojmenované soubory šablony, ne tyhle
+        return False
     if zmena.startswith("skills/rodokmen/template/ukazka/") and "--ukazka" in text:
         return True
     if re.search(rf"(?<![\w.-]){re.escape(jmeno + pripona)}(?!\w)", text):

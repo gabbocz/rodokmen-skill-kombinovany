@@ -23,6 +23,8 @@ TOOLS = "skills/rodokmen/tools/"
     ("tests/a/pomocny.json", "", True),
     ("tests/run_all.py", "", False),
     ("docs/film.webp", "", False),
+    ("CLAUDE.md", 'd / "CLAUDE.md"', False),
+    ("skills/rodokmen/template/CLAUDE.md", 'd / "CLAUDE.md"', True),
 ])
 def test_tyka_se(zmena, text, ano):
     assert run_all.tyka_se(zmena, "tests/a/test_x.py", text) is ano
