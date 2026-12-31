@@ -293,40 +293,7 @@ def login_files(cfg):
                  "RewriteRule ^ - [R=401,L]") if answer else "# otevřený web (prihlaseni.otevreny) – bez brány"
         write(os.path.join(WEB, "apache.htaccess"),
               open(apache_tpl, encoding="utf-8").read().replace("{{BRANA}}", brana))
-    cloudflare_files(cfg, digests[0] if answer else "")
     return bool(answer)
-
-
-def cloudflare_files(cfg, digest):
-    """Brána pro Cloudflare (web/cloudflare/worker.js) a web/wrangler.jsonc pro `npm run nasadit-cloudflare`."""
-    tpl = os.path.join(WEB, "cloudflare", "worker.sablona.js")
-    if not os.path.exists(tpl):
-        return
-    # Adresa https://<web>.<nazev>.workers.dev: cloudflare.nazev = subdoména účtu (jedna na účet, zakládá ji
-    # nasadit_cloudflare.mjs), cloudflare.web = název webu na účtu (výchozí „rodokmen“; druhý projekt na stejném
-    # účtu musí mít jiný, jinak by první web přepsal).
-    cf = cfg.get("cloudflare") or {}
-    for pole, priklad in (("nazev", "novakovi"), ("web", "rodokmen-dvorakovi")):
-        hodnota = (cf.get(pole) or "").strip()
-        if hodnota and not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?", hodnota):
-            sys.exit(f"CHYBA: cloudflare.{pole} v data/web.json „{hodnota}“ nejde použít – jen malá písmena bez diakritiky, "
-                     f"číslice a pomlčky (nejvýš 50 znaků), např. „{priklad}“.")
-    web_nazev = (cf.get("web") or "").strip() or "rodokmen"
-    worker = (open(tpl, encoding="utf-8").read().replace("{{HASH}}", digest)
-              .replace("{{OTEVRENY}}", "false" if digest else "true"))
-    write(os.path.join(WEB, "cloudflare", "worker.js"), worker)
-    wrangler = {
-        "name": web_nazev,
-        "main": "cloudflare/worker.js",
-        "compatibility_date": "2026-10-01",
-        "workers_dev": True,      # adresa https://<web>.<subdoména>.workers.dev
-        "preview_urls": False,    # bez zvláštních adres pro jednotlivé verze
-        "assets": {"directory": "./dist", "binding": "ASSETS", "run_worker_first": True,
-                   "not_found_handling": "404-page"},
-    }
-    write(os.path.join(WEB, "wrangler.jsonc"),
-          "// Vyrábí tools/export_web.py – ručně neupravovat. Nasazení: npm run nasadit-cloudflare.\n"
-          + json.dumps(wrangler, ensure_ascii=False, indent=2) + "\n")
 
 
 def side_web(s, P, SAME, recs):

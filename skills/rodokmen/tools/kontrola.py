@@ -3,7 +3,8 @@
 
 Použití: kontrola.py [--vse]
 Vypíše CHYBY (rozbijí web nebo jsou věcně špatně) a UPOZORNĚNÍ (něco chybí, doplnit); upozornění a informací
-vypíše nejvýš 15 od každého, --vse všechny a dlouhé výčty v nich celé. Návratový kód 1, pokud jsou chyby.
+vypíše nejvýš 15 od každého (o žijících a CITLIVÉ vždy všechna), --vse všechny a dlouhé výčty v nich celé.
+Návratový kód 1, pokud jsou chyby.
 """
 import ast, datetime, json, os, re, subprocess, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
@@ -191,6 +192,7 @@ def znacky_na_snimcich(klice, prepisy):
 
 def main():
     err, warn, info = [], [], []
+    soukromi = []   # co by na webu prozradilo žijící nebo citlivé věci: vypíše se vždy celé
     vse = "--vse" in sys.argv[1:]
 
     def vycet(polozky, n):   # dlouhý výčet uvnitř jednoho upozornění: prvních n, s --vse všechny
@@ -248,7 +250,7 @@ def main():
                            f"note=\"Žijící – údaje jen základní.\" a fakta o ní přesuň do udaje_od_rodiny.md; "
                            f"zemřela-li a rok není znám, doplň k roku narození „–?“ (y=\"1930–?\")")
             else:
-                warn.append(f"osoba {k} ({p.get('n')}): bez roku narození a úmrtí, podle příbuzných může žít – žije-li, "
+                soukromi.append(f"osoba {k} ({p.get('n')}): bez roku narození a úmrtí, podle příbuzných může žít – žije-li, "
                             f"doplň rok a note=\"Žijící – údaje jen základní.\"; zemřela-li, dej y=\"–?\"")
         if st == "doc" and not p.get("r"):
             warn.append(f"osoba {k} ({p.get('n')}) je 'doc' (doloženo), ale necituje žádný zápis")
@@ -284,7 +286,7 @@ def main():
         elif not z.get("minor") and nezletily(z):
             err.append(f"žijící {i}: narozen před méně než 18 lety – patří k němu minor=True, jen křestní jméno a žádný rok")
         elif not z.get("minor") and nezletily(z, 19):
-            warn.append(f"žijící {i}: osmnáct mu je až letos; do narozenin má mít minor=True, jen křestní jméno a žádný rok")
+            soukromi.append(f"žijící {i}: osmnáct mu je až letos; do narozenin má mít minor=True, jen křestní jméno a žádný rok")
         for r in z.get("rodice", []) + ([z["partner"]] if z.get("partner") else []):
             if (isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij):
                 err.append(f"žijící {i}: odkaz na neexistující osobu {r!r}")
@@ -721,7 +723,7 @@ def main():
             continue
         m = next((m for m in citlive.finditer(text) if not schvalene(text, m) and not popreno(text, m)), None)
         if m:
-            warn.append(f"CITLIVÉ ({kde}): „…{text[max(0, m.start() - 40):m.end() + 40].strip()}…“ – jde na web; "
+            soukromi.append(f"CITLIVÉ ({kde}): „…{text[max(0, m.start() - 40):m.end() + 40].strip()}…“ – jde na web; "
                         f"zeptej se uživatele, jestli to tam smí být (reference/soukromi.md); když ano, "
                         f"přidej úryvek textu s tím slovem do web.json „citlive_schvaleno“")
 
@@ -773,12 +775,14 @@ def main():
     warn[:0] = nahoru
     for e in err:
         print("CHYBA:", e)
+    for r in soukromi:
+        print("upozornění:", r)
     for stitek, radky in (("upozornění", warn), ("informace", info)):
         for r in radky if vse else radky[:MAX_VYPIS]:
             print(f"{stitek}:", r)
         if not vse and len(radky) > MAX_VYPIS:
             print(f"… a {len(radky) - MAX_VYPIS} dalších (--vse)")
-    if not err and not warn:
+    if not err and not warn and not soukromi:
         print("Vše v pořádku.")
     sys.exit(1 if err else 0)
 

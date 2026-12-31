@@ -5,7 +5,7 @@ import json, os, shutil, subprocess, sys
 TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "rodokmen", "tools")
 
 
-def run(tmp_path, cteno="sken", st="doc", folio="fol. 97", druh="G", stav=None, log=None, args=(), mista=None):
+def run(tmp_path, cteno="sken", st="doc", folio="fol. 97", druh="G", stav=None, log=None, args=(), mista=None, pribeh=None):
     (tmp_path / "tools").mkdir()
     shutil.copy(os.path.join(TOOLS, "kontrola.py"), tmp_path / "tools" / "kontrola.py")
     shutil.copy(os.path.join(TOOLS, "osoby_data.py"), tmp_path / "tools" / "osoby_data.py")
@@ -20,6 +20,8 @@ def run(tmp_path, cteno="sken", st="doc", folio="fol. 97", druh="G", stav=None, 
     (data / "svazky.json").write_text(json.dumps({"g1": {"archiv": "A", "svazek": "Gruntovní kniha"}}), encoding="utf-8")
     if mista:
         (data / "mista.json").write_text(json.dumps(mista), encoding="utf-8")
+    if pribeh is not None:
+        (data / "pribeh.md").write_text(pribeh, encoding="utf-8")
     if stav is not None:
         (data / "STAV.md").write_text(stav, encoding="utf-8")
     if log is not None:
@@ -88,6 +90,12 @@ def test_output_is_capped_unless_vse(tmp_path):
     (tmp_path / "b").mkdir()
     code, out = run(tmp_path / "b", mista=mista, args=["--vse"])
     assert out.count("upozornění:") >= 20 and "(--vse)" not in out
+
+
+def test_privacy_warnings_are_never_capped(tmp_path):
+    pribeh = "\n\n".join(f"V roce 1985 byla {i}. dcera rozvedená." for i in range(20))
+    _, out = run(tmp_path, pribeh=pribeh, mista={f"Ves{i}": {"re": "x"} for i in range(20)})
+    assert out.count("CITLIVÉ (pribeh.md)") == 20 and "(--vse)" in out
 
 
 def test_index_entry_alone_cannot_make_doc(tmp_path):
