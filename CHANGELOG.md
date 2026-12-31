@@ -6,7 +6,9 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se
+## 2.0.4 – 31. 12. 2026
+
+Oprava hledání nad rodokmenem a odkazů do FamilySearch. Data ani vzhled webu se nemění.
 
 ### Opravy
 - **Hledání nad rodokmenem najde i sourozence předků.** Když mezi výsledky patřil sourozenec předka, nabídka se vůbec neukázala,
