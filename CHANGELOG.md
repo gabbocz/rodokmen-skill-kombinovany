@@ -6,6 +6,19 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.3 – 31. 12. 2026
+
+Claude se na citlivé věci zeptá jednou a hledá dál. Data ani vzhled webu se nemění.
+
+### Změny
+- **Jedna otázka místo mnoha.** Rozvody, dluhy, nemoci a podobné věci, které by šly na web, Claude sesbírá na konec kola
+  a zeptá se na ně najednou, po lidech a běžnými slovy. Můžete nechat všechno, vynechat všechno, nebo je projít po jedné.
+- **Hledání na odpověď nečeká.** Když neodpovíte do konce dalšího kola, Claude se řídí tím, co jste dřív rozhodli
+  o podobné věci, a řekne vám to. Když jste nic podobného ještě neřešili, nechá to otevřené a zeptá se před zveřejněním.
+- U žijících lidí, dětí a jejich fotek dřívější rozhodnutí neplatí. Tam Claude vždy čeká na vaše ano.
+- Před zveřejněním webu Claude ukáže, co je ještě otevřené a co rozhodl podle dřívějška.
+- Kontrola dat vypíše citlivá místa jako krátký seznam se jménem osoby.
+
 ## 2.0.2 – 31. 12. 2026
 
 Oprava kontroly soukromí před zveřejněním webu. Data ani vzhled webu se nemění.
