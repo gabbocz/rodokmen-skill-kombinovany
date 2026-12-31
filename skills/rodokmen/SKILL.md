@@ -29,6 +29,7 @@ oddílu, který potřebuješ (u `portaly.md` jen archiv, se kterým právě prac
 - **Česky, stručně, lidsky** (slovensky mluvícímu slovensky). Žádný žargon bez vysvětlení (Kekulé, N/O/Z, apu…). Místo „commitnu“ řekni „uložím“.
 - Na každém konci kroku řekni: co jsi zjistil, co to znamená pro rodokmen a co navrhuješ dál (1–3 možnosti).
 - Ptej se jen na věci, které ví jen on (rodina, rozhodnutí, souhlas). Technické volby udělej sám.
+- **Otázka nezastavuje hledání.** Otázky sesbírej na konec kola, polož je najednou a pokračuj vším, co na odpovědi nezávisí.
 - Radost z objevu je důležitá: když najdeš něco zajímavého (řemeslo, nemanželské dítě, epidemie, svatba
   „na poslední chvíli“, předek z 17. století), řekni to jako příběh, ne jako tabulku.
 - Buď poctivý: „nenašel jsem“ a „nejsem si jistý“ jsou plnohodnotné výsledky.
@@ -275,8 +276,8 @@ Postup, nastavení a hlášky v `reference/web.md`. Nezapomeň:
   zkontroluj i texty úvodu (`uvod`, `zajimavosti_na_uvodu`).
 - **Klikací slova u zápisů** (klik na „syn kováře Václava“ ukáže to místo na snímku) nabídni, až web stojí;
   začni nejbližšími předky (`reference/web.md` → Klikací slova u zápisů).
-- Před zveřejněním projdi s uživatelem `reference/soukromi.md` (žijící lidé, hlášky `CITLIVÉ` z `kontrola.py`;
-  schválené do `web.json` → `citlive_schvaleno`).
+- Před zveřejněním projdi s uživatelem `reference/soukromi.md` (žijící lidé, `CITLIVÉ` z `kontrola.py`
+  a co z nich je rozhodnuté podle dřívějška).
 
 ## Tištěná kniha (volitelné)
 Na přání (dárek, sraz rodiny, babička bez internetu): `python3 -I tools/kniha.py init`, varianty v `kniha/varianty.json`,

@@ -192,7 +192,7 @@ def znacky_na_snimcich(klice, prepisy):
 
 def main():
     err, warn, info = [], [], []
-    soukromi = []   # co by na webu prozradilo žijící nebo citlivé věci: vypíše se vždy celé
+    soukromi, citliva = [], []   # co by na webu prozradilo žijící nebo citlivé věci: vypíše se vždy celé
     vse = "--vse" in sys.argv[1:]
 
     def vycet(polozky, n):   # dlouhý výčet uvnitř jednoho upozornění: prvních n, s --vse všechny
@@ -701,7 +701,7 @@ def main():
     for k, p in P.items():
         text = " ".join(p.get("f", [])) + " " + p.get("note", "")
         roky = [int(y) for y in re.findall(r"\b1[5-9]\d\d|20\d\d\b", p.get("y", "") + " " + text)]
-        texty.append((f"osoba {k}", text + (f" {hranice}" if roky and min(roky) >= 1870 or k < 8 else "")))
+        texty.append((f"osoba {k} {p.get('n', '')}".strip(), text + (f" {hranice}" if roky and min(roky) >= 1870 or k < 8 else "")))
     for s in SIDE:   # jako u přímých předků: kdo se narodil po roce 1870, má stejné pravidlo „posledních 100 let“
         text = s.get("n", "") + " " + s.get("t", "")
         roky = [int(y) for y in re.findall(r"\b1[5-9]\d\d|20\d\d\b", text)]
@@ -723,9 +723,7 @@ def main():
             continue
         m = next((m for m in citlive.finditer(text) if not schvalene(text, m) and not popreno(text, m)), None)
         if m:
-            soukromi.append(f"CITLIVÉ ({kde}): „…{text[max(0, m.start() - 40):m.end() + 40].strip()}…“ – jde na web; "
-                        f"zeptej se uživatele, jestli to tam smí být (reference/soukromi.md); když ano, "
-                        f"přidej úryvek textu s tím slovem do web.json „citlive_schvaleno“")
+            citliva.append(f"CITLIVÉ ({kde}): „…{' '.join(text[max(0, m.start() - 40):m.end() + 40].split())}…“")
 
     try:
         r = subprocess.run(["git", "ls-files", "zdravi"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=20)
@@ -777,12 +775,17 @@ def main():
         print("CHYBA:", e)
     for r in soukromi:
         print("upozornění:", r)
+    if citliva:
+        print(f"upozornění: citlivé texty na webu ({len(citliva)}): zeptej se na všechny najednou a hledej dál "
+              "(reference/soukromi.md → Citlivé věci); schválené zapiš úryvkem do web.json „citlive_schvaleno“")
+        for r in sorted(citliva):
+            print("  ", r)
     for stitek, radky in (("upozornění", warn), ("informace", info)):
         for r in radky if vse else radky[:MAX_VYPIS]:
             print(f"{stitek}:", r)
         if not vse and len(radky) > MAX_VYPIS:
             print(f"… a {len(radky) - MAX_VYPIS} dalších (--vse)")
-    if not err and not warn and not soukromi:
+    if not err and not warn and not soukromi and not citliva:
         print("Vše v pořádku.")
     sys.exit(1 if err else 0)
 

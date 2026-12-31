@@ -5,19 +5,33 @@
   `kontrola.py` hlásí CHYBU u předka narozeného v posledních 100 letech bez úmrtí a bez poznámky; kdo zemřel neznámo kdy, má `y="1930–?"`, příbuzný ze `SIDE` `(†)` u jména).
   Kdo ze `SIDE` může žít, jde na web jen jménem a rokem (nezletilý jen křestním), bez roku narození vůbec. Žádné adresy, telefony, rodná čísla,
   zdravotní údaje, rozvody, nemanželské děti u žijících či nedávno zemřelých bez souhlasu rodiny.
-- Citlivé věci z nedávné minulosti (sebevraždy, věznění, nemoci) – zeptej se uživatele, jestli a jak je zmínit.
 - Matriční údaje starší než lhůty jsou veřejné, ale ohleduplnost platí i pro ně (zbytečně nezesměšňovat).
 
-## Před zveřejněním webu projdi s uživatelem
+## Citlivé věci: jedna otázka a hledání běží dál
 `python3 -I tools/kontrola.py` hlásí `CITLIVÉ` u textů z posledních ~100 let (sebevražda, nemoc, rozvod, dluhy, nemanželské
 dítě…), které jdou na web – v poznámkách osob, ve „Stále zkoumáme“ (`ISSUES`), u bočních příbuzných, v zajímavostech a v příběhu.
-Co uživatel na webu schválí, zapiš úryvkem do `web.json` → `citlive_schvaleno` (`web.md`).
-Údaje z rodinného stromu (GEDCOM) a od rodiny bývají právě takové – pro výzkum ano, na web jen se souhlasem.
+Údaje z rodinného stromu (GEDCOM) a od rodiny bývají právě takové.
+- **Zeptej se jednou na konci kola**, po lidech a běžnými slovy, ne řádky z nástroje: „Na webu by bylo i tohle: rozvod
+  prababičky Marie (1952) a dluhy pradědečka Karla. Mám nechat všechno, vynechat všechno, nebo to projdeme po jednom?“ Vypiš nejvýš
+  pět lidí, u ostatních řekni počet. Otevřené zapiš do `STAV.md` → Čeká na rozhodnutí a pokračuj v hledání.
+- **Neodpoví-li do konce dalšího kola**, neptej se znovu a rozhodni podle toho, co dřív sám řekl o podobné věci (stejný druh,
+  podobně vzdálený zemřelý; `"priciny_umrti": true` platí pro všechny příčiny úmrtí). Řekni to jednou větou: „Rozvod
+  prababičky Marie nechávám, stejně jako jsi 3. 12. rozhodl u strýce Josefa. Kdyby ne, řekni.“ Rozhodnutí odvozené tebou není vzor
+  pro další.
+- **Nic podobného ještě nerozhodl:** nech to otevřené a nic potichu nevynechávej. Zeptáš se před zveřejněním.
+- **Žijících, nezletilých a jejich fotek se dřívější rozhodnutí netýká.** Tam čekej na výslovné ano a do té doby platí základ
+  výše. Hledání běží dál i tak.
+- **Rozhodnuté zapiš:** druh věci a datum do Pravidel ve `STAV.md` (u odvozeného „podle rozhodnutí z …“). Nechat = úryvek do
+  `web.json` → `citlive_schvaleno` (`web.md`). Vynechat = přesuň text do `udaje_od_rodiny.md`.
+
+## Před zveřejněním webu projdi s uživatelem
 1. Seznam žijících osob na webu a co o nich web říká.
 2. Rodinné fotky a dokumenty – souhlasí ti, kdo jsou na nich (nebo jejich rodina)?
 3. Přihlašovací otázka a odpověď (`web.json`) – nastavená a dost těžká?
 4. Kontakt na webu – chce tam uživatel svůj e-mail?
-Teprve pak zveřejni (`npm run nasadit-cloudflare`, kdo má web na Netlify `npm run nasadit` – viz `web.md`).
+5. Citlivé věci: co je otevřené a co jsi rozhodl podle dřívějška.
+
+Pošli to jako jednu zprávu, u dalších nasazení jen bod 5 a to, co přibylo. Teprve po jeho odpovědi zveřejni (`npm run nasadit-cloudflare`, kdo má web na Netlify `npm run nasadit` – viz `web.md`).
 
 ## Placené a cizí služby (MyHeritage, Ancestry, Geni, FamilySearch)
 - Přihlášení, platby a předplatné řeší **jen uživatel**. Zkušební verze se po skončení automaticky platí – připomeň,
@@ -45,7 +59,6 @@ Každé zapiš do Pravidel ve `STAV.md` s datem.
 - **Fotky žijících** jen do knihy nebo se souhlasem; fotky hrobů od cizích lidí ne; náhrobek oříznout na vlastní kámen.
 - **Nemanželský původ** neutrálně („otec dopsán na okraji“), slovo „nemanželský“ na webu jen se souhlasem; početí
   krátce před svatbou jako zajímavost jen po dotazu.
-- **Dluhy, soudy, vězení, nemoci** z doby před ~100 lety: zeptej se jednou a rozhodnutí zapiš (`citlive_schvaleno`).
 - **Výzkumný deník** na web nepatří (jmenuje i cizí lidi); `export_web.py` ho nevyváží.
 - **Kniha** pro rodinu je soukromý dárek pro jmenované, na web nepatří; v tiráži „nešířit mimo rodinu“.
 - **Dopisy archivům, kontakt s cizími badateli, cokoli placeného** rozhoduje uživatel; nic sám neodesílej.

@@ -96,6 +96,7 @@ def test_privacy_warnings_are_never_capped(tmp_path):
     pribeh = "\n\n".join(f"V roce 1985 byla {i}. dcera rozvedená." for i in range(20))
     _, out = run(tmp_path, pribeh=pribeh, mista={f"Ves{i}": {"re": "x"} for i in range(20)})
     assert out.count("CITLIVÉ (pribeh.md)") == 20 and "(--vse)" in out
+    assert out.count("citlive_schvaleno") == 1   # pokyn jednou, pod ním jen místa
 
 
 def test_index_entry_alone_cannot_make_doc(tmp_path):
