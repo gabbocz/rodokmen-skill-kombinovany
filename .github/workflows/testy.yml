@@ -12,8 +12,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: testy-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: testy-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}   # push nesmí zrušit testy předchozího
+  cancel-in-progress: true
 jobs:
   testy:
     runs-on: ubuntu-latest

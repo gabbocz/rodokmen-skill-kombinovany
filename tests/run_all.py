@@ -4,7 +4,7 @@ Z kořene repozitáře:  python -I -X utf8 tests/run_all.py [část cesty …]
 Bez argumentů jde o všechny; argumenty vyberou soubory, jejichž cesta je obsahuje. Kód 1, když některý test selže.
 `--zmeny <commit>` pustí jen testy, kterých se týkají změny od toho commitu (tak je pouští GitHub po každém pushi).
 Soubory běží souběžně, nejdelší první; RODOKMEN_TESTY=1 je pustí po jednom.
-Přeskočí se jen to, co nejde spustit (bez Dockeru testy webové brány, vypsáno v souhrnu).
+Přeskočí se jen to, co nejde spustit (bez Dockeru zkouška brány na skutečném serveru, bez ImageMagick 7 rámečky), vypsáno v souhrnu.
 """
 import glob, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -52,7 +52,8 @@ SKRIPTY = {
     "tests/web/test_overit.py": ["skills/rodokmen"],
     "tests/web/test_ramecky.py": [],
 }
-POTREBUJE_DOCKER = {"tests/web/test_apache.py", "tests/web/test_nginx.py"}
+POTREBUJE_DOCKER = {"tests/web/test_apache.py", "tests/web/test_nginx.py"}   # bez něj proběhnou jen kontroly souborů
+POTREBUJE_MAGICK = {"tests/web/test_ramecky.py"}
 DLOUHE = ["tests/brzda/test_brzda.py", "tests/brzda/test_jine_nastroje.py", "tests/gedcom/test_ged_export.py", "tests/nastroje/test_obnova.py",
           "tests/kniha/test_kniha.py", "tests/brzda/test_hlidac.py", "tests/brzda/test_curl.py"]   # pustit první
 # Vše mimo tabulku jsou pytest soubory.
@@ -125,7 +126,9 @@ def main():
         if not mam(f):
             continue
         if f in POTREBUJE_DOCKER and not docker:
-            preskoceno.append(f"{f} (chybí Docker)")
+            preskoceno.append(f"{f} (jen část, chybí Docker)")
+        if f in POTREBUJE_MAGICK and not shutil.which("magick"):
+            preskoceno.append(f"{f} (chybí ImageMagick 7)")
         elif f not in nezname:
             fronta.append(f)
     fronta.sort(key=lambda f: DLOUHE.index(f) if f in DLOUHE else len(DLOUHE))
