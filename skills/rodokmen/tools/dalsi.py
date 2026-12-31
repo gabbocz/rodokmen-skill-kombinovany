@@ -332,24 +332,53 @@ def krestni_jmena(S):
     return S._krestni
 
 
-def psano(S, k, prepisy):
-    """Tvary příjmení, které už v zápisech rodiny stojí."""
+def bez_koncovky(slovo):
+    """Bez pádové koncovky a pohyblivého e, ať jde poznat stejné psaní v různých pádech: Vaněk i Vaňka → vank."""
+    s = re.sub(r"(?:ov(?:á|é|ou|i|ých)|ého|ému|ých|ým|ou|em|ům|[aáeéěiíouůyý])$", "", slovo.lower().replace("*", ""))
+    return re.sub(r"[eě](?=[^\Waeiouyáéěíóúůý]$)", "", s).translate(str.maketrans("ňďť", "ndt"))
+
+
+def prvni_pad(slovo, muz, jiste=True):
+    """Je slovo 1. pád mužského příjmení? Otec stojí v českém zápisu ve 2. pádě („syn Jana Nováčka“). Rozhoduje zakončení
+    dnešního tvaru `muz`; jiste=False: data ho neznají a -a může být obojí (Svoboda, Kubáta)."""
+    s, m = slovo.lower(), muz.lower().replace("*", "")
+    if s == m:
+        return True
+    if re.search(r"ov(?:á|é|ou|i|ých)$", s):
+        return False
+    if m[-1:] in "eěuů":
+        return True
+    if m[-1:] in "yýií":
+        return not re.search(r"(?:[aáéuů]|ou|[eé](?:ho|mu)|[iíyý](?:m|ch))$", s)
+    if re.search(r"[eě]$", s):   # Němce je pád, Schulze (Šulc) ne
+        return not m.endswith("ec") and bez_koncovky(s) != bez_koncovky(m)
+    if m[-1:] == "a" or not jiste:
+        return not re.search(r"(?:[iíuůyý]|ou)$", s)
+    return not re.search(r"(?:[aáiíuůyý]|ou|ům)$" if m.endswith("m") else r"(?:[aáiíuůyý]|ou|ům|em)$", s)
+
+
+def zapsane_tvary(S, k, prepisy):
+    """Counter všech podob příjmení ze zápisů rodiny, i skloněných a v dnešním pravopisu."""
     jm = prijmeni(S.P[k].get("n"))
     cil, zacatek = zvuk(kmen(jm)), samohlaska(jm)
+    out = collections.Counter()
     if len(cil) < 2:
-        return []
+        return out
     texty = re.findall(r"„([^“]*)“", S.P[k].get("note") or "")
     for x in [k, *S.deti(k)]:
         texty += [(prepisy.get(r) or {}).get("orig") or "" for r in S.P[x].get("r", [])]
-    out = collections.Counter()
-    sklonene = re.compile(re.escape(jm) + r"(?:a|u|e|y|em|ovi)", re.I)      # Mužíku je pád, ne jiný zápis příjmení
     for t in texty:
-        for w in re.findall(r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽÄÖÜ][^\W\d_]{3,}", t):
-            if zvuk(kmen(w)) == cil and samohlaska(w) == zacatek and w.lower() != jm.lower() \
-                    and sdileni.hnorm(w) not in krestni_jmena(S) and not re.search(r"ov(?:i|é|ých|ou)$", w) \
-                    and not sklonene.fullmatch(w):
+        for w in re.findall(r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽÄÖÜ][^\W\d_]{3,}", t.replace("ſ", "s")):
+            if zvuk(kmen(w)) == cil and samohlaska(w) == zacatek and sdileni.hnorm(w) not in krestni_jmena(S):
                 out[w] += 1
-    return [w for w, _ in out.most_common(6)]
+    return out
+
+
+def psano(S, k, prepisy):
+    """Jiné zápisy příjmení, které už v zápisech rodiny stojí; dnešní pravopis v jiném pádě (Nováčka) mezi ně nepatří."""
+    jm, muz = prijmeni(S.P[k].get("n")), muzsky(S, k)
+    return [w for w, _ in zapsane_tvary(S, k, prepisy).most_common() if w.lower() != jm.lower() and not re.search(r"ov(?:i|é|ých|ou)$", w)
+            and (bez_koncovky(w) != bez_koncovky(muz) or prvni_pad(w, muz, zna_muzsky(S, k)))][:6]
 
 
 def samohlaska(slovo):
@@ -376,6 +405,12 @@ def muzsky(S, k):
         if x % 2 == 0 and (m := prijmeni(S.P[x].get("n"))) in mozne:
             return m
     return f"{s[:-1]}*{s[-1]}*" if KMEN_BEZ_E.search(s) else s
+
+
+def zna_muzsky(S, k):
+    """Je tvar z muzsky() opravdu z dat, ne odhad z ženského příjmení?"""
+    return not prijmeni(S.P[k].get("n")).lower().endswith("ová") \
+        or any(x % 2 == 0 and prijmeni(S.P[x].get("n")) == muzsky(S, k) for x in S.lide())
 
 
 def nemecky(jm):
@@ -544,7 +579,16 @@ def odkaz_deti_otce(S, k, okno, prepisy, sbirka):
 
 
 def tvar_do_indexu(S, k, prepisy):
-    return ([w for w in psano(S, k, prepisy) if not w.endswith("in")] or [nemecky(muzsky(S, k))])[0]
+    """Příjmení do dotazu, vždy v 1. pádě: jiný zápis z rodiny, dnešní tvar, když ho zápisy píšou (i skloněný), jinak německý odhad."""
+    jm, muz, jiste = prijmeni(S.P[k].get("n")), muzsky(S, k), zna_muzsky(S, k)
+    tvary = [w for w, _ in zapsane_tvary(S, k, prepisy).most_common()]
+    dnesni = [w for w in tvary if bez_koncovky(w) == bez_koncovky(muz)]
+    jiste = jiste or any(prvni_pad(w, muz) for w in dnesni)   # vedle Kubáta stojí i Kubát
+    for w in tvary:
+        if w.lower() != jm.lower() and not w.endswith("in") and prvni_pad(w, muz, jiste) \
+                and not ("*" in muz and w in dnesni and w.endswith("a")):   # Nováč*k* najde Nováčka i Nováček
+            return w
+    return (muz if jiste or "*" in muz else muz + "*") if dnesni else nemecky(muz)
 
 
 def pod_jmenem(S, k, druh):

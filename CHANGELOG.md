@@ -6,6 +6,15 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se
+
+### Opravy
+- **Hledání nad rodokmenem najde i sourozence předků.** Když mezi výsledky patřil sourozenec předka, nabídka se vůbec neukázala,
+  třeba ani na běžné příjmení rodiny. Po aktualizaci projektu web znovu sestavte a nahrajte.
+- **Hotové odkazy do FamilySearch hledají příjmení v 1. pádě.** V českých zápisech stojí otec ve 2. pádě („syn Jana Nováčka“)
+  a odkaz pak hledal „Nováčka“ místo „Nováček“, u muže někdy i „Nováčková“. Když vám takový odkaz dřív nic nenašel,
+  nechte si od Clauda vypsat nový.
+
 ## 2.0.3 – 31. 12. 2026
 
 Claude se na citlivé věci zeptá jednou a hledá dál. Data ani vzhled webu se nemění.

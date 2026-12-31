@@ -1,5 +1,5 @@
 """Co hledat dál (tools/dalsi.py): pořadí cílů, okna let, tvary jmen a dotazy do indexů. Vymyšlená rodina."""
-import copy, json, os, re, shutil, subprocess, sys
+import copy, json, os, re, shutil, subprocess, sys, urllib.parse
 
 import pytest
 
@@ -96,6 +96,41 @@ def test_tvary_jmena_a_odkazy(d):
     assert "Příjmení v zápisech rodiny: Horetzky" in out and "Wihanek" not in out.split("Dřívější")[0]
     assert "f.collectionId=1804263&q.givenName=Georg&q.surname=Horetzky" in out and "pmgenealogie" not in out
     assert "Dubinna" in spust(d, "4").stdout
+
+
+@pytest.mark.parametrize("muz, zena, zapsano, muzi, zeny", [
+    ("Josef Nováček", "Marie Nováčková", "syn Jana Nováčka", "Nováček", "Nováček"),                       # pohyblivé e
+    ("Josef Němec", "Marie Němcová", "syn Jana Němce", "Němec", "Němec"),
+    ("Josef Svoboda", "Marie Svobodová", "syn Jana Svobody, Svobodu", "Svoboda", "Svoboda"),
+    ("Josef Dvořák", "Marie Dvořáková", "Anna Dvořáková, vdova", "Dvořák", "Dvořák"),                     # žena v zápisu muže
+    ("Josef Pokorný", "Marie Pokorná", "syn Jana Pokorného a Anny Pokorné", "Pokorný", "Pokorný"),
+    ("Josef Nováček", "Marie Nováčková", "Nowaczka, Nowaczka, Jan Nowaczek", "Nowaczek", "Nowaczek"),     # skloněný je i starý pravopis
+    ("Josef Nováček", "Marie Nováčková", "syn Jana Nowaczka", "Nowaczek", "Nowaczek"),
+    ("Josef Růžička", "Marie Růžičková", "Ružiczky, Ružiczka", "Ružiczka", "Ružiczka"),
+    ("Josef Malina", "Marie Malinová", "Jan k Malině, Maline", "Malina", "Malina"),
+    ("Josef Kučera", "Marie Kučerová", "Joseph Kučera", "Kučera", "Kučera"),                              # psáno jako dnes, ne odhad Kuczera
+    ("Josef Šulc", "Marie Šulcová", "Johann Schulze", "Schulze", "Schulze"),                              # německé -e není pád
+    ("Josef Beneš", "Marie Benešová", "Johann Beneſch", "Benesch", "Benesch")])
+def test_do_indexu_jde_prvni_pad(tmp_path, muz, zena, zapsano, muzi, zeny):
+    """V českých zápisech stojí otec ve 2. pádě („syn Jana Nováčka“); index vede příjmení v 1. pádě."""
+    projekt(tmp_path, {4: dict(n=muz, y="1840–1900", st="doc", f=[], r=["n2"]), 9: dict(n=zena, y="1840–1900", st="doc", f=[], r=["n2"]),
+                       18: dict(n=muz, y="", st="doc", f=[])})
+    (tmp_path / "data" / "prepisy.json").write_text(json.dumps({"n2": {"orig": zapsano}}), encoding="utf-8")
+    for k, ceka in (("4", muzi), ("9", zeny)):
+        dotazy = [l for l in spust(tmp_path, k).stdout.splitlines() if "familysearch" in l and "pod příjmením" not in l]
+        assert dotazy and {urllib.parse.parse_qs(l.split("?", 1)[1])["q.surname"][0] for l in dotazy} == {ceka}
+
+
+@pytest.mark.parametrize("zena, zapsano, ceka", [
+    ("Marie Růžičková", "Tochter des Ružiczka", "Ružiczka"), ("Marie Svobodová", "dcera Jana Svobody, Svoboda", "Svoboda"),
+    ("Marie Kubátová", "dcera Jana Kubáta, Kubát", "Kubát"), ("Marie Nováčková", "dcera Jana Nováčka", "Nováč*k*"),
+    ("Marie Svobodová", "dcera Jana Svobody", "Svobod*")])
+def test_zena_bez_muze_v_datech(tmp_path, zena, zapsano, ceka):
+    """Mužský tvar data neznají: -a může být 1. pád (Svoboda) i 2. (Kubáta), hvězdička najde obojí."""
+    projekt(tmp_path, {9: dict(n=zena, y="1840–1900", st="doc", f=[], r=["n2"])})
+    (tmp_path / "data" / "prepisy.json").write_text(json.dumps({"n2": {"orig": zapsano}}), encoding="utf-8")
+    dotazy = [l for l in spust(tmp_path, "9").stdout.splitlines() if "familysearch" in l]
+    assert dotazy and {urllib.parse.parse_qs(l.split("?", 1)[1])["q.surname"][0] for l in dotazy} == {ceka}
 
 
 def test_krest_se_hleda_i_podle_rodicu(d):

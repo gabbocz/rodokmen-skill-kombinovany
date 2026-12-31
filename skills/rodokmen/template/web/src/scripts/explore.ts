@@ -1,9 +1,9 @@
 // "Ukaž mi": what people in the family share. One line under the title: a kind (illnesses, trades, names, birthplaces,
 // ages) opens a side card with its words, a word or an age lights its people up in the fan, the tree and the list alike,
 // and the line becomes the answer.
-import { esc, genOf, type FanData } from '../lib/fan-core';
-import type { Kind, Thread, TreeData } from '../lib/tree-data';
-import { whoPanel } from './who-card';
+import { esc, genOf, type FanData } from '../lib/fan-core.ts';
+import type { Kind, Thread, TreeData } from '../lib/tree-data.ts';
+import { whoPanel } from './who-card.ts';
 
 type Id = number | string;
 const KINDS: Kind[] = ['cause', 'job', 'name', 'place', 'age'];

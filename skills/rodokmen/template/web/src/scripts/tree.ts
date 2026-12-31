@@ -1,15 +1,15 @@
 // The third view of /strom/: one whole family tree, every generation, both sides alike. lib/tree-plan.ts says where
 // people stand, tree-stage.ts moves the canvas. All three views share what else is here: the quick card of a pressed
 // person, search, and what "Ukaž mi" (explore.ts) lights up.
-import { esc, fold, type createFan, type FanData, type FanPerson } from '../lib/fan-core';
-import { plan, type Id, type Node } from '../lib/tree-plan';
-import { stage, type View } from './tree-stage';
-import type { TreeData, Thread } from '../lib/tree-data';
-import { personTile } from '../lib/tree-tile';
-import { whoCardHtml } from '../lib/who-card';
-import { whoPanel } from './who-card';
-import { explorer, lineOfK } from './explore';
-import type { Child, Sibling } from '../lib/tree-kin';
+import { esc, fold, type createFan, type FanData, type FanPerson } from '../lib/fan-core.ts';
+import { plan, type Id, type Node } from '../lib/tree-plan.ts';
+import { stage, type View } from './tree-stage.ts';
+import type { TreeData, Thread } from '../lib/tree-data.ts';
+import { personTile } from '../lib/tree-tile.ts';
+import { whoCardHtml } from '../lib/who-card.ts';
+import { whoPanel } from './who-card.ts';
+import { explorer, lineOfK } from './explore.ts';
+import type { Child, Sibling } from '../lib/tree-kin.ts';
 
 export type Mode = 'fan' | 'list' | 'tree';
 export interface Hit { name: string; meta: string; dot: string; run: () => void }
@@ -272,7 +272,7 @@ export function familyTree({ root, fan, F, st, go, setMode, params, markFan }: A
     const th = data.threads.filter((t) => fold(t.label).split(' ').some((x) => x.startsWith(toks[0])) && has(t.label))
       .sort((a, b) => Number(!!a.name) - Number(!!b.name) || b.ids.length - a.ids.length).slice(0, 1)
       .map((t) => ({ name: t.name ? fill(s.all_named, { name: t.label }) : t.label, meta: count('people', t.ids.length), dot: 'var(--accent)', run: () => ask.set(t.id) }));
-    const line = (k: number) => fan.lines.find((l) => l.k === (genOf(k) >= 3 ? k >> (genOf(k) - 3) : 0))?.name;
+    const line = (k: number) => fan.lines.find((l) => l.k === lineOfK(k))?.name;
     const found = [...sibs, ...kids].filter((x) => has(`${x.name} ${x.yrs}`)).slice(0, 5).map((x) => {
       const sib = sibById.get(x.id), k = kOf(x.id);
       return {
