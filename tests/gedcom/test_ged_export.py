@@ -330,7 +330,8 @@ def test_ukazka():
     ok("--koren 3: jen matka a její předci", ids3 == {f"@I{k}@" for k in pod3}, sorted(ids3 ^ {f"@I{k}@" for k in pod3}))
     ok("--koren 3: bez otcovy strany a výchozí osoby", not ({"@I1@", "@I2@", "@I8@"} & ids3))
     ok("--koren 3: matka bez rodiny s dětmi", not sub(recs3["@I3@"], "FAMS") and sub(recs3["@I3@"], "FAMC"))
-    ok("--koren 3: obrázky jen z větve (Novákovi ne)", files3 == {"rodokmen.ged"}, files3)
+    ok("--koren 3: obrázky jen z větve (Dvořákovi ano, Novákovi ne)",
+       files3 == {"rodokmen.ged", "media/foto_ukazka_svatba_dvorakovi.jpg"}, files3)
     ok("--koren 3: souhrn jmenuje kořen", "jen osoba č. 3" in out, out)
     shutil.rmtree(os.path.dirname(d), ignore_errors=True)
 

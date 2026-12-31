@@ -6,6 +6,18 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.2 – 31. 12. 2026
+
+Oprava kontroly soukromí před zveřejněním webu. Data ani vzhled webu se nemění.
+
+### Opravy
+- **Upozornění na soukromí vidíte vždy všechna.** Kontrola dat vypisuje nejvýš 15 upozornění a ta o citlivých věcech bývala
+  až na konci, takže se u většího rodokmenu schovala za „… a N dalších“. Teď jdou první a celá: citlivé texty, které
+  jdou na web, předci bez dat, kteří můžou žít, a příbuzní, kterým je osmnáct až letos.
+- Z exportu webu a z kontroly po nasazení zmizel zbytek staré přihlašovací brány pro Cloudflare, který už nic nedělal.
+
+Máte web už zveřejněný? Po aktualizaci řekněte Claudovi `/rodokmen zkontroluj` a projděte s ním řádky `CITLIVÉ`.
+
 ## 2.0.1 – 30. 12. 2026
 
 Tištěná kniha má novou podobu: vázaná kniha na dárek, která se čte jako vyprávění.
