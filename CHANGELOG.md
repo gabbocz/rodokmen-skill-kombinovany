@@ -6,6 +6,33 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.6 – 1. 1. 2027
+
+Víc příbuzných z každé stránky a míň návratů do archivu. Když Claude otevře matriku, odnese si z ní všechno, co se týká vaší
+rodiny, a ne jen toho, koho zrovna hledal. Vzhled webu se nemění.
+
+### Co vám to přinese
+- **Víc příbuzných napoprvé.** Sourozenci i lidé z jiných větví, kteří stojí na stejné stránce nebo v rejstříku, se zapíšou rovnou.
+  Zkoušeli jsme to na vymyšlené matrice, kde bylo kromě hledaného křtu pět dalších příbuzných: verze 2.0.5 zapsala pokaždé dva
+  (dva pokusy), tahle pokaždé všech pět (tři pokusy).
+- **Míň návratů do stejné knihy.** Než Claude matriku otevře, zjistí, koho všeho z rodiny v ní ještě hledáte a kterých příjmení si má
+  všímat. V jednom velkém rodokmenu byla skoro každá druhá návštěva knihy návrat tam, kde už jednou byl. Kolik ušetříte vy, záleží
+  na tom, kolik vašich rodů žilo ve stejné farnosti.
+- **Nález se neztratí.** U každého snímku zůstane v deníku poznámka, kdo další z rodiny na něm byl a na které straně. Když přijde řada
+  na dalšího předka, Claude ho najde u vás a do archivu nemusí.
+
+### Co udělat
+- Nechte Clauda projekt aktualizovat, nabídne to sám. Starší řádky deníku doplňovat nemusíte.
+
+### Nové nástroje
+- `dalsi.py --kniha` vypíše, koho v jedné knize ještě hledáte a které vaše rody v ní jsou. Funguje i pro knihu, kterou projekt
+  zatím nezná: `dalsi.py --kniha "N Lhota 1784–1835"`. Stejný seznam ukáže i `precteno.py`.
+- `kontrola.py` upozorní na řádek deníku ze snímku, u kterého chybí „Vytěženo: …“. Platí pro řádky od 2. 1. 2027.
+
+### Návody
+- Rozsah pátrání určuje, za kým Claude do archivu jde, ne co si z otevřené stránky odnese.
+- Pro správce skillu: čtvrtá zkouška chování, `vytezeni`.
+
 ## 2.0.5 – 1. 1. 2027
 
 Spolehlivější práce: Claude neztratí pravidla v dlouhé konverzaci a líp pozná, co v rodokmenu ještě není ověřené. Vzhled webu se nemění.
