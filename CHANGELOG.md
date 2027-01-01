@@ -6,7 +6,7 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se (2.0.5)
+## 2.0.5 – 1. 1. 2027
 
 Spolehlivější práce: Claude neztratí pravidla v dlouhé konverzaci a líp pozná, co v rodokmenu ještě není ověřené. Vzhled webu se nemění.
 
