@@ -6,6 +6,28 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## 2.0.7 – 1. 1. 2027
+
+Stránka V čase se líp čte a doby se na ní smějí překrývat. Mění se jen tahle stránka na počítači a na tabletu, ostatní stránky
+vypadají stejně.
+
+### Co vám to přinese
+- **Doby najdete na první pohled.** Názvy už nestojí v několika patrech nad osou. Jsou v jedné řadě s čísly a roky, na užším okně
+  ve dvou, a stejné číslo najdete na pruhu nad lety. Když na dobu najedete myší, rozsvítí se obojí.
+- **Doby se můžou překrývat.** Sklárny od roku 1820 do roku 1880 a konec roboty od roku 1848 do roku 1865 se ukážou nad sebou, každá
+  po celou svou délku. Dřív každá doba skončila tam, kde začala další.
+- **Je vidět, kdy se toho dělo nejvíc.** Události stojí ve sloupečcích po pěti letech. Přesné datum ukáže popisek a co která značka
+  znamená, najdete nově v Jak číst.
+
+### Co udělat
+- Nechte Clauda projekt aktualizovat, nabídne to sám. Svoje doby měnit nemusíte.
+- Chcete-li překryv, napište Claudovi, od kdy do kdy která doba u vás trvala.
+
+### Podrobnosti
+- Doba v `web/src/data/doby.json` platí po roky v `roky`, `od` a nově i `do` určí přesný den. Na pořadí dob v souboru nezáleží.
+- Událost z let, kdy se doby překrývají, patří do té, kterou má v `epocha`. Bez ní do té, která začala později.
+- Mezera mezi dobami zůstane mezerou. Dřív ji vyplnila předchozí doba.
+
 ## 2.0.6 – 1. 1. 2027
 
 Víc příbuzných z každé stránky a míň návratů do archivu. Když Claude otevře matriku, odnese si z ní všechno, co se týká vaší
