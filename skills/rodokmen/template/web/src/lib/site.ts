@@ -139,6 +139,7 @@ export interface Surname {
 
 export interface TimelineEvent {
   typ: string; nadpis: string; text: string; people?: string[]; date?: DateValue; d?: string; zdroj?: string;
+  epocha?: string;   // era id; decides only where eras overlap
   // "kus" cards (a period source): the quote as printed, its language when not Czech, a plain retelling, a clipping.
   citat?: string; citat_jazyk?: string; dnes?: string; obrazek?: string; obrazek_popis?: string;
   added?: string;

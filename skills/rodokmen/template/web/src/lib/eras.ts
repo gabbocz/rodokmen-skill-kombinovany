@@ -1,8 +1,8 @@
 // Eras and history events for the build: doby.json (texts, images, sources) + timeline.events from site.json,
-// each event in the era its date falls in (eras-core.ts). Era pages, the timeline and links read this.
+// each event in the era its date falls in, or the one it names where eras overlap (eras-core.ts). Era pages, the timeline and links read this.
 import doby from '../data/doby.json';
 import { site, type TimelineEvent } from './site';
-import { ERA_END, ERA_STARTS, dec, eraIdAt } from './eras-core';
+import { ERA_SPANS, dec, eraIdAt } from './eras-core';
 import { who } from './people';
 import { localized, type Localized } from './translations';
 import type { Lang } from '../i18n';
@@ -10,7 +10,7 @@ import type { Lang } from '../i18n';
 export interface EraImage { key: string; soubor: string; popis: string; autor?: string; datum?: string; licence?: string; zdroj_url?: string }
 export interface Era {
   id: string; i: number; name: string; roky: string; perex: string; text: string[]; misto?: string;
-  a: number; b: number;            // decimal start and end (end = next era's start)
+  a: number; b: number;            // decimal start and end
   y: number;                       // the year "who was alive" is counted for (doby.json "d")
   images: EraImage[];
   sources: { t: string; url?: string; typ?: string }[];
@@ -20,14 +20,9 @@ export interface EraEvent extends TimelineEvent { n: number; x: number; era: str
 interface DobyEra { id: string; nazev: string; roky: string; d: string; perex: string; text: string[]; misto?: string; obrazky?: string[]; zdroje?: { t: string; url?: string; typ?: string }[] }
 const D = doby as unknown as { epochy: DobyEra[]; obrazky: Record<string, Omit<EraImage, 'key'>>; uvod?: string[]; zdroje?: string[] };
 
-const ids = D.epochy.map((e) => e.id).join(' ');
-if (ids !== ERA_STARTS.map(([e]) => e).join(' ')) {
-  throw new Error(`doby.json eras (${ids}) differ from ERA_STARTS in src/lib/eras-core.ts; update the table there.`);
-}
-
-export const ERAS: Era[] = D.epochy.map((e, i) => ({
+export const ERAS: Era[] = ERA_SPANS.map((s) => ({ s, e: D.epochy.find((x) => x.id === s.id)! })).map(({ s, e }, i) => ({
   id: e.id, i, name: e.nazev, roky: e.roky, perex: e.perex, text: e.text ?? [], misto: e.misto,
-  a: ERA_STARTS[i][1], b: ERA_STARTS[i + 1]?.[1] ?? ERA_END,
+  a: s.a, b: s.b,
   y: Number(String(e.d).slice(0, 4)),
   images: (e.obrazky ?? []).filter((k) => D.obrazky[k]).map((k) => ({ key: k, ...D.obrazky[k] })),
   sources: e.zdroje ?? [],
@@ -50,7 +45,7 @@ export const erasIn = (lang: Lang) => ERAS.map((e) => eraIn(e, lang));
 
 export const EVENTS: EraEvent[] = site.timeline.events
   .filter((e) => e.date)
-  .map((e) => ({ ...e, x: dec(e.date!), y: e.date!.y, era: eraIdAt(dec(e.date!)), n: 0 }))
+  .map((e) => ({ ...e, x: dec(e.date!), y: e.date!.y, era: eraIdAt(dec(e.date!), e.epocha), n: 0 }))
   .sort((a, b) => a.x - b.x)
   .map((e, n) => ({ ...e, n }));
 

@@ -1,6 +1,6 @@
 ---
 // Doby: one timeline replacing the old /osa/ and /doby/, with one era set (eras-core.ts).
-// Desktop: era bands, a history lane, person rows grouped by family line ("kmen" plus expandable lines), a year
+// Desktop: the eras as a numbered contents row, the same numbers on a ribbon over the years, a history lane, person rows grouped by family line ("kmen" plus expandable lines), a year
 // cursor with ages. Phone: scroll is time, a sticky life strip, era sections with their events.
 // Everything is HTML at build time (positions are calc() on --ppy, which CSS sets from the chart width), so the
 // page reads without JS: era bands and markers link to the era pages. src/scripts/doby.ts adds the cursor,
@@ -22,7 +22,8 @@ import { link } from '../lib/links';
 import { relationMap, relationText } from '../lib/people';
 import { dateWords } from '../lib/dates';
 import { esc } from '../lib/plain';
-import { labelRows } from '../lib/label-levels';
+import { STEP, stacks } from '../lib/event-stacks';
+import { lanes } from '../lib/era-spans';
 import { useT, type Key, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -45,9 +46,8 @@ const GL = {
   Z: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.6 3.6 10.4 10.4M10.4 3.6 3.6 10.4"/></svg>',
 };
 const DP = desktopPos(Y0), PP = phonePos(Y0);
-// Every era's name on one line over a bar as long as the era, in as few rows as they fit; the island measures again.
-const PX = 968 / (Y1 - Y0);
-const eraRows = labelRows(ERAS.map((e) => (e.a - Y0) * PX), ERAS.map((e) => e.name.length * 7.2), 968);
+const glued = (x: string) => x.replace(/(?<![\p{L}\d])(\p{L}) /gu, '$1\u00a0');   // no lone "a" or "v" at the end of a line
+const eraLanes = lanes(ERAS);   // overlapping eras get another strip above
 const eraHref = (id: string, n?: number) => link.era(lang, id) + (n != null ? `#u-${n}` : '');
 
 function marks(p: Person): string {
@@ -81,16 +81,13 @@ function row(p: Person, i: number, sub = false): string {
 const rows = KMEN.map((p, i) => row(p, i) + (p.gen === 3 && p.line ? `<div class="sub" data-line="${p.line}" hidden><div class="sub-in">${members(p.line).map((m) => row(m, Math.min(m.gen - 3, 9), true)).join('')}</div></div>` : '')).join('');
 const rowSlugs = [...KMEN, ...KMEN.flatMap((p) => (p.gen === 3 && p.line ? members(p.line) : []))].map((p) => p.slug);
 
-// History lane: markers packed into four lanes at a nominal 4.4 px per year (the island repacks on resize).
-const laneEvents = EVENTS.filter((e) => e.typ !== 'rodina');
-const ends = [-99, -99, -99, -99];
-const lane = laneEvents.map((e) => {
-  const x = (e.x - Y0) * 4.4;
-  let l = ends.findIndex((v) => x - v >= 12);
-  if (l < 0) l = ends.indexOf(Math.min(...ends));
-  ends[l] = x;
+// History lane: one dot per event, stacked over its five years; the exact date is in the tooltip and on the era page.
+const laneEvents = EVENTS.filter((e) => e.typ !== 'rodina').sort((a, b) => a.typ.localeCompare(b.typ) || a.x - b.x);
+const piles = stacks(laneEvents.map((e) => e.y));
+const laneH = Math.max(1, ...piles.map((p) => p.level + 1));
+const lane = laneEvents.map((e, i) => {
   const title = eventIn(e, lang).nadpis;
-  return `<a class="lm lm-${e.typ}" href="${eraHref(e.era, e.n)}" data-ev="${e.n}" style="left:${DP.pos(e.x)};top:${6 + l * 15}px" data-tip="${esc(`${dateWords(e.date!, lang)}\n${title}`)}" aria-label="${esc(`${dateWords(e.date!, lang)}: ${title}`)}"></a>`;
+  return `<a class="lm lm-${e.typ}" href="${eraHref(e.era, e.n)}" data-ev="${e.n}" style="left:${DP.pos(piles[i].from + STEP / 2)};--lv:${piles[i].level}" data-tip="${esc(`${dateWords(e.date!, lang)}\n${title}`)}" aria-label="${esc(`${dateWords(e.date!, lang)}: ${title}`)}"></a>`;
 }).join('');
 
 const ticks = Array.from({ length: (Y1 - Y0) / 10 + 1 }, (_, i) => Y0 + i * 10)
@@ -107,6 +104,7 @@ const legendBars = [
   demo(ex(1900), undefined, [1900, 1912, 1918]), demo(undefined, ex(1928), [1906, 1928]), demo(undefined, undefined, [1906, 1912, 1924]),
 ];
 const glyphs = [`<span class="tk tk-N">${GL.N}</span>`, `<span class="tk tk-O">${GL.O}</span>`, `<span class="tk tk-Z">${GL.Z}</span>`, '<i class="dm dm-rodina"></i>', '<i class="mr"></i>'];
+const laneKinds = (['dejiny', 'kus'] as const).filter((k) => laneEvents.some((e) => e.typ === k));
 
 // Phone strip: 15 lives spread evenly over the years, 3 px each.
 const bornY = (p: Person) => p.birth?.date?.y ?? p.attested?.[0]?.y ?? 0;
@@ -145,22 +143,21 @@ const json = JSON.stringify({
       <div class="tl-bar">
         <details class="tl-how"><summary>{t('doby.how')}</summary><div class="tl-legend">
         <ul>{legendBars.map((b, i) => <li data-tip={i === 4 || i === 6 ? t(`doby.lgt_${i}` as Key) : undefined} tabindex={i === 4 || i === 6 ? 0 : undefined}><span class="lg-bar" style="--c:var(--ink-2)" set:html={b} /><span>{t(`doby.lg_${i}` as Key)}</span></li>)}</ul>
-        <ul class="lg-g">{glyphs.map((g, i) => <li><span class="lg-gl" set:html={g} /><span>{t(`doby.lgg_${i}` as Key)}</span></li>)}</ul>
+        <ul class="lg-g">{glyphs.map((g, i) => <li><span class="lg-gl" set:html={g} /><span>{t(`doby.lgg_${i}` as Key)}</span></li>)}{laneKinds.map((k) => <li><span class="lg-gl"><i class={`lm lm-${k}`}></i></span><span>{t(`doby.kind_${k}`)}</span></li>)}</ul>
         </div></details>
         <button type="button" class="tl-btn js-only" data-act="all">{t('doby.expand_all')}</button>
       </div>
+      <ol class="tl-toc" aria-label={t('doby.eras')} style={`--n:${ERAS.length};--half:${Math.ceil(ERAS.length / 2)}`}>
+        {ERAS.map((e, i) => <li><a class="era era-h" href={eraHref(e.id)} data-era={e.id}><span class="era-y"><b>{i + 1}</b>{e.roky}</span><span class="era-n" lang={ic(e)}>{glued(e.name)}</span></a></li>)}
+      </ol>
       <div class="tl-chart" data-chart>
-        <div class="tl-eras" style={`--rows:${Math.max(...eraRows.map((x) => x.row)) + 1}`}><div class="tl-lab tl-lab-h"><span>{t('doby.eras')}</span></div>
-          <div class="tl-plot">{ERAS.map((e, i) => (
-            <a class="era" href={eraHref(e.id)} data-era={e.id} style={`left:${DP.pos(e.a)};width:${DP.len(e.b - e.a)};--lv:${eraRows[i].row};--back:${eraRows[i].shift.toFixed(0)}px`} data-tip={`${e.name}\n${e.roky}`} aria-label={`${e.name}, ${e.roky}`}>
-              <span class="era-n" lang={ic(e)}>{e.name}</span>
-            </a>))}
-          </div>
+        <div class="tl-eras" aria-hidden="true" style={`--lanes:${Math.max(...eraLanes) + 1}`}><div class="tl-lab"><span>{t('doby.eras')}</span></div>
+          <div class="tl-plot">{ERAS.map((e, i) => <a class="era era-s" href={eraHref(e.id)} tabindex="-1" data-era={e.id} style={`left:${DP.pos(e.a)};width:${DP.len(e.b - e.a)};--lv:${eraLanes[i]}`} data-tip={`${e.name}\n${e.roky}`}>{i + 1}</a>)}</div>
         </div>
         <div class="tl-stick"><div class="tl-axis"><div class="tl-lab"></div><div class="tl-plot"><Fragment set:html={ticks} /><div class="tl-ytag" hidden title={t('doby.tag_title')}></div></div></div></div>
         <div class="tl-main" tabindex="0" role="group" aria-label={t('doby.axis_help')}>
           <div class="tl-bg" aria-hidden="true"><Fragment set:html={ERAS.map((e) => `<i style="left:${DP.pos(e.a)};width:${DP.len(e.b - e.a)}"></i>`).join('') + grid} /></div>
-          <div class="tl-row tl-lane"><div class="tl-lab"><span>{t('doby.history')}</span></div><div class="tl-plot" set:html={lane} /></div>
+          <div class="tl-row tl-lane" style={`--levels:${laneH}`}><div class="tl-lab"><span>{t('doby.history')}</span></div><div class="tl-plot" set:html={lane} /></div>
           <div class="tl-body" set:html={rows} />
           <svg class="tl-links" aria-hidden="true"></svg>
           <div class="tl-cursor" hidden></div>

@@ -85,7 +85,8 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   `python3 -I tools/slusne.py web/tools/build_relief.py` (potřebuje `numpy` a `Pillow`; meze v souboru nastav kolem obcí,
   rozšíří se samy). Když reliéf chybí nebo nestačí, `npm run data` to napíše.
 - **Doby** (`web/src/data/doby.json`, stránka V čase): obecná sada dob českých zemí. Doplň texty o svých obcích, obrázky (Wikimedia
-  Commons s licencí) a případně vlastní doby; začátek doby je `od` (den zlomu) nebo první rok v `roky`.
+  Commons s licencí) a případně vlastní doby. Doba platí
+  po roky v `roky` (`od` a `do` = přesný den) a doby se smějí překrývat, třeba hutě 1820–1880 a konec roboty 1848–1865.
 - `pribeh`: `menu` a `tlacitko` pojmenuj podle hlavního rodu („Příběh Novákových“), `rod` = číslo rodu (8–15).
   Bez vyplněného `uvod` ukáže úvodní stránka aspoň název a `lead` příběhu. Viz `pribehy.md`.
 - Šablona `web.json` je prázdná – název nastav hned, jak znáš příjmení výchozí osoby (`kontrola.py` hlásí zbytky ukázky).

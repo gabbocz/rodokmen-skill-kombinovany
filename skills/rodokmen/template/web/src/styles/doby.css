@@ -30,24 +30,29 @@
 .doby .lg-bar { position: relative; display: inline-block; width: 112px; height: 22px; flex: none; }
 .doby .lg-gl { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; }
 .doby .lg-gl .tk { position: static; margin: 0; }
-.doby .lg-gl .dm, .doby .lg-gl .mr { position: static; margin: 0; --c: var(--accent); }
+.doby .lg-gl .dm, .doby .lg-gl .mr, .doby .lg-gl .lm { position: static; margin: 0; --c: var(--accent); }
 .doby .lg-gl .dm { transform: rotate(45deg) scale(.9); }
 
 .doby .tl-chart { position: relative; container-type: inline-size; --lab: 150px; --ppy: max(900px / var(--span, 260), (100cqw - var(--lab)) / var(--span, 260)); background: var(--paper); }
 .doby .tl-lab { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: var(--sp-2); font: 500 var(--fs-meta)/1.1 var(--font-sans); color: var(--ink); }
 .doby .tl-plot { position: relative; width: calc(var(--ppy) * var(--span, 260)); }
 .doby .tl-eras, .doby .tl-axis, .doby .tl-row { display: grid; grid-template-columns: var(--lab) calc(var(--ppy) * var(--span, 260)); }
-.doby .tl-eras { --era-row: 29px; height: calc(var(--rows) * var(--era-row) + 6px); margin-bottom: 6px; }
-.doby .tl-lab-h { align-items: flex-end; padding-bottom: 4px; }
-.doby .tl-lab-h span { font: 600 var(--fs-meta)/1 var(--font-sans); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-3); }
-.doby .tl-lab-h small { font-size: var(--fs-meta); color: var(--ink-3); }
-
-.doby .era { position: absolute; top: 0; bottom: 0; color: var(--ink); text-decoration: none; }
-.doby .era::before { content: ""; position: absolute; left: 0; right: 1px; bottom: calc(var(--lv) * var(--era-row)); height: 3px; background: var(--ink-3); }
-.doby .era-n { position: absolute; left: calc(-1 * var(--back)); bottom: calc(var(--lv) * var(--era-row) + 4px); z-index: 1; white-space: nowrap; font: 600 var(--fs-meta)/1.3 var(--font-sans); }
-.doby .era:is(:hover, .on) { background: linear-gradient(to top, var(--accent-wash), transparent); }
-.doby .era:is(:hover, .on)::before { background: var(--accent); }
-.doby .era:is(:hover, .on) .era-n { color: var(--accent); }
+/* the eras: a numbered contents row in even columns, and the same numbers on a ribbon over the years */
+.doby .tl-toc { display: grid; grid-template-columns: repeat(var(--half), minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-4) 0 var(--sp-5); padding: 0; list-style: none; }
+.doby .era-h { display: block; height: 100%; padding-top: var(--sp-2); border-top: 1px solid var(--rule-strong); font: 600 var(--fs-meta)/1.3 var(--font-sans); }
+.doby .era-y { display: block; margin-bottom: 2px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doby .era-y b { margin-right: 6px; font-weight: 700; color: var(--accent); }
+.doby .era-n { display: block; text-wrap: balance; }
+.doby .era-h:is(:hover, .hot, .on) { border-top-color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
+.doby a.era-h:is(:hover, .hot, .on) { color: var(--accent); }
+.doby .tl-eras { height: calc(var(--lanes) * 24px - 2px); margin-bottom: 4px; }
+.doby .tl-eras .tl-lab { align-self: end; height: 22px; }
+.doby .era-s { position: absolute; bottom: calc(var(--lv) * 24px); height: 22px; display: grid; place-items: center; font: 600 var(--fs-meta)/1 var(--font-sans); font-variant-numeric: tabular-nums;
+  background: var(--sunk); box-shadow: inset -1px 0 0 var(--paper); transition: background var(--dur-hover) var(--ease-enter); }
+.doby a.era-s { color: var(--ink-2); }
+.doby .era-s:nth-child(odd) { background: var(--rule); }
+.doby .era-s:is(:hover, .hot, .on) { background: var(--accent); }
+.doby a.era-s:is(:hover, .hot, .on) { color: var(--on-accent); }
 
 .doby .tl-stick { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 1px solid var(--rule-strong); }
 .doby .tl-axis { height: 30px; }
@@ -69,7 +74,7 @@
 .doby .tl-row::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 60%, transparent); pointer-events: none; }
 .doby .tl-body .tl-row:hover, .doby .tl-row.hit { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .doby .tl-body { position: relative; }
-.doby .tl-lane { height: 66px; border-bottom: 1px solid var(--rule-strong); }
+.doby .tl-lane { height: calc(var(--levels) * 11px + 11px); border-bottom: 1px solid var(--rule-strong); }
 .doby .tl-lane .tl-lab { font-weight: 600; color: var(--ink-2); }
 .doby .tl-lane::after { display: none; }
 
@@ -105,11 +110,12 @@
 .doby .dm { position: absolute; top: 1px; z-index: 2; width: 10px; height: 10px; margin-left: -5px; padding: 0; background: var(--c); border: 1.5px solid var(--surface); transform: rotate(45deg); cursor: pointer; transition: transform var(--dur-hover) var(--ease-enter); }
 .doby .dm-kus { background: var(--surface); border-color: var(--c); }
 .doby .dm:hover { transform: rotate(45deg) scale(1.5); }
-.doby .dm::after, .doby .lm::after { content: ""; position: absolute; inset: -9px; }
+.doby .dm::after { content: ""; position: absolute; inset: -9px; }
+.doby .lm::after { content: ""; position: absolute; inset: -1px; }
 .doby .mr { position: absolute; top: 50%; z-index: 2; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: var(--surface); border: 2px solid var(--ink); border-radius: 50%; }
-.doby .lm { position: absolute; width: 11px; height: 11px; margin-left: -5.5px; padding: 0; background: var(--ink-3); border: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper); cursor: pointer;
+.doby .lm { position: absolute; bottom: calc(6px + var(--lv, 0) * 11px); width: 9px; height: 9px; margin-left: -4.5px; padding: 0; background: var(--ink-3); border: 1.5px solid var(--ink-3); border-radius: 50%; cursor: pointer;
   transition: transform var(--dur-hover) var(--ease-enter); }
-.doby .lm-kus { background: var(--accent); border-radius: 2px; }
+.doby .lm-kus { background: var(--paper); border-color: var(--accent); }
 .doby .lm:hover { transform: scale(1.5); }
 .doby .lm.on { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -221,7 +227,7 @@
 .doby .tl-chart.scrolls .tl-lab { position: sticky; left: 0; z-index: 8; background: var(--paper); }
 
 /* ---------- build-time markup (Phase 3) ---------- */
-@media (min-width: 1040px) { .doby .tl-chart { --lab: 232px; } }
+@media (min-width: 1040px) { .doby .tl-chart { --lab: 232px; } .doby .tl-toc { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
 .doby:not(.is-live) .js-only { display: none !important; }
 @media (max-width: 767.98px) { .doby .tl { display: none; } }
 @media (min-width: 768px) { .doby .tm { display: none; } }

@@ -1,10 +1,10 @@
 // Doby island over the build-time timeline (src/views/DobyView.astro). Desktop: pixels per year from the chart
-// width, history lane packing, year cursor with ages (pointer, click to pin, arrow keys), line expansion with
+// width, year cursor with ages (pointer, click to pin, arrow keys), line expansion with
 // marriage ties and parent elbows, tooltips, the era drawer (a copy of the era's phone section). Phone: the
 // sticky life strip follows the scroll, dragging it scrubs the page, a tap opens "V roce X žili".
 // Lives and ages come from time-core.ts, the code the build used.
 import { closed, opened } from './back';
-import { labelRows } from '../lib/label-levels';
+import { eraAt } from '../lib/era-spans';
 import { Y1, ageAt, alive, makePlan, type Plan, type TPerson } from '../lib/time-core';
 
 interface Data {
@@ -64,17 +64,6 @@ function start(root: HTMLElement, D: Data) {
     chart.classList.toggle('scrolls', lab + SPAN * ppy > w + 1);
     chart.style.setProperty('--lab', `${lab}px`);
     chart.style.setProperty('--ppy', `${ppy.toFixed(4)}px`);
-    const eras = [...chart.querySelectorAll<HTMLElement>('.era')];
-    const rows = labelRows(D.eras.map((e) => (e.a - Y0) * ppy), eras.map((b) => b.querySelector<HTMLElement>('.era-n')!.offsetWidth), SPAN * ppy);
-    eras.forEach((b, i) => { b.style.setProperty('--lv', String(rows[i].row)); b.style.setProperty('--back', `${rows[i].shift}px`); });
-    chart.querySelector<HTMLElement>('.tl-eras')!.style.setProperty('--rows', String(Math.max(0, ...rows.map((x) => x.row)) + 1));
-    const ends = [-99, -99, -99, -99];
-    main.querySelectorAll<HTMLElement>('.lm').forEach((m) => {
-      const x = parseFloat(m.style.left.match(/\*\s*([\d.]+)/)?.[1] ?? '0') * ppy;
-      let l = ends.findIndex((v) => x - v >= 12);
-      if (l < 0) l = ends.indexOf(Math.min(...ends));
-      ends[l] = x; m.style.top = `${6 + l * 15}px`;
-    });
     drawLinks();
     if (year != null) setYear(year, pinned);
     // a chart that scrolls sideways opens on the latest lives, not on the empty first century
@@ -192,6 +181,10 @@ function start(root: HTMLElement, D: Data) {
   const tl = root.querySelector<HTMLElement>('.tl')!;
   tl.addEventListener('pointermove', (ev) => { const t0 = (ev.target as Element).closest('[data-tip]'); t0 ? showTip(t0, ev) : (tip.hidden = true); });
   tl.addEventListener('pointerleave', () => (tip.hidden = true));
+  // an era's name and its piece of the ribbon light up together
+  const eraEls = [...tl.querySelectorAll<HTMLElement>('.era')];
+  const pair = (ev: Event) => { const id = ev.type === 'focusout' ? null : (ev.target as Element).closest<HTMLElement>('.era')?.dataset.era; eraEls.forEach((b) => b.classList.toggle('hot', b.dataset.era === id)); };
+  for (const type of ['pointerover', 'pointerleave', 'focusin', 'focusout']) tl.addEventListener(type, pair);
   tl.addEventListener('focusin', (ev) => { const t0 = (ev.target as Element).closest('[data-tip]'); t0 ? showTip(t0) : (tip.hidden = true); });
   tl.addEventListener('focusout', () => (tip.hidden = true));
 
@@ -214,7 +207,7 @@ function start(root: HTMLElement, D: Data) {
     body.insertAdjacentHTML('beforeend', `<h3>${esc(s.who_lived)} <small>(${era.y})</small></h3>${aliveHTML(era.y, era.a - 3, era.b + 3)}<p class="muted note">${esc(s.age_note)}</p>`);
     drawer.hidden = false;
     requestAnimationFrame(() => drawer.classList.add('open'));
-    chart.querySelectorAll<HTMLElement>('.era').forEach((b) => b.classList.toggle('on', b.dataset.era === id));
+    eraEls.forEach((b) => b.classList.toggle('on', b.dataset.era === id));
     main.querySelectorAll('.lm.on').forEach((b) => b.classList.remove('on'));
     if (evN != null) {
       main.querySelector(`.lm[data-ev="${evN}"]`)?.classList.add('on');
@@ -226,7 +219,7 @@ function start(root: HTMLElement, D: Data) {
   function closeEra() {
     if (!openId) return;
     openId = null; drawer.classList.remove('open');
-    chart.querySelectorAll('.era.on').forEach((b) => b.classList.remove('on'));
+    eraEls.forEach((b) => b.classList.remove('on'));
     main.querySelectorAll('.lm.on').forEach((b) => b.classList.remove('on'));
     drawerTimer = window.setTimeout(() => { drawer.hidden = true; }, css('--dur-fade', 200) + 40);
     if (opener?.isConnected) opener.focus({ preventScroll: true });
@@ -255,7 +248,7 @@ function start(root: HTMLElement, D: Data) {
     const me = ev as MouseEvent;
     if (me.metaKey || me.ctrlKey || me.shiftKey || me.button) return;
     const era = t0.closest<HTMLElement>('.era[data-era]');
-    if (era) { ev.preventDefault(); openEra(era.dataset.era!, null, era); return; }
+    if (era) { ev.preventDefault(); openEra(era.dataset.era!, null, eraEls.find((b) => b.dataset.era === era.dataset.era)); return; }
     const evt = t0.closest<HTMLElement>('[data-ev]');
     if (evt) {
       ev.preventDefault();
@@ -276,7 +269,7 @@ function start(root: HTMLElement, D: Data) {
   function measure() {
     stripH = stripEl.offsetHeight;
     let last = 0;
-    anchors = [...root.querySelectorAll<HTMLElement>('.tm-era, .tm-evs .evc')].map((n) => { const a = Math.max(last, +n.dataset.a!); last = a; return { n, a }; });
+    anchors = [...root.querySelectorAll<HTMLElement>('.tm-era, .tm-evs .evc')].map((n) => { const a = n.matches('.tm-era') ? +n.dataset.a! : Math.max(last, +n.dataset.a!); last = a; return { n, a }; });
   }
   const topOf = (n: HTMLElement) => n.getBoundingClientRect().top;
   function yearAtScroll() {
@@ -301,7 +294,7 @@ function start(root: HTMLElement, D: Data) {
     pyear = y;
     cur.style.left = `${(((Math.max(Y0, Math.min(Y1, y)) - Y0) / SPAN) * 100).toFixed(3)}%`;
     yEl.textContent = String(Math.floor(y));
-    const e = D.eras.filter((x) => x.a <= y).pop();
+    const e = D.eras[eraAt(D.eras, y)];
     bgs.forEach((b, i) => b.classList.toggle('on', D.eras[i] === e));
   }
   let raf = 0;

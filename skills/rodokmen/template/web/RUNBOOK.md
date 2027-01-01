@@ -264,7 +264,6 @@ zveřejněním zrestaurované.
 | Písmo vypadá jako Georgia nebo Arial | Spusť `npm install` (balíky s písmy jsou v `node_modules`). |
 | Popisky vějíře se po změně písma překrývají nebo uřezávají | Šířku popisků počítá tabulka pro Source Sans 3 v `src/lib/fan-core.ts` (při sestavení písma nejsou). Změř ji znovu v prohlížeči (postup je v komentáři) a vlož nová čísla. |
 | Nová obec nemá na mapě popisek nebo je ve špatné oblasti | Přidej její řádek do `GEO` v `src/lib/map-data.ts` (oblast B, D nebo X, posun popisku). Když leží mimo reliéf, rozšiř hranice v `tools/build_relief.py` a z kořene projektu ho spusť znovu: `python3 -I tools/slusne.py web/tools/build_relief.py` (potřebuje numpy a Pillow, dlaždice zůstávají v dočasné složce). |
-| `doby.json eras (…) differ from ERA_STARTS` | V `doby.json` přibyla nebo se přejmenovala doba: doplň její id a začátek do `ERA_STARTS` v `src/lib/eras-core.ts`. |
 | Hledání píše, že funguje jen v sestaveném webu | Běží `npm run dev`. Spusť `npm run build` a otevři náhled `web-nahled` (port 4341), nebo `npm run nahled`. |
 | Sestavení skončí s `Pagefind could not start` | Spusť `npm install` (balík `pagefind` si nese vlastní program pro Windows). |
 | Nový druh stránky chybí ve výsledcích hledání | Dej jejímu hlavnímu prvku `data-pagefind-body` a `data-pagefind-meta="typ:…"` (viz řádek Hledání výše); části, které se hledat nemají, dostanou `data-pagefind-ignore`. |

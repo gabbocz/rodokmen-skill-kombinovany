@@ -165,7 +165,8 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
 - `casova_osa.json` – Doby a události: `{"nadpis", "uvod", "jak_cist", "epochy": [{"id", "nazev", "roky": "1848–1899",
   "barva": "#rrggbb"}], "udalosti": [{"epocha", "d": "1866-07", "typ": "dejiny" | "rodina" | "kus", "nadpis", "text",
   "zdroj", "rok"?, "url"?, "citat"?, "obrazek"?}]}`. `dejiny` = velké dějiny, `rodina` = okamžik ze zápisů, `kus` = barvitý
-  střípek z kroniky nebo novin. Každá karta se zdrojem.
+  střípek z kroniky nebo novin. Každá karta se zdrojem. Překrývají-li se na webu doby, patří událost do té, jejíž `id`
+  z `doby.json` má v `epocha`.
 - `koreny.json` – karty příjmení a krajů: `{"regiony": [{"id", "nazev", "obce": [], "barva"}], "prijmeni": [{"id",
   "jmeno", "region", "obec", "typ", "nejstarsi": {"k": 240, "text"}, "dnes"?, "vyznam"?, "zajimavost"?, "pozor"?}]}`.
   Význam jména jen se zdrojem; „dnes“ podle veřejných statistik příjmení (kdejsme.cz); co nevíme, řekni rovnou.
