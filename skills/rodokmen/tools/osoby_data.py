@@ -7,8 +7,8 @@ a úpravy hotových seznamů a slovníků (.append, .extend, .insert, .update, .
 
   import osoby_data; ns = osoby_data.nacti(text)   nebo   osoby_data.soubor(cesta)
 
-Jsou tu i pravidla nad těmito daty, která musí mít všechny nástroje stejná: kdo může žít (reference/soukromi.md)
-a nemožná nebo nepravděpodobná data (reference/matriky.md).
+Jsou tu i pravidla nad těmito daty, která musí mít všechny nástroje stejná: kdo může žít (reference/soukromi.md), čí vazba
+je slabá a nemožná nebo nepravděpodobná data (reference/matriky.md).
 """
 import ast, datetime, re
 
@@ -176,6 +176,16 @@ def doplnit_odhady(P, SAME):
             odhad = next((r for s in sloty if s > 1 and (r := rok(s ^ 1))), None) or (_letos() - 20 * (k.bit_length() - 1) if k < 32 else None)
         if odhad:
             p["_odhad"] = odhad
+
+
+def nejista(p):
+    """Slabá vazba: prob, mh, unk a údaj rodiny (fam), ke kterému není žádný zápis ani doklad v „r“, ač už by v archivu být
+    mohl (narozen před víc než 100 lety a nežije). Odhady doplní doplnit_odhady."""
+    st = p.get("st", "unk")
+    if st != "fam":
+        return st in ("prob", "mh", "unk")
+    rok = nejpozdeji_narozen(p) or p.get("_odhad")
+    return not p.get("r") and not zije(p) and (not rok or rok < _letos() - ZIVY_LET)
 
 
 def zastupny(p):

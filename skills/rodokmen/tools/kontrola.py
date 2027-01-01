@@ -117,7 +117,7 @@ NAPOJENI = re.compile(r"(?i)napojení|vede přes|\bprob\b|\bvazb|pravděpodobn\w
 
 
 def slabsi_clanek(k, P, SAME, cesta=()):
-    """Nejbližší potomek na cestě k osobě 1, který není doložený ani od rodiny. None = vazba je pevná; předkovi, který je
+    """Nejbližší potomek na cestě k osobě 1, jehož vazba je slabá (osoby_data.nejista). None = vazba je pevná; předkovi, který je
     ve stromu víckrát (SAME), stačí jedna pevná cesta."""
     prvni = None
     for c in [k] + [a for a, b in SAME.items() if b == k and isinstance(a, int)]:
@@ -127,7 +127,7 @@ def slabsi_clanek(k, P, SAME, cesta=()):
         if d in cesta:   # kruh v SAME hlásí jiná kontrola
             continue
         p = P.get(d)
-        slaby = d if p and p.get("st", "unk") in ("prob", "mh", "unk") else slabsi_clanek(d, P, SAME, cesta + (k,))
+        slaby = d if p and d > 1 and osoby_data.nejista(p) else slabsi_clanek(d, P, SAME, cesta + (k,))
         if not slaby:
             return None
         prvni = prvni or slaby
@@ -533,20 +533,25 @@ def main():
         if bez:
             info.append(f"{len(bez)} osob bez vazby na původní strom (ged) – nově zjištěné, při sloučení s MyHeritage "
                         f"budou nové osoby: {', '.join(map(str, bez[:20]))}{' …' if len(bez) > 20 else ''}")
-    slabe = {}   # předek je doložený jen tak dobře jako nejslabší článek řetězu k osobě 1 (reference/matriky.md)
+    slabe, rodina = {}, {}   # předek je doložený jen tak dobře jako nejslabší článek řetězu k osobě 1 (reference/matriky.md)
     for k, p in P.items():
         if isinstance(k, int) and k > 1 and k not in SAME and p.get("st") in ("doc", "fam") \
                 and not NAPOJENI.search(p.get("note") or ""):
             d = slabsi_clanek(k, P, SAME)
             if d:
-                slabe.setdefault(d, []).append(k)
+                (rodina if P[d].get("st") == "fam" else slabe).setdefault(d, []).append(k)
+
+    def clanky(skupina):
+        return vycet([f"přes {d} ({P[d].get('n')}, {P[d].get('st', 'unk')}): "
+                      + ", ".join(map(str, sorted(ks)[:10])) + (" …" if len(ks) > 10 else "")
+                      for d, ks in sorted(skupina.items())], 5)
     if slabe:
-        clanky = [f"přes {d} ({P[d].get('n')}, {P[d].get('st', 'unk')}): "
-                  + ", ".join(map(str, sorted(ks)[:10])) + (" …" if len(ks) > 10 else "")
-                  for d, ks in sorted(slabe.items())]
         info.append(f"{sum(map(len, slabe.values()))} předků je doc nebo fam, ale k osobě 1 vedou přes slabší "
                     "článek, takže jejich napojení je jen pravděpodobné – napiš to do note („napojení pravděpodobné, vede přes …“): "
-                    + vycet(clanky, 5))
+                    + clanky(slabe))
+    if rodina:
+        info.append(f"{sum(map(len, rodina.values()))} předků stojí na údaji rodiny, ke kterému v datech není zápis, ač už by v archivu "
+                    "být mohl. Do note to nepiš, najdi zápis (dalsi.py <číslo>): " + clanky(rodina))
     bez_carky, mimo_mista = [], []
     for k, p in P.items():   # sňatek „× Jméno“ má jmenovat partnera na sousedním čísle (k ^ 1, SAME vzít v úvahu)
         satky = [kmeny(bez_obce(f)) for f in p.get("f", []) if isinstance(f, str) and f.startswith("×")]

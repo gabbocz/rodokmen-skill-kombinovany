@@ -11,8 +11,8 @@ Použití (z kořene projektu):
   dalsi.py --priciny [--vetev <číslo>] [--pocet N]  -> komu ze zemřelých chybí příčina úmrtí a kde ji zjistit
   dalsi.py --zadost <číslo osoby>         -> text žádosti matričnímu úřadu o výpis s příčinou; pošle ho uživatel
 
-Pořadí: 1. nejisté vazby (prob, mh) podle toho, kolik zapsaných předků na nich stojí; předky nad nimi nehledej, dokud
-vazba nedrží. 2. doložení předci, kterým chybí rodič, od nejbližší generace. Okna let jsou odhad z dat (matka 15–48 let,
+Pořadí: 1. nejisté vazby (prob, mh a fam bez zápisu, narodil-li se před víc než 100 lety) podle toho, kolik zapsaných předků
+na nich stojí; předky nad nimi nehledej, dokud vazba nedrží. 2. předci, kterým chybí rodič, od nejbližší generace. Okna let jsou odhad z dat (matka 15–48 let,
 otec 16–65 let), ne doklad. Zásah v indexu je vodítko: zápis přečti na snímku, do té doby „prob“ (metodika.md).
 """
 import collections, datetime, json, os, re, shlex, sys, urllib.parse
@@ -26,23 +26,41 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POCET = 10
-NEJISTE = ("prob", "mh", "unk")
 MATKA, OTEC = (15, 48), (16, 65)   # věk rodiče při narození dítěte
 DRUH = {"N": "křest", "O": "sňatek", "Z": "úmrtí"}
 SLOVENSKO = ("statny archiv", "slovensky")
 SBIRKA_CZ, SBIRKA_SK = 1804263, 1554443   # sbírky matrik na FamilySearch
 KMEN_BEZ_E = re.compile(r"[^aeiouyáéíóúůý][kc]$")   # Vaňk-ová, Němc-ová: v mužském tvaru přibude e
 REMESLO = re.compile(r"(?i)sedl|pasek|podruh|domk|chalup|zahradn|výměnk|hospod|mistr|kovář|mlyn|voják")
-# Úřední podoby křestních jmen v německých a latinských zápisech, jak je vedou indexy
+# Úřední podoby křestních jmen v německých a latinských zápisech, jak je vedou indexy. Chybí jen jména, která po odstranění
+# háčků a čárek sedí sama (Anna, Martin, Veronika, Magdaléna, Uršula, Tobiáš).
 KRESTNI = {
-    "Alžběta": "Elisabeth", "Antonín": "Anton", "Apolena": "Apollonia", "Barbora": "Barbara", "Bartoloměj": "Bartholomäus",
-    "Dorota": "Dorothea", "František": "Franz", "Františka": "Franziska", "Havel": "Gallus", "Ignác": "Ignaz", "Jakub": "Jakob",
-    "Jan": "Johann", "Jiljí": "Aegidius", "Jiří": "Georg", "Johana": "Johanna", "Josef": "Joseph", "Josefa": "Josepha",
-    "Karel": "Karl", "Kašpar": "Kaspar", "Kateřina": "Katharina", "Lukáš": "Lukas", "Mariana": "Marianna", "Marie": "Maria",
-    "Markéta": "Margaretha", "Matěj": "Mathias", "Matouš": "Matthäus", "Mikuláš": "Nikolaus", "Ondřej": "Andreas",
-    "Pavel": "Paul", "Rozálie": "Rosalia", "Rozina": "Rosina", "Šimon": "Simon", "Štěpán": "Stephan", "Terezie": "Theresia",
-    "Tomáš": "Thomas", "Václav": "Wenzel", "Vavřinec": "Laurenz", "Viktorie": "Viktoria", "Vít": "Veit", "Vojtěch": "Adalbert",
-    "Žofie": "Sophia"}
+    "Aloisie": "Aloisia", "Alžběta": "Elisabeth", "Amálie": "Amalia", "Ambrož": "Ambros", "Anděla": "Angela", "Anežka": "Agnes",
+    "Antonín": "Anton", "Apolena": "Apollonia", "Apolonie": "Apollonia", "Arnošt": "Ernst", "Barbora": "Barbara",
+    "Bartoloměj": "Bartholomäus", "Bedřich": "Friedrich", "Bernard": "Bernhard", "Blažej": "Blasius", "Bohumil": "Gottlieb",
+    "Bohumír": "Gottfried", "Brigita": "Brigitta", "Cecílie": "Cäcilia", "Dorota": "Dorothea", "Eliška": "Elisabeth",
+    "Emílie": "Emilia", "Ester": "Esther", "Eufemie": "Euphemia", "Eufrozina": "Euphrosina", "Evžen": "Eugen",
+    "Filip": "Philipp", "Filomena": "Philomena", "František": "Franz", "Františka": "Franziska", "Gertruda": "Gertrud",
+    "Havel": "Gallus", "Hedvika": "Hedwig", "Hynek": "Ignaz", "Ignác": "Ignaz", "Izidor": "Isidor", "Jakub": "Jakob",
+    "Jan": "Johann", "Jáchym": "Joachim", "Jeroným": "Hieronymus", "Jiljí": "Aegidius", "Jindřich": "Heinrich",
+    "Jindřiška": "Henriette", "Jiří": "Georg", "Johana": "Johanna", "Josef": "Joseph", "Josefa": "Josepha",
+    "Josefina": "Josephina", "Josefína": "Josephina", "Jozef": "Joseph", "Judita": "Judith", "Julie": "Julia",
+    "Justýna": "Justina", "Karel": "Karl", "Kašpar": "Kaspar", "Kateřina": "Katharina", "Kazimír": "Kasimir",
+    "Klement": "Klemens", "Kliment": "Klemens", "Kristián": "Christian", "Kristina": "Christina", "Kristýna": "Christina",
+    "Kryštof": "Christoph", "Kunhuta": "Kunigunde", "Ladislav": "Ladislaus", "Leonard": "Leonhard", "Lidmila": "Ludmilla",
+    "Linhart": "Leonhard", "Lucie": "Lucia", "Ludmila": "Ludmilla", "Ludvík": "Ludwig", "Lukáš": "Lukas",
+    "Majdaléna": "Magdalena", "Mandaléna": "Magdalena", "Marek": "Markus", "Mariana": "Marianna", "Marie": "Maria",
+    "Markéta": "Margaretha", "Markyta": "Margaretha", "Marta": "Martha", "Maryna": "Marina", "Matěj": "Mathias",
+    "Matouš": "Matthäus", "Matyáš": "Mathias", "Matylda": "Mathilde", "Maxmilián": "Maximilian", "Melichar": "Melchior",
+    "Michal": "Michael", "Mikuláš": "Nikolaus", "Mořic": "Moritz", "Natálie": "Natalia", "Oldřich": "Ulrich",
+    "Ondřej": "Andreas", "Otýlie": "Ottilia", "Pavel": "Paul", "Petr": "Peter", "Petronila": "Petronilla", "Rosalie": "Rosalia",
+    "Rozálie": "Rosalia", "Rozina": "Rosina", "Řehoř": "Gregor", "Sibyla": "Sibylla", "Sofie": "Sophia",
+    "Stanislav": "Stanislaus", "Šebestián": "Sebastian", "Šimon": "Simon", "Školastika": "Scholastica", "Štěpán": "Stephan",
+    "Tadeáš": "Thaddäus", "Tekla": "Thekla", "Teodor": "Theodor", "Tereza": "Theresia", "Terezie": "Theresia",
+    "Tomáš": "Thomas", "Valburga": "Walburga", "Valentýn": "Valentin", "Vavřinec": "Laurenz", "Václav": "Wenzel",
+    "Vendelín": "Wendelin", "Viktorie": "Viktoria", "Vilemína": "Wilhelmina", "Vilém": "Wilhelm", "Vincenc": "Vincenz",
+    "Vít": "Veit", "Vladislav": "Ladislaus", "Vojtěch": "Adalbert", "Voršila": "Ursula", "Zikmund": "Sigmund",
+    "Zuzana": "Susanna", "Žofie": "Sophia"}
 NEMECKY = [("ch", "ch"), ("ou", "au"), ("č", "cz"), ("š", "sch"), ("ž", "z"), ("ř", "rz"), ("v", "w"), ("ě", "ie"),
            ("ů", "u"), ("ň", "n"), ("ď", "d"), ("ť", "t")]
 
@@ -85,7 +103,7 @@ class Strom:
             pod = self.koren(d, cesta + (k,))
             if pod is None:
                 break
-        if pod is None and k > 1 and self.P[k].get("st", "unk") in NEJISTE and not osoby_data.zije(self.P[k]):
+        if pod is None and k > 1 and osoby_data.nejista(self.P[k]) and not osoby_data.zije(self.P[k]):
             pod = k
         if not cesta:
             self._koren[k] = pod
@@ -250,7 +268,7 @@ def kroky(S, k, zaznamy):
         if not ma_zapis(S, kdo, druh, zaznamy):
             out.append((kdo, druh, proc))
 
-    if S.P[k].get("st", "unk") in NEJISTE:
+    if osoby_data.nejista(S.P[k]):
         for d in S.deti(k):
             if not osoby_data.zije(S.P[d]):
                 pridej(d, "N", "jmenuje rodiče, vazbu potvrdí nebo vyvrátí")
@@ -361,6 +379,9 @@ def zapsane_tvary(S, k, prepisy):
     """Counter všech podob příjmení ze zápisů rodiny, i skloněných a v dnešním pravopisu."""
     jm = prijmeni(S.P[k].get("n"))
     cil, zacatek = zvuk(kmen(jm)), samohlaska(jm)
+    krestni = krestni_jmena(S)
+    if sdileni.hnorm(muzsky(S, k)) in krestni:   # Jan Kryštof: příjmení je samo křestní jméno
+        krestni = ()
     out = collections.Counter()
     if len(cil) < 2:
         return out
@@ -369,7 +390,7 @@ def zapsane_tvary(S, k, prepisy):
         texty += [(prepisy.get(r) or {}).get("orig") or "" for r in S.P[x].get("r", [])]
     for t in texty:
         for w in re.findall(r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽÄÖÜ][^\W\d_]{3,}", t.replace("ſ", "s")):
-            if zvuk(kmen(w)) == cil and samohlaska(w) == zacatek and sdileni.hnorm(w) not in krestni_jmena(S):
+            if zvuk(kmen(w)) == cil and samohlaska(w) == zacatek and sdileni.hnorm(w) not in krestni:
                 out[w] += 1
     return out
 
@@ -731,7 +752,7 @@ class Projekt:
         if konce:
             sirka = lambda k: (lambda o: o[1] - o[0] if None not in o else 999)(okno_narozeni(S, k)[0])   # noqa: E731
             konce.sort(key=lambda x: (min(s.bit_length() for s in S.mista_ve_stromu(x[0])), sirka(x[0]), x[0]))
-            out += [""] * bool(out) + [f"Kde strom končí: {len(konce)} doložených předků bez rodiče, od nejbližší generace"]
+            out += [""] * bool(out) + [f"Kde strom končí: {len(konce)} předků bez zapsaného rodiče, od nejbližší generace"]
             for i, (k, chybi) in enumerate(konce[:pocet], 1):
                 r = self.radky_cile(k, "chybí " + " a ".join("otec" if c % 2 == 0 else "matka" for c in chybi))
                 out += [f"{i}. {r[0]}", *r[1:]]

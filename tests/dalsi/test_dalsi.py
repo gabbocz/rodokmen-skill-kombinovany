@@ -1,5 +1,5 @@
 """Co hledat dál (tools/dalsi.py): pořadí cílů, okna let, tvary jmen a dotazy do indexů. Vymyšlená rodina."""
-import copy, json, os, re, shutil, subprocess, sys, urllib.parse
+import copy, datetime, json, os, re, shutil, subprocess, sys, urllib.parse
 
 import pytest
 
@@ -61,6 +61,29 @@ def test_nejista_vazba_je_prvni_a_nad_ni_se_nehleda(d):
     assert "7 matka neuvedena" not in out and "Eva" not in out       # zástupná a žijící osoba nejsou cíl
 
 
+def test_udaj_rodiny_bez_zapisu_je_slaba_vazba(tmp_path):
+    """Jen u mrtvých narozených před víc než 100 lety; domácí doklad v „r“ vazbu drží."""
+    letos = datetime.date.today().year
+    osoby = {1: P[1], 2: dict(n="Karel Dubina", y=f"{letos - 95}–{letos - 20}", st="fam", f=[]), 3: dict(n="Anna Vaňková", y=f"* {letos - 90}", st="fam", f=[]),
+             4: dict(n="Josef Dubina", y=f"{letos - 130}–{letos - 60}", st="fam", f=[]), 5: dict(n="Marie Horecká", y=f"{letos - 125}–{letos - 50}", st="fam", f=[], r=["n5"]),
+             8: dict(n="Matěj Dubina", y="", st="doc", f=[]), 10: dict(n="Jiří Horecký", y="", st="doc", f=[])}
+    projekt(tmp_path, osoby)
+    slabe, konce = spust(tmp_path).stdout.split("Kde strom končí")
+    assert "1 nejistých vazeb, stojí na nich 2 " in slabe and "1. 4 Josef Dubina" in slabe
+    assert "předků bez zapsaného rodiče" in konce and "10 Jiří Horecký" in konce and "8 Matěj" not in konce
+
+
+def test_krestni_jmena_do_indexu():
+    """Jméno jde do indexu v podobě, kterou píší německé a latinské zápisy; co sedí po odstranění háčků, v tabulce není."""
+    ceka = {"Anežka": "Agnes", "Ludmila": "Ludmilla", "Lidmila": "Ludmilla", "Vincenc": "Vincenz", "Zuzana": "Susanna", "Petr": "Peter",
+            "Jindřich": "Heinrich", "Bedřich": "Friedrich", "Vilém": "Wilhelm", "Michal": "Michael", "Řehoř": "Gregor", "Cecílie": "Cäcilia",
+            "Jan Nepomuk": "Johann", "Anna": "Anna", "Martin": "Martin", "Veronika": "Veronika", "Magdaléna": "Magdalena",
+            "Karolína": "Karolina", "Uršula": "Ursula", "Marina": "Marina", "Augustin": "Augustin"}
+    kod = "import json, sys; sys.path.insert(0, sys.argv[1]); import dalsi; print(json.dumps({j: dalsi.krestni_uredne(j) for j in sys.argv[2:]}))"
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", kod, TOOLS, *ceka], capture_output=True, text=True, encoding="utf-8", check=True)
+    assert json.loads(r.stdout) == ceka
+
+
 def test_vetev_a_pocet(d):
     out = spust(d, "--vetev", "3").stdout
     assert "Václav Vaněk" in out and "Josef Dubina" not in out
@@ -110,7 +133,8 @@ def test_tvary_jmena_a_odkazy(d):
     ("Josef Malina", "Marie Malinová", "Jan k Malině, Maline", "Malina", "Malina"),
     ("Josef Kučera", "Marie Kučerová", "Joseph Kučera", "Kučera", "Kučera"),                              # psáno jako dnes, ne odhad Kuczera
     ("Josef Šulc", "Marie Šulcová", "Johann Schulze", "Schulze", "Schulze"),                              # německé -e není pád
-    ("Josef Beneš", "Marie Benešová", "Johann Beneſch", "Benesch", "Benesch")])
+    ("Josef Beneš", "Marie Benešová", "Johann Beneſch", "Benesch", "Benesch"),
+    ("Josef Kryštof", "Marie Kryštofová", "Jan Kryštof, syn Jana Kryštofa", "Kryštof", "Kryštof")])        # příjmení je i křestní jméno
 def test_do_indexu_jde_prvni_pad(tmp_path, muz, zena, zapsano, muzi, zeny):
     """V českých zápisech stojí otec ve 2. pádě („syn Jana Nováčka“); index vede příjmení v 1. pádě."""
     projekt(tmp_path, {4: dict(n=muz, y="1840–1900", st="doc", f=[], r=["n2"]), 9: dict(n=zena, y="1840–1900", st="doc", f=[], r=["n2"]),
