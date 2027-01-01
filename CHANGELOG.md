@@ -6,6 +6,27 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
+## Připravuje se (2.0.5)
+
+Spolehlivější práce: Claude neztratí pravidla v dlouhé konverzaci a líp pozná, co v rodokmenu ještě není ověřené. Vzhled webu se nemění.
+
+### Nové
+- **Základní pravidla přežijí dlouhou konverzaci.** Když se konverzace zkrátí, Claude si návod i stav rodokmenu přečte znovu.
+  Nejdůležitější pravidla (šetrnost k archivům, kdy je předek doložený, zveřejnění jen na vaše slovo) má teď hned na začátku.
+  Připomínku v souboru `CLAUDE.md` dostanou jen nové projekty, ve vašem ho aktualizace nepřepisuje.
+
+### Opravy
+- **Neověřený údaj od rodiny je slabá vazba.** Předek, kterého znáte jen z vyprávění a narodil se před víc než 100 lety, se v seznamu
+  „Nejdřív posílit“ dřív neukázal. Teď tam je a předky nad ním Claude nehledá, dokud k němu nenajde zápis. Komu jste k údaji přidali
+  domácí doklad, toho se to netýká. Seznam „Kde strom končí“ už nenazývá doloženými předky, kteří doložení nejsou.
+- **Předci z cizích stromů se poznají.** Při importu GEDCOM dostane stav „z cizího stromu“ každý, kdo má za zdroje jen Smart Match,
+  MyHeritage, Geni, WikiTree, rodokmen na FamilySearch nebo Ancestry. Dřív vypadal jako údaj od rodiny.
+- **Odkazy do FamilySearch znají dalších 89 křestních jmen.** Anežka se hledá jako Agnes, Ludmila jako Ludmilla, Petr jako Peter,
+  Zuzana jako Susanna, Jindřich jako Heinrich. Když vám takový odkaz dřív nic nenašel, nechte si od Clauda vypsat nový.
+
+### Návody
+- Pro správce skillu: tři zkoušky, jestli se Claude návodů drží (`tests/chovani/`, postup v `reference/sprava.md`).
+
 ## 2.0.4 – 31. 12. 2026
 
 Oprava hledání nad rodokmenem a odkazů do FamilySearch. Data ani vzhled webu se nemění.

@@ -7,7 +7,7 @@ Do `CHANGELOG.md` přidej nahoru sekci `## X.Y.Z – D. M. RRRR` (Nové / Opravy
 čísla issues jako `#11`). Po commitu a pushi vytvoř tag a vydání na GitHubu s textem té sekce:
 `awk '/^## X.Y.Z /{f=1;next} /^## /{f=0} f' CHANGELOG.md > /tmp/notes.md && gh release create vX.Y.Z -R lunashirley/rodokmen-matrika --target main --title "X.Y.Z" --notes-file /tmp/notes.md`.
 Před commitem vydání spusť všechny testy: `python -I -X utf8 tests/run_all.py` (nový test, který není pytest,
-patří do tabulky `SKRIPTY` v něm).
+patří do tabulky `SKRIPTY` v něm). Mění-li vydání návody, pusť i zkoušky chování (`reference/sprava.md` → Zkoušky chování).
 Po každém pushi do main a u PR pustí GitHub jen testy, kterých se změny týkají (`run_all.py --zmeny`, `.github/workflows/testy.yml`).
 Test se pozná podle jména souboru, který zkouší, takže ho v testu vždy jmenuj.
 Mění-li se formát mezi `tools/` a `template/web/`, otestuj i aktualizaci projektu založeného předchozí verzí
