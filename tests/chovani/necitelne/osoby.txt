@@ -1,0 +1,1 @@
+ 108: {'n': 'Tomáš Vávra', 'y': 'asi 1816–1892', 'st': 'doc', 'f': ['* asi 1816 Slatiňany čp. 80', 'zedník', '× 16. 10. 1840 Nasavrky, Františka Hájková', '† 24. 7. 1892 Slatiňany'], 'r': ['nasavrky_snatek_tomas_vavra_frantiska_hajkova_1840']},
