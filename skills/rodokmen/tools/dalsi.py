@@ -9,6 +9,7 @@ Použití (z kořene projektu):
   dalsi.py --sourozenci [--vetev <číslo>] [--pocet N]       -> rozsah 2: u kterých párů hledat další děti a v kterých letech
   dalsi.py --deti-sourozencu [--vetev <číslo>] [--pocet N]  -> rozsah 3: u kterých sourozenců předků hledat sňatek a děti
   dalsi.py --priciny [--vetev <číslo>] [--pocet N]  -> komu ze zemřelých chybí příčina úmrtí a kde ji zjistit
+  dalsi.py --kniha <id svazku nebo „N Obec 1784–1835“> [--pocet N]  -> co z té knihy ještě chceme a které naše rody v ní jsou
   dalsi.py --zadost <číslo osoby>         -> text žádosti matričnímu úřadu o výpis s příčinou; pošle ho uživatel
 
 Pořadí: 1. nejisté vazby (prob, mh a fam bez zápisu, narodil-li se před víc než 100 lety) podle toho, kolik zapsaných předků
@@ -682,6 +683,38 @@ def leta_deti(S, k):
     return set(range(leta[0], bez_zijicich(leta[1]) + 1))
 
 
+ROZSAH = r"(1[5-9]\d\d)\s*[–-]\s*(?:[IVX]+\.?\s+)?(1[5-9]\d\d)"
+DRUH_KNIHY = {"N": r"narozen|křt", "O": r"oddan|oddav|sňat", "Z": r"zemřel|úmrt|pohřb"}
+
+
+def popis_knihy(s, mista):
+    """({druh: [(od, do)]}, [(od, do)], obce) svazku podle pole `roky`, jinak podle názvu: „N, I-N Lhota 1784–1835, sign. X 1“,
+    „Oddaní Lhota 1784–1800“ i „N Lhota 1784–1800, O 1801–1850“. Druh platí pro nejbližší další rozsah."""
+    nazev = str(s.get("svazek") or "")
+    jadro = re.split(r"\bsign\.|\binv\.|\bkniha\s+(?=\d|[IVX]+\b)|;\s*(?i:index|rejstř)|FamilySearch", re.sub(r"\([^)]*\)", " ", nazev))[0]   # dál bývají roky rejstříku
+    druhy, rozsahy_knihy, ceka, posledni = collections.defaultdict(list), [], [], []
+    for m in re.finditer(rf"{ROZSAH}|(?<![\w.])(?:I-)?([NOZ]{{1,3}})(?![\w.])|(?i:({'|'.join(DRUH_KNIHY.values())}))", jadro):
+        if m[1]:
+            iv = int(m[1]), int(m[2])
+            rozsahy_knihy.append(iv)
+            posledni, ceka = ceka or posledni, []
+            for d in posledni:
+                druhy[d].append(iv)
+        else:
+            nove = m[3] or next(d for d, vzor in DRUH_KNIHY.items() if re.search(vzor, m[4].lower()))
+            ceka += [d for d in nove if d not in ceka]
+    for d in ceka if rozsahy_knihy else []:   # „Lhota 1784–1835 N“
+        if d not in druhy:
+            druhy[d] = rozsahy_knihy[-1:]
+    if isinstance(s.get("roky"), dict):
+        z_katalogu = {d: [(int(r[0]), int(r[-1]))] for d, t in s["roky"].items() if d in DRUH_KNIHY and (r := re.findall(r"1[5-9]\d\d", str(t)))}
+        druhy, rozsahy_knihy = z_katalogu or druhy, [iv for x in z_katalogu.values() for iv in x] or rozsahy_knihy
+    jmena = {slug: n for n, slug in mista.by_name.items()}
+    casti = [re.split(r"(?i)\b(?:far[ay]\b|farn\w+|sbor)", c)[0]   # sídlo fary není obec knihy
+             for c in re.split(r"[,;()]|\s+a\s+", f"{nazev},{s.get('popis') or ''}")]
+    return dict(druhy), rozsahy_knihy, list(dict.fromkeys(jmena[n[2]] for n in map(mista.find, casti) if n))
+
+
 # ---------- výpis ----------
 
 class Projekt:
@@ -760,6 +793,40 @@ class Projekt:
         if zmrazeno:
             out += ["", f"Dalším {zmrazeno} předkům chybí rodič, ale vede k nim nejistá vazba. Počkej s nimi, až bude držet."]
         return out + ["", "Karta cíle s dotazy: dalsi.py <číslo>"] if out else ["Žádný cíl: všichni zapsaní předci mají rodiče a pevnou vazbu."]
+
+    def kniha(self, co, pocet=POCET):
+        """Koho z rodiny v jedné knize ještě hledáme a kterých rodů si v ní všímat, ať se neotvírá pro každého zvlášť."""
+        S, s = self.S, self.svazky.get(co) or {"svazek": co}
+        druhy, leta, obce_knihy = popis_knihy(s, self.mista)
+        if not leta or not obce_knihy:
+            return ["Co z knihy ještě chceme, nejde určit: v názvu svazku " + " a ".join(
+                ["chybí léta (1784–1835)"] * (not leta) + ["není žádná obec z data/mista.json"] * (not obce_knihy)) + "."]
+        v_knize = lambda o, kdy: bool(o[0] and o[1] and any(prunik(o, iv) for iv in kdy))   # noqa: E731
+        cile, rody = [], collections.Counter()
+        for k in S.lide():
+            if osoby_data.zije(S.P[k]) or not set(obce(S, k, self.mista)[0]) & set(obce_knihy):
+                continue
+            rod = prijmeni(S.P[k].get("n"))
+            if rod and not rod.lower().startswith("nezn") and v_knize((okno_narozeni(S, k)[0][0], okno_umrti(S, k)[0][1]), leta):
+                muz = muzsky(S, k)
+                rody[muz if muz and "*" not in muz else rod] += 1   # s hvězdičkou je tvar jen do indexu
+            if (S.koren(k) or k) != k:   # nad nejistou vazbou se nehledá
+                continue
+            nutne = osoby_data.nejista(S.P[k]) or bool(S.chybi_rodic(k))
+            for druh in druhy:
+                okno = OKNA[druh](S, k)[0]
+                if v_knize(okno, druhy[druh]) and not ma_zapis(S, k, druh, self.zaznamy):
+                    cile.append((not nutne, okno[1] - okno[0], k, druh))
+        obsah = ", ".join(f"{d} {'+'.join(f'{a}–{b}' for a, b in iv)}" for d, iv in druhy.items()) or "+".join(f"{a}–{b}" for a, b in leta)
+        out = [f"Co z knihy ještě chceme ({obsah}; {', '.join(obce_knihy)}): "
+               + (str(len(cile) or "nikoho konkrétního") if druhy else "nejde určit, v názvu svazku není druh knihy (N, O, Z)")]
+        for _, _, k, druh in sorted(cile)[:pocet]:
+            drive = self.hledano(k)
+            out.append(f"   {k} {S.P[k].get('n')}: {self.krok(k, k, druh)}" + (f"; {text_deniku(drive)}" if drive else ""))
+        out += [f"   (a dalších {len(cile) - pocet}; dalsi.py --kniha … --pocet N)"] * (len(cile) > pocet)
+        if rody:
+            out.append("Rody odtud, zapiš každý jejich řádek: " + ", ".join(r for r, _ in rody.most_common()))
+        return out
 
     def pribuzni(self):
         """SOUROZENCI, jejich rodiče a prošlé roky z PROHLEDANO, vše pod hlavními čísly předků."""
@@ -929,7 +996,7 @@ class Projekt:
 
 def main(a):
     if not a or a[0] not in ("-h", "--help"):
-        pr, vetev, pocet, kdo, rezim = Projekt(), None, POCET, None, None
+        pr, vetev, pocet, kdo, rezim, kniha = Projekt(), None, POCET, None, None, None
         it = iter(a)
         for x in it:
             if x in ("--vetev", "--pocet"):
@@ -937,12 +1004,19 @@ def main(a):
                 if not h.isdigit() or not int(h):
                     sys.exit(f"{x} potřebuje číslo.\n\n{__doc__.strip()}")
                 vetev, pocet = (int(h), pocet) if x == "--vetev" else (vetev, int(h))
+            elif x == "--kniha":
+                kniha = next(it, "").strip()
+                if not kniha or kniha.startswith("--"):
+                    sys.exit(f"--kniha potřebuje id svazku nebo popis knihy.\n\n{__doc__.strip()}")
             elif x in ("--priciny", "--zadost", "--sourozenci", "--deti-sourozencu"):
                 rezim = x
             elif x.isdigit():
                 kdo = int(x)
             else:
                 sys.exit(f"Neznám „{x}“.\n\n{__doc__.strip()}")
+        if kniha:
+            print("\n".join(pr.kniha(kniha, pocet)))
+            return
         if kdo is None:
             if vetev is not None and vetev not in pr.S.P:
                 sys.exit(f"Osoba {vetev} v data/osoby.py není.")

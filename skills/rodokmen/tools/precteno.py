@@ -7,6 +7,7 @@ Použití (z kořene projektu):
       Vypíše: hlavičku svazku, jeho zápisy z data/zaznamy.json (klíč, snímek, datum, název; výřez/zdroj/přepis),
       řádky deníku data/research_log.md (svazek nebo jeho signatura, u snímku i číslo snímku) soubory v pracovni/
       a co o knize víš i z jiných rodokmenů (tools/pamet.py; do kódu se nepočítá, není to přečtený zápis).
+      U jediného svazku i koho v něm ještě hledáme a které naše rody v něm jsou (dalsi.py --kniha; do kódu se nepočítá).
       Kód 0 = něco nalezeno (vypsané řádky deníku projdi: řádek může snímek jen zmínit), 1 = nic, 2 = špatné použití.
       Řádky, kde snímek stojí u jiného svazku, jsou zvlášť na konci a do kódu se nepočítají.
       Snímek v názvu souboru = číslo za sn/sk, jinak první číslo za svazkem (0058_vyrez_57.jpg je snímek 58).
@@ -135,7 +136,19 @@ def vypis_souboru(nalezene):
 
 
 def radek(c):
-    return f"  # {c[1]} {c[2]}: {(c[3] + ' ' + c[4])[:120]}" + (f" → {c[6][:80]}" if c[6] else "")
+    """Výsledek zkrácený, ale „Vytěženo: …“ celé: kvůli němu se snímek nemusí otevírat znovu."""
+    vysledek, vytezeno = [*re.split(r"(?i)\**vytěženo\**\s*:\**", c[6], maxsplit=1), ""][:2]
+    return (f"  # {c[1]} {c[2]}: {(c[3] + ' ' + c[4])[:120]}" + (f" → {vysledek.strip()[:80]}" if vysledek.strip() else "")
+            + (f"\n      vytěženo: {vytezeno.strip()}" if vytezeno.strip() else ""))
+
+
+def vypis_cile(svazek):
+    try:
+        import dalsi
+        radky = dalsi.Projekt().kniha(svazek)
+    except (Exception, SystemExit) as e:   # noqa: BLE001 – rozbitá nebo chybějící osoby.py nesmí zakrýt, co už je přečtené
+        radky = [f"co z knihy ještě chceme, nejde vypsat ({type(e).__name__}); zkus tools/kontrola.py"]
+    print("\n".join("  " + r for r in radky))
 
 
 def radky_deniku():
@@ -188,6 +201,8 @@ def main():
         vypis_jinde(jinde)
         for r in (pamet.tise(pamet.karta, s.get("url") or "", False) or [])[1:]:
             print("  paměť:", r.strip())
+        if len(ids) == 1:
+            vypis_cile(i)
     if not ids:   # svazek ještě není v svazky.json (rejstřík, kniha jen listovaná): aspoň deník a soubory
         rows, jinde = rozdel_radky([hledane], snimek, svazky)
         print(f"svazek „{hledane}“ není v data/svazky.json" + ("; deník:" if rows else ", ani v deníku nic"))
@@ -196,6 +211,7 @@ def main():
         vypis_souboru(obrazky)
         vypis_jinde(jinde)
         nalezeno = bool(rows or obrazky)
+        print('Než ji otevřeš, zjisti, koho všeho v ní hledáme: python3 -I tools/dalsi.py --kniha "N Obec 1784–1835"')
     sys.exit(0 if nalezeno else 1)
 
 

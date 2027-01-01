@@ -400,3 +400,68 @@ def test_rozsah_3_jen_dospeli_bez_deti(d):
     out = spust(d, "--deti-sourozencu").stdout
     assert "jan Jan: sňatek 1908–1942" in out and "Sourozenců k prohledání: 1. S dětmi nebo prošlých: 2" in out
     assert "vit" not in out                                                # zemřel jako dítě
+
+
+def s_knihou(d, **svazky):
+    (d / "data" / "svazky.json").write_text(json.dumps({i: {"archiv": "A", "svazek": s} for i, s in svazky.items()}, ensure_ascii=False), encoding="utf-8")
+
+
+def test_kniha_ukaze_vsechny_cile_a_rody(d):
+    s_knihou(d, k1="N, I-N Lhota 1840–1870, sign. Z IX 9 (fara Jinde)")
+    out = spust(d, "--kniha", "k1").stdout
+    assert "(N 1840–1870; Lhota): " in out
+    assert "4 Josef Dubina: křest" in out and "naposledy č. 1 (2026-12-01, NENALEZENO-DOKLAD)" in out
+    assert "5 Marie Horecká" not in out                                   # vlastní křest 1868 už cituje
+    assert "8 Matěj" not in out and "9 Rozina" not in out                 # stojí nad nejistou vazbou
+    assert "zapiš každý jejich řádek: " in out and "Dubina" in out.split("jejich řádek: ")[1] and "Horecký" in out.split("jejich řádek: ")[1]
+    assert "Eva" not in out
+
+
+def test_kniha_ktera_v_projektu_neni(d):
+    out = spust(d, "--kniha", "O Lhota 1800–VII 1900", "--pocet", "1").stdout
+    assert "(O 1800–1900; Lhota): " in out and "sňatek" in out and "křest 1" not in out and "--pocet N)" in out
+
+
+@pytest.mark.parametrize("nazev, chybi", [("N Lhota od roku 1840", "chybí léta"), ("N Jinde 1840–1870", "není žádná obec"),
+                                          ("N Jinde 1840–1870 (fara Lhota)", "není žádná obec")])
+def test_kniha_rekne_co_v_nazvu_chybi(d, nazev, chybi):
+    assert chybi in spust(d, "--kniha", nazev).stdout
+
+
+@pytest.mark.parametrize("svazek, ceka", [
+    ({"svazek": "Matrika zemřelých Lhota 1784–1900"}, {"Z": [[1784, 1900]]}),
+    ({"svazek": "Oddaní Lhota 1784–1900, sign. N 5"}, {"O": [[1784, 1900]]}),
+    ({"svazek": "NOZ Lhota 1784–1835"}, {"N": [[1784, 1835]], "O": [[1784, 1835]], "Z": [[1784, 1835]]}),
+    ({"svazek": "N/O/Z Lhota 1784–1835"}, {"N": [[1784, 1835]], "O": [[1784, 1835]], "Z": [[1784, 1835]]}),
+    ({"svazek": "Matriční kniha N Lhota 1784–1835"}, {"N": [[1784, 1835]]}),
+    ({"svazek": "Lhota 1784–1835 N"}, {"N": [[1784, 1835]]}),
+    ({"svazek": "N Lhota 1784–1800, O 1801–1850, Z 1801–1900"}, {"N": [[1784, 1800]], "O": [[1801, 1850]], "Z": [[1801, 1900]]}),
+    ({"svazek": "N 1784–1800 Lhota; O 1801–1850; Z 1801–1900"}, {"N": [[1784, 1800]], "O": [[1801, 1850]], "Z": [[1801, 1900]]}),
+    ({"svazek": "N Lhota 1784–1835 fara Jinde"}, {"N": [[1784, 1835]]}),
+    ({"svazek": "N Lhota 1784–1835 (farnost Jinde)"}, {"N": [[1784, 1835]]}),
+    ({"svazek": "N Lhota 1784–1800, 1820–1830, kniha 12 (fara Jinde; index O 1700–1900 = kniha 13)"}, {"N": [[1784, 1800], [1820, 1830]]}),
+    ({"svazek": "Kniha z Lhoty", "roky": {"Z": "1840–1850"}}, {"Z": [[1840, 1850]]}),
+    ({"svazek": "Gruntovní kniha Lhota 1740–1861"}, {})])
+def test_druh_a_leta_knihy_z_nazvu(svazek, ceka):
+    kod = ("import json, sys; sys.path.insert(0, sys.argv[1]); import dalsi; "
+           "d, _, o = dalsi.popis_knihy(json.loads(sys.argv[2]), dalsi.Places({'Lhota': {'re': 'Lhot', 'lat': 1}, 'Jinde': {'lat': 1}})); print(json.dumps([d, o]))")
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", kod, TOOLS, json.dumps(svazek)], capture_output=True, text=True, encoding="utf-8", check=True)
+    assert json.loads(r.stdout) == [ceka, ["Lhota"]]
+
+
+def test_kniha_bez_druhu_netvrdi_ze_nikdo(d):
+    out = spust(d, "--kniha", "Gruntovní kniha Lhota 1740–1900").stdout
+    assert "není druh knihy" in out and "nikoho" not in out and "Rody odtud" in out
+
+
+def test_kniha_mimo_dobu_rodiny_a_bez_popisu(d):
+    out = spust(d, "--kniha", "N Lhota 1600–1650").stdout
+    assert "nikoho konkrétního" in out and "Rody odtud" not in out
+    assert spust(d, "--kniha").returncode != 0
+
+
+def test_rody_bez_hvezdicky_a_bez_neznamych(tmp_path):
+    osoby = {**P, 9: dict(n="Rozina Jelínková", y="", st="doc", f=["* 1830 Lhota"]), 11: dict(n="Marie neznámá", y="", st="doc", f=["* 1835 Lhota"])}
+    projekt(tmp_path, osoby)
+    rody = spust(tmp_path, "--kniha", "N Lhota 1820–1870").stdout.split("jejich řádek: ")[1]
+    assert "Jelín" in rody and "*" not in rody and "nezn" not in rody

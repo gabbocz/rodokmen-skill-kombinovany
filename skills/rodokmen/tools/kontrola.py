@@ -25,7 +25,23 @@ except Exception:   # noqa: BLE001 – starší nebo místně upravený export_w
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 STITKY_OD = "2026-12-21"   # starší řádky deníku štítky -DOKLAD / -ORIENT mít nemusí
+VYTEZENO_OD = "2027-01-02"   # starší řádky deníku „Vytěženo: …“ mít nemusí
 MAX_VYPIS = 15
+
+
+def den_radku(c):
+    """Datum řádku deníku jako RRRR-MM-DD, i když je psané česky."""
+    return re.sub(r"^(\d+)\.\s*(\d+)\.\s*(\d{4})$", lambda m: f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}", c[2]) if len(c) > 2 else ""
+
+
+def bez_vytezeno(radky):
+    """ID řádků deníku, které otevřely snímek v archivu a neříkají, co dalšího na něm bylo („Vytěženo: …“)."""
+    out = []
+    for c in radky:
+        if len(c) >= 7 and re.search(r"\d", c[1]) and re.match(r"\d{4}-\d\d-\d\d", den_radku(c)) and den_radku(c) >= VYTEZENO_OD and not re.search(r"(?i)bez sítě", c[3] + " " + c[4]) \
+                and re.search(r"(?i)(?<!\w)(?:sn|sk|obr|sním\w+|scan)\.?\s*(?:č\.\s*)?\d", c[3] + " " + c[4]) and not re.search(r"(?i)vytěženo\**\s*:\W*\w", c[6]):
+            out.append(c[1])
+    return out
 
 
 def nezletily(z, let=18):
@@ -766,15 +782,16 @@ def main():
         if os.path.getsize(log) > 150000:
             nahoru.append(f"data/research_log.md má {os.path.getsize(log) // 1024} KB – čti jen jeho konec (tail) "
                         "a zbytek prohledávej přes grep nebo tools/precteno.py")
-        bez = []
-        for l in open(log, encoding="utf-8-sig"):
-            c = [x.strip() for x in l.split("|")]
-            den = re.sub(r"^(\d+)\.\s*(\d+)\.\s*(\d{4})$", lambda m: f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}", c[2]) if len(c) > 2 else ""
-            if len(c) >= 7 and c[1].isdigit() and den >= STITKY_OD and re.search(r"(?i)nenalezeno(?!-DOKLAD|-ORIENT)", c[6]):
+        bez, radky_logu = [], [[x.strip() for x in l.split("|")] for l in open(log, encoding="utf-8-sig")]
+        for c in radky_logu:
+            if len(c) >= 7 and c[1].isdigit() and den_radku(c) >= STITKY_OD and re.search(r"(?i)nenalezeno(?!-DOKLAD|-ORIENT)", c[6]):
                 bez.append(c[1])
         if bez:
             nahoru.append(f"deník: NENALEZENO bez štítku -DOKLAD nebo -ORIENT v řádcích {', '.join(bez[:5])}"
                         + (f" a dalších {len(bez) - 5}" if len(bez) > 5 else ""))
+        if (bez := bez_vytezeno(radky_logu)):
+            nahoru.append(f"deník: chybí „Vytěženo: …“ v řádcích {', '.join(bez[:5])}" + (f" a dalších {len(bez) - 5}" if len(bez) > 5 else "")
+                        + " – dopiš další řádky našich rodů ze snímku, nebo „nic dalšího“ (SKILL.md, krok 6)")
     warn[:0] = nahoru
     for e in err:
         print("CHYBA:", e)

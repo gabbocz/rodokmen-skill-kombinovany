@@ -121,8 +121,8 @@ prameny mimo ČR: `reference/metodika.md`. **Předek ze Slovenska:** nejdřív `
 i jazyk zápisů.
 
 ### Rozsah pátrání
-Je ve `STAV.md` → Pro koho a mění ho jen uživatel. Chybí-li, platí 1. Nad rozsah nehledej; zápis sourozence, který pomůže
-doložit předka, hledat smíš vždy (`metodika.md` → Boční příbuzní).
+Je ve `STAV.md` → Pro koho a mění ho jen uživatel. Chybí-li, platí 1. Rozsah určuje, za kým do archivu jdeš, ne co si
+z otevřeného snímku odneseš (krok 6). Zápis sourozence, který pomůže doložit předka, hledat smíš vždy (`metodika.md` → Boční příbuzní).
 
 | Rozsah | Koho hledat | Kde začít |
 |---|---|---|
@@ -158,7 +158,8 @@ Základní smyčka pro každou osobu:
 4. **Nejdřív zjisti, jestli už snímek nemáš:** `python3 -I tools/precteno.py <id svazku nebo signatura> [snímek]` (bez sítě)
    najde zápisy, výřezy, přepisy, řádky deníku a soubory v `pracovni/`. Kód 1 = nic, stahuj. Kód 0 = vypsané řádky
    projdi: deník snímek někdy jen zmíní (rozsah, který zbývá), ne přečte, a soubor je stažený, ne vždy přečtený. U archivů
-   s denním limitem (ZA Opava, MZA) vždy. **Stáhni snímek** do `pracovni/<svazek>/` a nech ho tam.
+   s denním limitem (ZA Opava, MZA) vždy. Vypíše i **koho v té knize ještě hledáme a které naše rody v ní jsou**; u knihy, kterou
+   projekt nezná, to dá `dalsi.py --kniha "N Obec 1784–1835"`. Vyřiď je naráz, ať se do knihy nevracíš. **Stáhni snímek** do `pracovni/<svazek>/` a nech ho tam.
    Najdi zápis, **přečti ho sám ze snímku** (přiblíž si výřez v plném rozlišení).
 5. **Zapiš nález** (vždy všech 6 kroků, i když to zdržuje):
    1. svazek do `data/svazky.json` (ARON: `python3 -I tools/aron_img.py <apu> svazek`, jinak `tools/zapis.py svazky`),
@@ -179,8 +180,9 @@ Základní smyčka pro každou osobu:
    **NENALEZENO-ORIENT** (cokoli méně); „znovu nehledat“ platí jen pro DOKLAD (`metodika.md` → Kdy je „nenalezeno“
    opravdu nenalezeno). Před opakovaným hledáním přečti pokrytí předchozího řádku, hledej jen to, co chybělo, a do
    řádku napiš, proč první pokus minul (jiná farnost, přeskočený snímek, nepoužitý rejstřík).
-   **Zjevně související výskyt** po cestě (vzácné příjmení rodu, stejný dům, jméno z rodinného vyprávění) zapiš do
-   výsledku se snímkem – je to stopa, ne doklad. Když se hledání zasekne, projdi deník právě kvůli takovým stopám.
+   **Snímek vytěž napoprvé:** výsledek zakonči `Vytěženo: Jan Novák * 1821 s. 12; …` se všemi dalšími řádky našich rodů
+   z té obce (u rejstříku i se stranou), stejným domem a jmény z vyprávění, i mimo rozsah, nebo `Vytěženo: nic dalšího`.
+   Hlídá to `kontrola.py`. Je to stopa, ne doklad. Když se hledání zasekne, projdi deník právě kvůli ní.
 7. Spusť `python3 -I tools/kontrola.py` a oprav chyby.
 8. **Na konci kola** `python3 -I tools/sdileni.py prehled`: co jsi přečetl, může ušetřit práci dalším (#138). Na sdílení
    se zeptej **jednou za projekt**, pak při souhlasu odesílej sám a řekni to jednou větou (`reference/sdileni.md`).

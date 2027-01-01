@@ -186,7 +186,7 @@ jen bez Doplnit a odkazu pro rodinu.
 ## Nové nástroje
 | Nástroj (`skills/rodokmen/tools/`) | Co dělá |
 |---|---|
-| `precteno.py` | bez sítě zjistí, jestli projekt daný snímek nebo svazek už četl |
+| `precteno.py` | bez sítě zjistí, jestli projekt daný snímek nebo svazek už četl, a vypíše, koho v té knize ještě hledá |
 | `pamet.py` | společná paměť far a knih pro všechny rodokmeny na počítači, bez jmen lidí |
 | `zayt.py`, `obeti.py`, `brno.py` | židovské matriky, oběti 2. světové války jedním dotazem, Encyklopedie dějin města Brna (prameny jako v původním skillu, nástroje vlastní) |
 | `ke_cteni.py` | seznam ke čtení pro člověka: odkazy, čísla snímků a co hledat v archivech, které nástroje nepouštějí |

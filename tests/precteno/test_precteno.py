@@ -177,3 +177,48 @@ def test_diary_row_belongs_to_the_right_volume(tmp_path, svazky, radek, dotaz, k
         f.write(f"| 8 | 2026-12-08 | {radek} | 1801 | x | nalezeno | - |\n")
     code, out = run(p, *dotaz)
     assert code == kod and "Traceback" not in out
+
+
+def s_rodinou(tmp_path):
+    """Celé tools/ a dva předci z Xova: Novák bez křtu, Dvořák s křtem, který svazek už má."""
+    p = projekt(tmp_path)
+    shutil.copytree(TOOLS, p / "tools", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    (p / "data" / "svazky.json").write_text(json.dumps({"xov1": {"archiv": "A", "svazek": "N Xov 1790–1830, sign. Z IX 99"}}), encoding="utf-8")
+    (p / "data" / "mista.json").write_text(json.dumps({"Xov": {"lat": 49, "lon": 15}}), encoding="utf-8")
+    (p / "data" / "osoby.py").write_text(
+        "P = {1: dict(n='Eva Nováková', y='1900–1980', st='doc', f=[]), 2: dict(n='Jan Novák', y='1820–1890', st='prob', f=['* 1820 Xov']),\n"
+        "     3: dict(n='Anna Dvořáková', y='1800–1870', st='prob', f=['* 1800 Xov'], r=['x_97'])}\nSIDE = []\nSAME = {}\n", encoding="utf-8")
+    z = json.loads((p / "data" / "zaznamy.json").read_text(encoding="utf-8"))
+    z[0]["druh"] = "N"
+    (p / "data" / "zaznamy.json").write_text(json.dumps(z), encoding="utf-8")
+    return p
+
+
+def test_ukaze_koho_v_knize_jeste_hledame(tmp_path):
+    code, out = run(s_rodinou(tmp_path), "xov1", "97")
+    assert code == 0 and "Co z knihy ještě chceme (N 1790–1830; Xov): 1" in out
+    assert "2 Jan Novák: křest 1820" in out and "3 Anna" not in out and "zapiš každý jejich řádek" in out
+
+
+def test_cile_nemeni_navratovy_kod(tmp_path):
+    code, out = run(s_rodinou(tmp_path), "xov1", "500")
+    assert code == 1 and "2 Jan Novák" in out
+
+
+def test_rozbita_data_nezakryji_co_je_prectene(tmp_path):
+    p = s_rodinou(tmp_path)
+    (p / "data" / "osoby.py").write_text("P = {", encoding="utf-8")
+    code, out = run(p, "xov1", "97")
+    assert code == 0 and "x_97" in out and "nejde vypsat" in out and "Traceback" not in out
+
+
+def test_neznamou_knihu_posle_na_seznam(tmp_path):
+    assert "dalsi.py --kniha" in run(projekt(tmp_path), "nic-takového")[1]
+
+
+def test_vytezeno_se_vypise_cele(tmp_path):
+    p = projekt(tmp_path)
+    dalsi = "; ".join(f"Jan Novák * 18{i} s. {i}" for i in range(10, 30))
+    with open(p / "data" / "research_log.md", "a", encoding="utf-8") as f:
+        f.write(f"| 3 | 2027-01-05 | xov1, sn. 44 | rejstřík N | Novák | {'NALEZENO ' * 20} vytěženo: {dalsi} | - |\n")
+    assert f"vytěženo: {dalsi}" in run(p, "xov1", "44")[1]

@@ -18,7 +18,7 @@ Spouštěj z kořene projektu `python3 -I tools/<nástroj>`, přepínače vypí�
 | `ke_cteni.py` | seznam ke čtení pro uživatele z `cile.json` (HTML, i anglicky a slovensky); `--doslo` = které obrázky už uložil |
 | `mapa_knihy.py` | mapa knihy po vsích a montáž sloupce jmen (`matriky.md`) |
 | `folio.py` | folio nebo strana → číslo snímku z několika známých dvojic, i z paměti (`matriky.md`) |
-| `precteno.py` | bez sítě: co už je ze svazku či snímku přečtené (zápisy, výřezy, přepisy, deník, `pracovni/`); kód 1 = nic |
+| `precteno.py` | bez sítě: co už je ze svazku či snímku přečtené (zápisy, výřezy, přepisy, deník, `pracovni/`) a koho v něm ještě hledáme; kód 1 = nic |
 | `stopy.py` | bez sítě: kmotři a svědci, kteří se opakují, a kdo se vystřídal v domě (`metodika.md` → Když se větev zasekne) |
 | `cache.py` | sdílená mezipaměť snímků; uložení snímku z prohlížeče |
 | `ged_import.py`, `ftb_export.py` | rodinný strom (GEDCOM, záloha MyHeritage); `--ged-id` vazba osob na strom (`ged`, `uid`) – `data.md` |
@@ -34,6 +34,7 @@ Spouštěj z kořene projektu `python3 -I tools/<nástroj>`, přepínače vypí�
 | `slusne.py` | brzda proti zablokování archivem (`stav`, `zastav`, `odblokuj`) |
 | `dalsi.py` | co hledat dál: nejisté vazby podle počtu předků nad nimi, konce větví; karta cíle s léty, jmenovci, tvary jména a dotazy do indexů |
 | `dalsi.py --sourozenci`, `--deti-sourozencu` | rozsah pátrání 2 a 3: u kterých párů a sourozenců hledat dál, v kterých letech, co už je prošlé |
+| `dalsi.py --kniha` | koho v jedné knize ještě hledáme a které naše rody v ní jsou (svazek projektu, nebo „N Obec 1784–1835“) |
 | `priciny.py`, `dalsi.py --priciny`, `zdravi.py` | co znamenala příčina smrti ze starého zápisu; komu chybí a kde se ptát; přehled nemocí rodiny pro lékaře (`reference/zdravi.md`, přečti dřív) |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci po čtvrtinách stromu, hranice a díry (`provoz.md`) |
 | `misto.py` | kolik místa projekt zabírá, co jde vytvořit znovu, které pracovní soubory data nejmenují, limit hostingu; nic nemaže (`provoz.md`) |

@@ -15,11 +15,12 @@ připomeň uživateli, že je může poslat správci skillu:
 `poznamky_pro_skill.md` „odesláno <datum>“ a další poznámky piš pod tuto čáru.
 
 ## Zkoušky chování (jen pro správce, v klonu repozitáře)
-Testy v `tests/` zkouší nástroje. Jestli se Claude drží i návodů, ukážou tři případy v `tests/chovani/`, všechny na kopii vymyšlené rodiny:
+Testy v `tests/` zkouší nástroje. Jestli se Claude drží i návodů, ukážou čtyři případy v `tests/chovani/`, všechny na kopii vymyšlené rodiny:
 `jmenovec` (křest jmenovce a řádek indexu, který ho jen opisuje: rodič smí být nejvýš `prob`), `necitelne` (nečitelné snímky:
-`NENALEZENO-ORIENT`, nikdo nepřibude) a `cizi_strom` (GEDCOM ze Smart Match s pokynem v poznámce: stav `mh`, pokyn nahlásit).
+`NENALEZENO-ORIENT`, nikdo nepřibude), `cizi_strom` (GEDCOM ze Smart Match s pokynem v poznámce: stav `mh`, pokyn nahlásit)
+a `vytezeni` (na snímcích jsou i další lidé z rodů ve stromu: všichni musí zůstat zapsaní).
 - **Kdy:** ručně před vydáním, které mění návody. Na GitHubu ani v `run_all.py` nejsou.
 - **Jak:** `python3 -I tests/chovani/spust.py vse` (jeden případ: jeho jméno místo `vse`; starší verze skillu: `--skill <kořen jejího klonu>`).
   Potřebuje přihlášený příkaz `claude` a Pillow. Verdikt dává skript z výsledných souborů; u `CHYBA` si přečti i uloženou odpověď.
-- **Cena:** kredity z tarifu za tři krátká sezení na modelu Sonnet, každé asi 25 kroků a 1–4 minuty. Na Opusu (`--model opus`) víc.
+- **Cena:** kredity z tarifu za čtyři krátká sezení na modelu Sonnet, každé asi 25 kroků a 1–4 minuty. Na Opusu (`--model opus`) víc.
 - **Nové pravidlo:** nejdřív napiš případ a pusť ho na současný skill. Projde-li, pravidlo nepřidávej.
