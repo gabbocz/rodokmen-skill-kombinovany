@@ -7,7 +7,8 @@ Použití (z kořene projektu):
                                                                         (1 = ona, 2 = otec, 3 = matka…), všechny
                                                                         události, poznámky a FRONTA ZÁPISŮ k vyhledání
   Při shodných jménech zadej místo jména GEDCOM ID osoby z výpisu (např. @I42@).
-  … "Jméno Příjmení" --osoby   -> totéž jako kostra pro data/osoby.py (stav "fam", ke kontrole a doplnění);
+  … "Jméno Příjmení" --osoby   -> totéž jako kostra pro data/osoby.py (ke kontrole a doplnění); stav "fam", a "mh" u osoby,
+                                 jejíž všechny zdroje (SOUR) jsou cizí stromy (Smart Match, MyHeritage, Geni…);
                                  u každé osoby i ged="@I…@" a uid (_UID) – vazba na tento strom pro pozdější
                                  sloučení s MyHeritage (ged_export.py)
   … "Jméno Příjmení" --ged-id [--zapsat]
@@ -31,6 +32,14 @@ MONTHS = {m: i for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NO
 CZ_MONTHS = {m: i for i, m in enumerate("LEDEN ÚNOR BŘEZEN DUBEN KVĚTEN ČERVEN ČERVENEC SRPEN ZÁŘÍ ŘÍJEN LISTOPAD PROSINEC".split(), 1)}
 CZ_WORDS = {"JARO": "jaro", "LÉTO": "léto", "PODZIM": "podzim", "ZIMA": "zima", "NEBO": "nebo", "ASI": "asi",
             "OKOLO": "asi", "PŘED": "před", "PO": "po", "MEZI": "mezi", "A": "a"}
+
+# Zdroj, který je sám cizím stromem. Portály vedou i sbírky matrik a sčítání, proto u nich rozhodne slovo o stromu, a když
+# chybí, slovo o zápisech.
+CIZI_STROM = re.compile(r"(?i)smart[\s_-]*match|\bgeni\b|wiki\s?tree|ancestral\s+file|pedigree\s+resource")
+PORTAL = re.compile(r"(?i)my\s?heritage|\bancestry\b|family\s?search")
+STROM = re.compile(r"(?i)\btrees?\b|\bstrom")
+ZAPISY = re.compile(r"(?i)family\s?search|record|regist|church|parish|census|index|birth|baptis|christen|marriage|death|burial|book|newspaper"
+                    r"|matri[kc]|sčít|křest|křt|oddac|oddan|úmrt|zemřel|narozen|kniha|knih|sbírk|noviny|archiv")
 
 
 def decode(data):
@@ -144,6 +153,26 @@ def events(ind, recs):
             d, p = first(m, "DATE"), first(m, "PLAC")
             out.append(("MARR", cz_date(d) if d else "", p, name(spouse[0]) if spouse and spouse[0] else ""))
     return out
+
+
+def zdroje(ind, recs):
+    """Text každé citace (SOUR) u osoby a jejích událostí, i s popisem sdíleného zdroje @S1@."""
+    def text(n):
+        return " ".join([n.get("val") or "", *(text(x) for x in n["_sub"] if x["tag"] not in ("DATE", "OBJE", "REPO"))])
+
+    def citace(n):
+        for x in n["_sub"]:
+            if x["tag"] == "SOUR":
+                yield f"{text(recs[x['val'].strip()]) if x['val'].strip() in recs else ''} {text(x)}".strip()
+            else:
+                yield from citace(x)
+    return list(citace(ind))
+
+
+def jen_cizi_strom(ind, recs):
+    """Má osoba zdroje a jsou to samé cizí stromy? Bez zdroje ji zná ten, kdo strom vede."""
+    z = zdroje(ind, recs)
+    return bool(z) and all(CIZI_STROM.search(t) or PORTAL.search(t) and (STROM.search(t) or not ZAPISY.search(t)) for t in z)
 
 
 def parents(ind, recs):
@@ -306,12 +335,15 @@ def main():
     tree = ancestors(recs, start)
     if "--ged-id" in sys.argv:
         return ged_id(recs, tree, "--zapsat" in sys.argv)
-    queue, zijici, odhad = [], [], {}
+    queue, zijici, cizi, odhad = [], [], [], {}
     if as_py:
         print("P = {")
     for k in sorted(tree):
         ind = tree[k]
         ev = events(ind, recs)
+        st = "mh" if jen_cizi_strom(ind, recs) else "fam"
+        if st == "mh":
+            cizi.append(f"{k} {name(ind)}")
         facts = []
         for tag, d, p, extra in ev:
             p = p.split(",")[0].strip()   # jen obec – okres a stát doplní mista.json; čárka odděluje partnera
@@ -339,10 +371,10 @@ def main():
             note = " ".join(notes)   # !r = platný Python i pro uvozovky a „\“ ve jménech a poznámkách (osoby.py se spouští přes exec)
             ids = f", ged={ind['_id']!r}" + (f", uid={first(ind, '_UID').strip()!r}" if first(ind, "_UID").strip() else "")
             ids += ', sex="F"' if k == 1 and first(ind, "SEX") == "F" else ""   # u předků plyne pohlaví z čísla
-            print(f' {k}: dict(n={name(ind)!r}, y={y!r}, st="fam", f={facts!r}, r=[]' + ids
+            print(f' {k}: dict(n={name(ind)!r}, y={y!r}, st={st!r}, f={facts!r}, r=[]' + ids
                   + (f', note={note[:300]!r}' if note else "") + "),")
         else:
-            print(f"\n{k} | {name(ind)} | {y}")
+            print(f"\n{k} | {name(ind)} | {y}" + (" | jen z cizího stromu (mh)" if st == "mh" else ""))
             for f in facts:
                 print("   ", f)
             for n in notes:
@@ -359,6 +391,8 @@ def main():
         if zijici:
             print(f"Zřejmě žijící ({len(zijici)}): {', '.join(zijici)}. Do kostry šlo jen jméno a rok narození, ostatní zůstává "
                   "v GEDCOM. Kdo zemřel, tomu doplň úmrtí (neznámý rok: y=\"1930–?\") a poznámku smaž.", file=sys.stderr)
+        if cizi:
+            print(f"Jen z cizích stromů, stav mh ({len(cizi)}): {', '.join(cizi)}. Koho zná sama rodina, tomu dej fam.", file=sys.stderr)
         return
     print("\nFRONTA ZÁPISŮ (nejmladší známá událost s místem; lhůty pro archiv: narození 100, sňatky a úmrtí 75 let):")
     now = datetime.date.today().year

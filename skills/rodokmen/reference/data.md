@@ -207,8 +207,8 @@ v `dokumenty.json` a `web.json`, odkazy `{244}` a adresy osob ve všech textech.
 ## Import rodinného stromu (Fáze 1)
 - **GEDCOM** (`.ged`, export z MyHeritage/Geni/FamilySearch): `python3 -I tools/ged_import.py dokumenty/strom.ged "Jméno Příjmení"`
   vypíše předky s čísly, všechny události a poznámky a **frontu zápisů** (nejmladší známá událost u každého předka,
-  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py` se stavem `fam`; **u cizího
-  stromu ho změň na `mh`** (u lidí, které nezná sama rodina). Nástroj hlásí adoptivní a dvojí rodiče: rozhodni s rodinou. Poznámky ve stromu bývají plné rodinných historek –
+  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py` se stavem `fam`, a `mh` u toho,
+  kdo má za zdroje jen cizí stromy. **Je-li cizí celý strom, změň na `mh` všechny**, které nezná sama rodina. Nástroj hlásí adoptivní a dvojí rodiče: rozhodni s rodinou. Poznámky ve stromu bývají plné rodinných historek –
   přečti je a vytěž do `udaje_od_rodiny.md`.
   Jméno nemusí být jedinečné: spusť nejprve výpis osob bez jména a kořen zadej jako GEDCOM ID (`@I42@`). Import je
   podklad k ručnímu převzetí, osoby do projektu nepřidává; počet osob ve stromu není počet nových osob projektu.
