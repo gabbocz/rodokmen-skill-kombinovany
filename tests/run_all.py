@@ -6,7 +6,7 @@ Bez argumentů jde o všechny; argumenty vyberou soubory, jejichž cesta je obsa
 Soubory běží souběžně, nejdelší první; RODOKMEN_TESTY=1 je pustí po jednom.
 Přeskočí se jen to, co nejde spustit (bez Dockeru zkouška brány na skutečném serveru, bez ImageMagick 7 rámečky), vypsáno v souhrnu.
 """
-import glob, os, re, shutil, subprocess, sys, time
+import glob, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -110,6 +110,21 @@ def podle_zmen(commit, testy):
     return vybrane, sorted(web)
 
 
+def testy_webu(web):
+    """Testy webu čtou i data a sestavené stránky, které v šabloně nejsou: pusť je v dočasném ukázkovém projektu."""
+    with tempfile.TemporaryDirectory(prefix="testy_webu_") as tmp:
+        projekt = os.path.join(tmp, "ukazka")
+        slozka, npm = os.path.join(projekt, "web"), shutil.which("npm") or "npm"
+        kroky = [(PY + [os.path.join(ROOT, "skills", "rodokmen", "tools", "novy_projekt.py"), projekt, "--ukazka"], ROOT)]
+        if any(not f.startswith("brana/") for f in web):   # bráně stačí Node
+            kroky += [([npm, "ci", "--prefer-offline", "--no-audit", "--no-fund"], slozka), ([npm, "run", "data"], slozka), ([npm, "run", "build"], slozka)]
+        for prikaz, kde in kroky + [(["node", "--test", *web], slozka)]:
+            r = subprocess.run(prikaz, cwd=kde, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            if r.returncode:
+                return r
+        return r
+
+
 def main():
     vyber, web = sys.argv[1:], []
     if vyber[:1] == ["--zmeny"]:
@@ -149,7 +164,7 @@ def main():
             if not ok:
                 print("\n".join("     " + l for l in (r.stdout + r.stderr).strip().splitlines()[-15:]), flush=True)
     if web:
-        r = subprocess.run(["node", "--test", *web], cwd=os.path.join(ROOT, WEB), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = testy_webu(web)
         vysledky.append(("testy webu", r.returncode == 0))
         print(f"{'OK  ' if r.returncode == 0 else 'FAIL'} testy webu: {', '.join(web)}")
         if r.returncode:

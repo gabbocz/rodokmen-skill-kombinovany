@@ -16,6 +16,7 @@ Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to 
   nejvýš jednou denně, a jen když má web jinou verzi.
 - `sdileni.py`: trvalé odkazy ZA Opava, signatura a složka knihy podle indexu, doslovný opis zápisu (sloupec `text`), strojový text z `.tsv.gz`.
 - **Brzda:** web, který nástroje odmítá (403 i po pauze, bez úspěchu mezi tím), dostane pokoj na 1, pak 3 a 7 dní (nápad vzoha).
+- Testy webu na GitHubu se pouštějí v sestaveném ukázkovém projektu, ne v prázdné šabloně.
 - Kontroly: malá kontrola nejpozději po asi 20 zápisech, u velkého auditu nejvýš 2–4 pomocníci najednou.
 
 ## 2.0.7 – 1. 1. 2027
