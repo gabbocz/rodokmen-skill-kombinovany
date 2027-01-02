@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fitView, moveLabel, type Pt } from './map-view.ts';
+import { fitView, moveLabel, panTo, type Pt } from './map-view.ts';
 
 const relief = JSON.parse(readFileSync(new URL('./relief.json', import.meta.url), 'utf8'));
 const KY = 111.195, KX = Math.cos((relief.latC * Math.PI) / 180) * KY;
@@ -25,6 +25,13 @@ test('a place just outside the relief is on the map with the others', () => {
 test('places only abroad: the map is never empty', () => {
   assert.ok(seen([{ lon: -87.6, lat: 41.9 }, { lon: -87.9, lat: 41.8 }, { lon: 30, lat: 46 }], 390, 260).filter(Boolean).length >= 2);
   assert.ok(seen([{ lon: -87.6, lat: 41.9 }, { lon: 30, lat: 46 }], 390, 260).some(Boolean));
+});
+
+test('any village can be dragged to the middle, also one at the edge of the relief', () => {
+  const b = relief.bounds, edge = [mid, { lon: b.east - 0.1, lat: b.south + 0.1 }, { lon: b.west + 0.1, lat: b.north - 0.1 }];
+  for (const s of [1, 4, 20]) for (const p of edge) assert.deepEqual(panTo(b, KX, KY, { ...p, s }, edge, 1200, 700), { ...p, s });
+  const off = panTo(b, KX, KY, { lon: b.east + 5, lat: mid.lat, s: 4 }, edge, 1200, 700);
+  assert.ok(off.lon <= b.east, 'the map cannot be dragged away');
 });
 
 test('a label is hidden when it gets crowded and comes back after a zoom', () => {

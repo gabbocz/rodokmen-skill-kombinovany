@@ -101,7 +101,8 @@
   "dotaz": "Uhersko, Česko",
   "lat": 49.9925,
   "lon": 16.0177,
-  "osm": "Uhersko, okres Pardubice, Pardubický kraj, 533 73, Česko"
+  "osm": "Uhersko, okres Pardubice, Pardubický kraj, 533 73, Česko",
+  "v": "v Uhersku"
  },
  "Chrudim": {
   "re": "Chrudim",
@@ -124,7 +125,8 @@
   "dotaz": "Nasavrky, okres Chrudim, Česko",
   "lat": 49.8443,
   "lon": 15.8048,
-  "osm": "Nasavrky, okres Tábor, Jihočeský kraj, Jihozápad, Česko"
+  "osm": "Nasavrky, okres Tábor, Jihočeský kraj, Jihozápad, Česko",
+  "v": "v Nasavrkách"
  },
  "Heřmanův Městec": {
   "re": "Heřmanův|Heřmanově",
@@ -153,14 +155,16 @@
   "dotaz": "Skuteč, Česko",
   "lat": 49.8434,
   "lon": 15.9962,
-  "osm": "Skuteč, okres Chrudim, Pardubický kraj, 539 73, Česko"
+  "osm": "Skuteč, okres Chrudim, Pardubický kraj, 539 73, Česko",
+  "v": "ve Skutči"
  },
  "Proseč": {
   "re": "Proseč",
   "dotaz": "Proseč, okres Chrudim, Česko",
   "lat": 49.8058,
   "lon": 16.1163,
-  "osm": "Proseč, okres Pelhřimov, Kraj Vysočina, Česko"
+  "osm": "Proseč, okres Pelhřimov, Kraj Vysočina, Česko",
+  "v": "v Proseči"
  },
  "Luže": {
   "re": "Luž[ei]",

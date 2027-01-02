@@ -2,7 +2,7 @@
 // zápisů" year strip, photos and documents, and the coverage grid "Kolik předků známe" (decision 7: only here).
 import { familyText } from './clean';
 import { site, type Person, type RecordEntry } from './site';
-import { records, who } from './people';
+import { faces, records, who } from './people';
 import { repeatedSlots } from './repeats';
 
 /* ------------------------------------------------------------------ records index */
@@ -44,6 +44,7 @@ export const PHOTOS = (() => {
   // no people in site.docs, only in their own docs list).
   const byImg = new Map<string, (typeof out)[number]>();
   for (const d of all) {
+    if (faces.has(d.img)) continue;
     const people = (d.people ?? []).filter((s) => who(s));
     const had = byImg.get(d.img);
     if (had) { if (!had.people.length && people.length) had.people = people; continue; }

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills" / "rodokmen" / "tools"))
-from kontrola import research_log_stats  # noqa: E402
+from kontrola import bez_vytezeno, research_log_stats  # noqa: E402
 
 
 def zapis(obsah):
@@ -37,6 +37,22 @@ class DenikTests(unittest.TestCase):
         cesta.write_bytes(b"\xef\xbb\xbf| 1 | d | z |\n| 2 | d | z |\n")
         with tmp:
             self.assertEqual(research_log_stats(str(cesta)), (2, []))
+
+
+class VytezenoTests(unittest.TestCase):
+    def radek(self, datum="2027-01-05", zdroj="xov1, sn. 12", rozsah="1820", vysledek="NALEZENO"):
+        return [x.strip() for x in f"| 7 | {datum} | {zdroj} | {rozsah} | Novák | {vysledek} | — |".split("|")]
+
+    def test_radek_ze_snimku_bez_vytezeno(self):
+        for zmena in ({}, {"datum": "5. 1. 2027"}, {"zdroj": "Fr II 1", "rozsah": "snímky 12–15"}, {"zdroj": "FS obr. 240"}, {"zdroj": "xov1, snímek č. 12"},
+                      {"vysledek": "NALEZENO. Vytěženo:"}):
+            self.assertEqual(bez_vytezeno([self.radek(**zmena)]), ["7"], zmena)
+
+    def test_co_vytezeno_nepotrebuje(self):
+        for zmena in ({"vysledek": "NALEZENO. Vytěženo: nic dalšího"}, {"vysledek": "Vytěženo: Jan Novák * 1821 s. 12"}, {"datum": "2026-12-31"}, {"datum": "24. 12."}, {"datum": "?"},
+                      {"vysledek": "**Vytěženo:** nic dalšího"}, {"vysledek": "**Vytěženo**: nic dalšího"}, {"vysledek": "Vytěženo: „Novák“ s. 3"},
+                      {"zdroj": "bez sítě: uložený snímek xov1, sn. 12"}, {"zdroj": "PM Genealogie", "rozsah": "1800–1820"}):
+            self.assertEqual(bez_vytezeno([self.radek(**zmena)]), [], zmena)
 
 
 if __name__ == "__main__":

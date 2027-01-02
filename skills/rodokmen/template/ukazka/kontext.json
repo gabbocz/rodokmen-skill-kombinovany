@@ -129,6 +129,27 @@
      "nazev": "Obecné dějiny"
     }
    ]
+  },
+  "dlazba-1928": {
+   "datum": "1928-06-01",
+   "karta": "1928",
+   "vek": [
+    6,
+    95
+   ],
+   "vaha": 1,
+   "skupina": "silnice",
+   "mista": [
+    "Holice"
+   ],
+   "okno": 20,
+   "text_m": "Bylo mu {vek}, když v Holicích vydláždili silnici až ke kovárně.",
+   "text_z": "Bylo jí {vek}, když v Holicích vydláždili silnici až ke kovárně.",
+   "zdroje": [
+    {
+     "nazev": "Kronika obce (ukázka)"
+    }
+   ]
   }
  }
 }

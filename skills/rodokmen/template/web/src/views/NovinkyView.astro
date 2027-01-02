@@ -7,6 +7,7 @@
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import SubNav from '../components/SubNav.astro';
+import Nothing from '../components/Nothing.astro';
 import '../styles/person.css';   // .mem quotes
 import '../styles/archiv.css';
 import { site } from '../lib/site';
@@ -48,9 +49,8 @@ const status = (st: string) => t(`news.st_${st}` as Key);
 ---
 <Base lang={lang} path="/archiv/co-pribylo/" nav="archive" title={t('sub.archive_news')}>
   <div class="wrap">
-    <PageHead lang={lang} crumb={[{ label: t('nav.archive'), href: link.archive(lang) }]} title={t('sub.archive_news')}></PageHead>
-    <SubNav lang={lang} section="archive" current="news" />
-    {DAYS.length === 0 && <p class="muted">{t('news.none')}</p>}
+    <PageHead lang={lang} title={t('sub.archive_news')}><SubNav slot="tabs" lang={lang} section="archive" current="news" /></PageHead>
+    {DAYS.length === 0 && <Nothing lang={lang} />}
     <div class="nv-days">
       {DAYS.map((d, i) => {
         const nt = note(d);

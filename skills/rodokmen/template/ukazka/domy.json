@@ -23,6 +23,7 @@
     }
    ],
    "kontext": "Kovárna stála u silnice na Vysoké Mýto. {8} v ní kul až do roku 1944.",
+   "udalosti": [{"rok": 1838, "co": "kovárna vyhořela od jiskry z výhně, do zimy stála znovu", "zdroj": "Kronika Holic (ukázka)"}, {"rok": 1961, "co": "z kovárny je garáž, kovadlina zůstala na dvoře", "zdroj": "Kronika Holic (ukázka)"}],
    "majitele": {
     "zdroj": "Gruntovní kniha (ukázka)",
     "rada": [
@@ -37,6 +38,24 @@
       "kdo": "Josef Novák",
       "jak": "po otci",
       "sken": "G 12 fol. 88"
+     },
+     {
+      "rok": 1855,
+      "kdo": "Jan Novák",
+      "jak": "po otci",
+      "sken": "G 31 fol. 12"
+     },
+     {
+      "rok": 1880,
+      "kdo": "Václav Novák",
+      "jak": "po otci",
+      "sken": "G 31 fol. 13"
+     },
+     {
+      "rok": 1921,
+      "kdo": "Jan Novák",
+      "jak": "po otci",
+      "sken": "G 31 fol. 14"
      }
     ]
    },

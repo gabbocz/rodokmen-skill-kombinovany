@@ -1,7 +1,6 @@
 // `npm test`: relationship engine and words. Plain Node test runner, no extra packages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
 import { FamilyGraph, overrideWord, shared, type GraphNode } from './relations.ts';
 import { relationWord, relationLong } from '../i18n/relations.ts';
 

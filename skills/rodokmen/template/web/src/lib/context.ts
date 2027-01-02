@@ -40,7 +40,7 @@ export function jobContexts(jobs: string[], lang: Lang): ShownContext[] {
 
 /** The big events this person lived through (data/kontext.json "udalosti", matched in lived-core.ts), each as one
  *  sentence with the event words linking to its card on the era page. Same on the person page and the tree card. */
-export interface LivedLine { before: string; link: string; after: string; href: string; cz: boolean; draft: boolean }
+export interface LivedLine { before: string; link: string; after: string; href: string; cz: boolean; draft: boolean; year: number; local: boolean }
 export function livedLines(slug: string, lang: Lang): { lines: LivedLine[]; sources: ContextText['sources'] } {
   const p = site.people[slug] as unknown as LivedInput | undefined;
   const rules = site.context?.events ?? [];
@@ -51,7 +51,7 @@ export function livedLines(slug: string, lang: Lang): { lines: LivedLine[]; sour
     const ev = EVENTS.find((e) => e.d === rule.card);
     const href = ev ? `${link.era(lang, ev.era)}#u-${ev.n}` : link.era(lang, Number(rule.date.slice(0, 4)));
     const s = sentence(p.sex === 'F' ? l.textF : l.textM, age, about, l.cz || lang !== 'en' ? 'asi' : 'about');
-    return { ...s, href, cz: l.cz, draft: l.draft };
+    return { ...s, href, cz: l.cz, draft: l.draft, year: Number(rule.date.slice(0, 4)), local: !!rule.places?.length };
   });
   const seen = new Set<string>();
   const sources = hits.flatMap(({ rule }) => rule.sources).filter((s) => (seen.has(s.label) ? false : (seen.add(s.label), true)));

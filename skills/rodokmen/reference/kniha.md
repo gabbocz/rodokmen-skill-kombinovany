@@ -1,61 +1,47 @@
 # Tištěná rodinná kniha (`tools/kniha.py`)
 
-Kniha k tisku z dat rodokmenu: A4, kroužková vazba po delší straně, zrcadlové okraje se širším vnitřním. Je pro
-příbuzné, kteří web neotevřou, a jako dárek, který zůstane v rodině. PDF tiskne Chrome, Chromium nebo Edge.
+Kniha k tisku z dat rodokmenu: 210 × 260 mm na výšku, šitá vazba v plátně, jeden kus stačí. Je to dárek, který má v rodině
+zůstat. PDF tiskne Chrome, Chromium nebo Edge.
 
 ## Co v knize je
 
-Kniha vypráví, data jsou až vzadu. Čtyři části, každou otevírá tmavě modrý předěl s vějířem, ve kterém je zlatě
-vyplněné to, o čem část je (I rodiče a prarodiče, II rody se jmény v polích, III všichni známí předkové, IV jen čtenář).
+Kniha vypráví jednu rodinu po druhé, data jsou až vzadu. Pravidla pro každou stranu, i když do knihy zasahuješ:
+- Na dvojstraně je jeden velký obraz a jedna myšlenka. Každá věc je v knize jednou.
+- Co v datech není, to se vynechá. Žádný prázdný rámeček: bez fotky nese stranu jméno, rukopis, mapa nebo kresba.
+- Kniha sama sebe nevysvětluje. Čísla, značky jistoty a kódy archivů patří jen do rejstříku a pramenů.
+- Dvojstrany začínají vlevo. Kde to nevyjde, vloží běh sám stranu s kresbou větve, bílá strana v knize není.
 
-1. **Obálka** (tmavě modrá; bez fotky ji zdobí zlatá kresba vějíře předků čtenáře), krémová předsádka
-   s vějířem, titulní strana, tiráž s věnováním, obsah na jednu stranu.
-2. **Část I. Tvoji nejbližší**: úvod (`kniha/texty/uvod.md`, jinak krátký text pro čtenáře), rodiče a dvojice prarodičů
-   jako lidé: fotka (viz Fotky), vztah ke čtenáři, roky a místa, řemeslo jako věta („Byl zámečník…“),
-   svatba („Vzali se v roce 1948 v Holicích.“), vzpomínky z `data/vzpominky.json`. Pak vějíř předků: celý kruh do
-   6. pokolení, u malého stromu jen o jeden prázdný kruh dál, než sahají známí předkové.
-3. **Část II. Rody**: předěl s větou „Neseš v sobě osm rodů. Byli mezi nimi…“ a kapitola na každý rod z `LINES`
-   (bez `LINES` čtyři prarodiče), v pořadí:
-   - *otvírák* na celou stranu: stará mapa domovské obce rodu (II. vojenské mapování) v horních 55 % strany, bez
-     spadávky u vazby; dvouřádkový popisek (co a kde; proč je to důležité: dům z `domy.json`); rodové jméno
-     („Novákovi“: tvar „-ové“ z `LINES` se mění na rodinné „-ovi“); věta o tom, čí je to rod („Tohle je rod tvého
-     pradědečka Jana, tatínka tvého dědečka Františka. Nejstarší, koho po otcích známe, je…“); jeden hlas rodiny:
-     vzpomínka s podpisem „Vyprávěl tvůj táta Josef, 2026“, jinak řádek zápisu z matriky;
-   - *linie* od čtenáře k rodu a dál po otcích jako řada pokolení s roky (ty, táta Josef, děda František, …, Jakub);
-   - *úvodní věta* (popis z `LINES`, jinak `lead` příběhu) a *příběh* (`data/pribeh*.md` s `rod:` v hlavičce, nebo
-     `kniha/texty/rody/<číslo>.md`); bez příběhu jeden odstavec po mužské linii a jeden lidský detail ze `SIDE`;
-   - *dům* z `data/domy.json` (lidé z rodu v `lidi`): text a majitelé jako věta, vedle nich výřez staré mapy se
-     zlatým kroužkem, když má dům `lat`/`lon`; druhý rod ze stejné obce má otvírák se středem na svém domě;
-   - jeden *zápis z matriky* jako doklad (výřez z `vyrezy/`, zlatá svorka u řádku, shrnutí jako čtení);
-   - jak se rod dostal ke čtenáři („Jan Novák a Josefa Pokorná se vzali v roce 1919. Jejich syn František je tvůj
-     dědeček.“). Žádné tabulky ani počty předků.
-   Rod bez mapy, domu, zápisu, příběhu a vlastního textu nemá otvírák ani vlastní stranu: takové rody jdou za sebou.
-   Příběhy bez `rod:` a vzpomínky, které nepatří žádnému rodu, jdou na konec části.
-4. **Část III. Kraj a doba**: mapa na celou stranu (světlý reliéf, řeky se jmény, okolní města, obce rodu velké
-   podle počtu pokolení, barvy rodů, čáry mezi obcemi ženicha a nevěsty, popisky s odkazovou čarou, kde se nevejdou),
-   časová osa z `data/casova_osa.json` (v rodině / ve světě / z kroniky) a místa a řemesla z `data/kontext.json`.
-5. **Část IV. Teď je řada na tobě**: kapitola pro čtenáře.
-   - *Co ještě nevíme*: nejvýš tři otevřené otázky z `ISSUES` (přednost mají ty s poznámkou „Otevřené…“) a jedna věta
-     o mezerách ve 4. pokolení. Záměrně krátké: dlouhý seznam neznámých čtenáře odradí.
-   - *Otázky pro rodinu*, seřazené podle času: co blízcí předkové (rodiče až praprarodiče) zažili při velkých
-     událostech (1914, 1918, 1929, 1939, 1945, 1948, 1968, 1989; slovensky 1939 Slovenský štát a 1944 SNP), s jejich
-     věkem v tu chvíli, každý předek nejvýš jednou; svatby rodičů a prarodičů; stěhování mezi obcemi; nejčastější
-     jméno a řemeslo. U žijícího předka „Zeptej se ho.“ Pod každou otázkou řádky na odpověď.
-   - *Otázky k zamyšlení*: pět otázek, na které čtenář odpovídá sám sobě.
-   - *Tvůj příběh*: předěl a osm otázek v pořadí života, každá na půl strany řádků.
-   - *Fotografie* (čtyři rámečky) a *Ti, kdo přijdou po mně* (prázdný strom: já, děti, vnoučata).
-   Otevřené otázky z `ISSUES` piš lidsky („Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.“).
-6. **Rodinné listy** (vzadu, světlé): značky jistoty a číslování předků, pak všichni předkové po pokoleních. Rodiče
-   až praprarodiče mají list otce a matky vedle sebe, od 5. pokolení jeden řádek na předka.
-7. **Přílohy**: rejstřík jmen podle české abecedy (č po c, ch po h, ř po r, š po s, ž po z; ch má vlastní písmeno),
-   prameny po archivech, zdroje obrázků a map. Na sudý počet stran doplní kniha stránku *Poznámky* s řádky, poslední
-   je tmavá zadní strana se zlatým vějířem.
-   Značky jistoty jsou v rodinných listech na okraji (✓ ≈ ? ◆). Zápis, který už je v kapitole rodu, se v listech
-   neopakuje.
+1. **Desky, předsádka** (stará mapa domova prvního rodu zlatou linkou), titul, strana s věnováním (bez něj tři linky:
+   Tuhle knihu má, od koho, kdy) a obsah.
+2. **I. Tvoji nejbližší**: rodiče na jedné straně (jména, fotka, kolikrát v knize vyprávějí), každá dvojice prarodičů na dvojstraně:
+   vlevo fotka, zápis o svatbě nebo vzpomínka, vpravo jejich životy. Rodokmen má vlevo tátovu stranu, vpravo máminu: šest pokolení
+   se jmény, zemřelí sourozenci ze `SOUROZENCI`, nedoložené spojení čárkovaně. Pak *Všechna vlákna vedou k tobě* (`tools/vlakna.py`),
+   od šesti známých vláken.
+3. **II. Rody** (`tools/kapitola.py`): kapitola na každý rod z `LINES` (bez `LINES` prarodiče), 4 až 10 stran podle toho, co o něm je:
+   - stará mapa domovské obce přes dvojstranu s kroužkem u domu, jméno rodu, čí je to rod a řada předků až ke čtenáři; bez mapy
+     jedna strana s kresbou řemesla;
+   - příběh a proti němu fotka nebo vzpomínka;
+   - *Vypráví se / Píše se v matrice*: vzpomínka proti zápisu, jen když oba mluví o týchž lidech, a nikdy proti úmrtí;
+   - listina nebo dům z `data/domy.json` jako lupa nad mapou (potřebuje `lat`/`lon` a `kontext`) a proti nim nejlépe doložený člověk
+     s životopisem, jinak dvojice rodu ve větách (`tools/zivot.py`) s proužkem rukopisu.
+   Rod, o kterém není nic než jméno prarodiče, kapitolu nemá.
+4. Za rody *Čím se živili* (`tools/prehledy.py`): řemeslo, které se drželo nejdéle, a ostatní s kresbou a lidmi; pak příběhy
+   a vzpomínky, které nepatří žádnému rodu, *Co se u nás opakuje* (jména a rodiště) a *Životy vedle sebe* (čára za každý
+   život, vysoký věk a příčiny smrti). Počítá je `tools/opakuje.py` stejně jako web, téma s málem údajů vypadne. Příčiny smrti
+   se tisknou všechny bez ohledu na `priciny_umrti` ve `web.json`.
+5. **III. Kraj a doba**: mapa obcí a časová osa z `data/casova_osa.json` (kolem 12 krátkých událostí).
+6. **Rejstřík předků** podle české abecedy (strana stojí u těch, o kterých kniha vypráví), prameny a zdroje obrázků.
+7. **IV. Teď je řada na tobě**, poslední a schválně krátká: tři otázky pro rodinu (první otevřená z `ISSUES`, pak událost, kterou
+   někdo zažil, a svatba), dvojstrana na vlastní příběh, místo na dvě fotky, potomci a linkované poznámky do počtu stran dělitelného
+   čtyřmi. Otevřené otázky v `ISSUES` piš lidsky („Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.“).
+
+Nejvíc knize pomůžou, v tomto pořadí: vzpomínky v `data/vzpominky.json` s `osoby`, příběh každého rodu, fotky a dopisy
+v `dokumenty.json` a životopis jednoho člověka z každého rodu. Než knihu sestavíš poprvé, projdi s uživatelem, co z toho chybí.
 
 Tvary jmen: 2. pád křestních jmen a vztahů („tvého pradědečka Jana“) skládá kniha sama; místa v 6. pádě jen
 z `data/mista.json` (klíč `"v": "v Holicích"`), bez něj se věta obejde bez místa. Texty s `{číslo}` v `domy.json`
-a `casova_osa.json` dostanou jméno v 1. pádě: kde věta potřebuje jiný pád, napiš jméno do textu rovnou.
+a `casova_osa.json` dostanou jméno v 1. pádě: kde věta potřebuje jiný pád, napiš jméno do textu rovnou. Zní-li věta z faktu
+divně, uprav fakt.
 
 ## Mapové podklady: `tools/kniha_podklady.py`
 
@@ -71,19 +57,19 @@ Stáhne do `kniha/podklady/` (mimo git; stažené se znovu nestahuje, nové sta�
 - `relief.jpg` + `relief.json`: stínovaný reliéf (Mapzen/AWS Terrain Tiles) ve tvaru mapové strany.
 - `osm.json`: řeky a města (© přispěvatelé OpenStreetMap, ODbL), zjednodušené. Overpass bývá přetížený: nástroj
   zkusí dva servery a bez dat pokračuje.
-Bez podkladů kniha vyjde taky: otvíráky rodů bez obrázku, mapa bez reliéfu. Ukázkový projekt (`--ukazka`) má
+Bez podkladů kniha vyjde taky: rody otevírá kresba řemesla, mapa je bez reliéfu. Ukázkový projekt (`--ukazka`) má
 podklady s sebou (`template/ukazka_kniha/`), síť nepotřebuje.
 
 Žijící lidé (poznámka „Žijící…“, rok narození v posledních 100 letech bez úmrtí, nebo otevřené „1960–“) mají v knize
-jen jméno; v otázkách pro rodinu jen jméno a věk při události, ne svatba ani místa. Sourozence ze `SIDE`, kteří mohou
-žít, kniha vynechá. Zemřelí v posledních 30 letech jsou v knize celí (na webu jsou chránění): kniha je jen pro rodinu.
+jen jméno (fotku jen se souhlasem, viz Fotky); v otázkách pro rodinu jen jméno a věk při události, ne svatba ani místa. Sourozence ze `SIDE`, kteří mohou
+žít, kniha vynechá. Zemřelí jsou v knize celí, i nedávní.
 Odkaz `[[128]]` v ručně psaném textu se vysází jako „jméno (s. 57)“ se skutečnou stranou.
 
 ## Spuštění
 
 ```
 python3 -I tools/kniha.py init            # kniha/varianty.json, kniha/texty/{rody,pribehy}/, kniha/obrazky/
-python3 -I tools/kniha.py <varianta>      # → kniha/vystup/kniha_<varianta>.pdf a …_tiskarna.pdf (viz Tisk)
+python3 -I tools/kniha.py <varianta>      # → kniha/vystup/kniha_<varianta>.pdf a tiskarna_<varianta>/ (viz Tisk)
 python3 -I tools/kniha.py vse             # všechny varianty
 python3 -I tools/kniha.py <varianta> --bez-pdf    # jen HTML, kniha/vystup/<varianta>/kniha.html
 ```
@@ -106,7 +92,7 @@ nenahrávej ani nezveřejňuj**, předej ho uživateli.
 
 ```json
 {
- "jazyk": "cs", "jazyk_dat": "cs", "informatori": ["Jana"], "kapitoly_vpravo": false,
+ "jazyk": "cs", "jazyk_dat": "cs", "informatori": ["Jana"],
  "varianty": {
   "petr": {"ego": 1, "jmeno": "Petr Novák", "genitiv": "Petra", "rod": "m", "nazev": "Odkud pocházíme",
            "podnazev": "Novákovi a Kučerovi", "autor": "", "venovani": "Petrovi k Vánocům 2026", "obalka": "",
@@ -125,7 +111,6 @@ nenahrávej ani nezveřejňuj**, předej ho uživateli.
   `rody_uvod` ji nahradí celou.
 - `obalka`: obrázek bez přípony (`kniha/obrazky/`, `dokumenty/`, `zdroje/`); prázdné = kresba vějíře.
 - `informatori`: křestní jména příbuzných, jejichž údaje jsou ve faktech v závorce; v knize z nich je „(podle rodiny)“.
-- `kapitoly_vpravo`: `true` = každá kapitola začne na pravé straně (přidá prázdné strany). Výchozí je bez prázdných stran.
 - `jazyk` knihy `cs` nebo `sk`. Když se liší od `jazyk_dat`, fakty se překládají z `kniha/preklady_<jazyk>.json`;
   chybějící překlady vypíše běh do `kniha/vystup/chybejici_preklady_<jazyk>.json` (přelož, doplň, spusť znovu).
 
@@ -133,17 +118,17 @@ nenahrávej ani nezveřejňuj**, předej ho uživateli.
 
 Na strany rodičů a prarodičů jde snímek z `data/dokumenty.json` (`data.md`), jehož název začíná `foto` nebo obsahuje
 `portret` a `osoby` jsou právě ti dva (společná fotka), jinak právě ten jeden. Víc možností: portrét má přednost, pak
-pořadí v souboru. Snímky hrobů, domů a dokladů (podle názvu a popisku) kniha přeskočí. Kdo fotku nemá, žije
-nebo nemá v datech jediný rok (mohl by žít), má rámeček na vlepení. Které fotky, údaje a mapy chybí, vypíše běh hned
+pořadí v souboru. Snímky hrobů, domů a dokladů (podle názvu a popisku) kniha přeskočí. Fotku toho, kdo žije nebo nemá v datech jediný rok (mohl by žít), kniha vytiskne jen
+s `"do_knihy": true` u snímku; dopiš ho, až když uživatel potvrdí, že s tím dotyčný souhlasí. Které fotky, údaje a mapy chybí, vypíše běh hned
 na začátku: projdi to s uživatelem před tiskem.
 
 ## Vlastní texty: `kniha/texty/`
 
-- `uvod.md`: úvod místo textu z `web.json`. `{genitiv}`, `{pocet}`, `{jmeno}` se dosadí.
-- `rody/<klíč LINES>.md`: text o rodu, přidá se pod rod v číslech.
+- `uvod.md`: úvod před rodiči, jinak kniha začíná rovnou jimi. `{genitiv}`, `{pocet}`, `{jmeno}` se dosadí.
+- `rody/<klíč LINES>.md`: text o rodu, nahradí příběh z `data/`. Na jednu stranu se vejde asi 3300 znaků, delší pokračuje na další.
 - `pribehy/*.md`: další příběhy. Hlavička `title:`, `lead:`, `osoby: 8, 17` (příběh jen ve variantách, kde je
   někdo z nich), `rod: 13` (příběh patří k rodu).
-- `zivotopisy*.json`: `{"<Kekulé>": "text"}`, krátký životopis na rodinném listu.
+- `zivotopisy*.json`: `{"<Kekulé>": "text"}`. Koho má kapitola rodu vyprávět naplno, tomu ho napiš: stačí jeden z rodu, do 1100 znaků.
 
 Markdown: `## mezititulek`, `> citace`, `- seznam`, `![popisek](obrázek)`, `::: Nadpis` … `:::` rámeček.
 Typografie se dělá sama (`tools/sazba.py`): pevné mezery za jednopísmennými předložkami, v datech, zkratkách
@@ -171,7 +156,7 @@ prohledej HTML na zbytky (`deník`, `snímek`, `FS`, `č. `). Projekt s vlastní
 
 ## Jak se počítají strany (když něco nesedí)
 
-Každá kapitola, rod, příběh, pokolení a osoba má neviditelnou značku `QQ<klíč>QQ` (bílá, 1 px). Po každém tisku
+Každá kapitola, rod, příběh a osoba má neviditelnou značku `QQ<klíč>QQ` (bílá, 1 px). Po každém tisku
 `pdftotext` zjistí stranu každé značky, HTML se sestaví s těmi čísly znovu a opakuje se, dokud se nic nehne.
 
 - **Značky musí zůstat i ve finálním PDF**, jinak se sazba posune o stranu.
@@ -183,37 +168,35 @@ Každá kapitola, rod, příběh, pokolení a osoba má neviditelnou značku `QQ
 
 ## Vzhled
 
-Styl je uvnitř `kniha.py` (proměnná `CSS`), úpravy pro jeden projekt patří do `kniha/styl.css` (připojí se za něj).
-Staré mapy kniha tónuje do krémové a čistí od teček ze služby (`TON_MAPY`; bez ImageMagick zůstanou v původních barvách).
-V zápatí je číslo strany a název části nebo rodu (`pata`). Barvy: tmavě modrá `#16233F`, zlatá `#B0893C` jako jemný
-akcent (drobné zlaté písmo `#8C6A2A`), bílý papír; každý rod má svou barvu (číslo kapitoly, iniciála, bod v linii, mapa).
-Písma: Newsreader (text, nadpisy, display váha 300), Hanken Grotesk (popisky, štítky). Sazba: text 11/15,5 pt na 115 mm, úvodní věty 13/18 pt, zrcadlové okraje 25 vnitřní / 20 vnější / 22 nahoře /
-30 dole mm, na celostránkových stranách do 15 mm od vazby nic důležitého. Žádný řádek nesmí být širší než strana:
-Chrome by jinak zmenšil celé PDF (kontrola: velikost písma textu v PDF má být 11 pt).
+Styl je v `kniha.py` (`CSS`), kapitola rodu a přehledy mají svůj v `kapitola.py` a `prehledy.py`; úpravy pro jeden projekt patří do
+`kniha/styl.css` (připojí se za ně). Tmavě modrá `#16233F`, zlatá `#B0893C` jako jemný akcent, krémová `#F4ECDA` pod
+vyprávěním a kresbami, bílý papír; každý rod má svou barvu ve jménu, iniciále, rodokmenu i na mapě. Písma Newsreader (text a velké nadpisy
+v řezu 300) a Hanken Grotesk (popisky). Vyprávění je velkou kurzívou, listiny leží na modré. Text 11 až 14 pt, okraje 24 nahoře, 28 dole,
+26 k hřbetu, 22 vně. Žádný řádek nesmí být širší než strana: Chrome by zmenšil celé PDF.
 
 ## Tisk
 
-Vzniknou dvě PDF se stejnými stranami (sudý počet, první je obálka, poslední zadní strana):
+- `kniha_<varianta>.pdf`: celá kniha ke čtení a na domácí tiskárnu.
+- `tiskarna_<varianta>/` pro knihaře: `blok.pdf` (vnitřek, spadávka 3 mm, počet stran dělitelný čtyřmi), `predsadky.pdf` (dvoustrana),
+  `razba.pdf` (kresba a název na desku, název na hřbet, čistou černou) a `poptavka.txt`. Potřebuje PyMuPDF. Barvy jsou RGB.
 
-- `kniha_<varianta>.pdf`: přesně A4, ke čtení a na domácí tiskárnu.
-- `kniha_<varianta>_tiskarna.pdf`: **do tiskárny**. Barva a mapy v něm přesahují ořez o 3 mm (spadávka, strana
-  216 × 303 mm); z prvního by po oříznutí zůstal na tmavých stranách bílý proužek. Barvy jsou v RGB, chce-li tiskárna
-  CMYK, zeptej se, jestli si je převede sama.
+Knihaři, kteří šijí od jednoho kusu a berou poptávku e-mailem (weby ověřené 30. 12. 2026, ceny neuvádějí):
+1. **Medium Rare**, Olomouc, ahoj@mediumrare.cz: šitá V8, plátno, ražba, potištěné předsádky, stužka, asi 3 týdny.
+2. **Svět tisku**, Praha, info@printprodukce.cz: od jednoho kusu, plátno nebo kůže, ražba.
+Kdo chce levnou variantu, tomu Expresta (expresta.cz) udělá kroužkovou vazbu z `blok.pdf`; šitou pevnou nemá.
 
-Co v tiskárně zadat: A4 na výšku, kroužková vazba po delší straně, oboustranně, barevně, papír aspoň 120 g (kancelářský
-80 g je na tmavé strany slabý), vpředu průhledná fólie, vzadu karton. Příklad: Expresta (expresta.cz, Kovová
-kroužková vazba) tiskne od jednoho kusu, chce spadávku aspoň 2,5 mm a podklady před tiskem zkontroluje (ověřeno
-23. 12. 2026). Jiná tiskárna poslouží stejně.
-
-Do tiskárny PDF nahrává uživatel sám, ty ne. Připomeň mu, že jsou v něm žijící příbuzní a že si tiskárna může podklady
-nechat uložené v zákaznickém účtu. Před objednáním ať PDF prolistuje celé: prázdná strana uprostřed kapitoly nebo
-rozdělený rodinný list znamená upravit text nebo `kniha/styl.css`.
+Postup:
+1. Uživatel prolistuje celé PDF. Prázdná nebo z větší části volná strana znamená upravit text nebo doplnit fotku.
+2. Ukaž mu `poptavka.txt` a příjemce, zeptej se na počet kusů a podpis. Po souhlasu ulož koncept e-mailu nebo ho odešli, máš-li ho
+   připojený; jinak dej text ke zkopírování. Poptávka je bez PDF a bez jmen z rodokmenu.
+3. PDF posílá uživatel sám až s objednávkou: jsou v něm žijící příbuzní. Ať si řekne o nátisk jedné dvojstrany a o smazání
+   podkladů po dokončení.
 
 ## Kontrola před předáním
 
 1. `python3 -I tools/kontrola.py` bez chyb a `CITLIVÉ` vyřešené (`reference/soukromi.md`).
 2. HTML z `--bez-pdf` prohledané na žargon; životopisy porovnané s `osoby.py`.
-3. PDF prolistované: obsah a rejstřík mají čísla stran (ne `000`), žádné osiřelé nadpisy, žijící jen jménem.
+3. PDF prolistované po dvojstranách: obsah a rejstřík mají čísla stran (ne `000`), text nepřetekl na skoro prázdnou stranu, žijící jen jménem.
 4. Otázky pro rodinu dávají smysl (věky, jména); co nesedí, oprav v datech, ne v PDF.
 
 Výchozí verzi nástroje napsal borisbosiak ve forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill)

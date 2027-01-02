@@ -6,7 +6,7 @@
 // villages without an attested year. Arcs: birthplace to wedding place, bulging 25 % of their length.
 import relief from './relief.json';
 import { decadeOf } from './time-core';
-import { clampTo, fitView, type Pt, type View } from './map-view';
+import { clampTo, fitView, panTo, type Pt, type View } from './map-view';
 
 export const BOUNDS = relief.bounds;
 export const RELIEF_SRC = relief.file;
@@ -25,13 +25,14 @@ export interface MapPlace {
 }
 export interface MapRoute { from: number; to: number; k: number; ys: number[]; who: number[]; idx: number; sign: 1 | -1 }
 export interface MapPerson { slug: string; name: string; yrs: string; k: number; places: number[] }
-export interface MapHouse { cp: number; id?: string; text?: string; map?: boolean }   // map: on /misto/<slug>/mapa/
+export interface MapHouse { cp: string; page: string; text?: string; map?: boolean }   // map: on /misto/<slug>/mapa/
 export interface MapData {
   lang: string;
   places: MapPlace[];
   routes: MapRoute[];
   people: MapPerson[];
   houses: MapHouse[][];          // per place
+  stories: Record<number, string>;   // line number -> its story
   decades: number[];             // the scrubber's decades, from the data's first (time-core.ts firstDecade) to 2000
   caps: string[];                // caption per decade (same order as decades)
   capAll: string;
@@ -47,6 +48,7 @@ export interface MarkOpts { rMin: number; rMax: number; labels?: boolean; arcs?:
 export const fit = (pts: Pt[], W: number, H: number, padX: number, padY: number, maxS: number, minS = 1): View =>
   fitView(BOUNDS, KX, KY, pts, W, H, padX, padY, maxS, minS);
 export const clampView = (v: View, pts: Pt[], W: number, H: number): View => clampTo(BOUNDS, KX, KY, v, pts, W, H);
+export const panView = (v: View, pts: Pt[], W: number, H: number): View => panTo(BOUNDS, KX, KY, v, pts, W, H);
 
 export const projector = (v: View, W: number, H: number) => (lon: number, lat: number): [number, number] =>
   [W / 2 + (lon - v.lon) * KX * v.s, H / 2 - (lat - v.lat) * KY * v.s];

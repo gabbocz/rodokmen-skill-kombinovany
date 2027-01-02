@@ -10,11 +10,30 @@
  ]},
  "ukazka_snatek_jan_novak_josefa_pokorna_1919": {"w": 2400, "h": 1500, "fields": [
   {"id": "datum", "label": "Datum sňatku", "cs": ["20. června 1919"], "orig": ["20. června 1919"], "boxes": [[0.045, 0.398, 0.1367, 0.4847]]},
-  {"id": "zenich", "label": "Ženich", "cs": ["Jan Novák, kovář z Holic čp. 112"], "orig": ["Jan Novák, kovář v Holicích 112"], "boxes": [[0.1737, 0.394, 0.3633, 0.486]]},
+  {"id": "zenich", "label": "Ženich", "cs": ["Jan Novák, kovář v domě čp. 112 v Holicích"], "orig": ["Jan Novák, kovář v Holicích 112"], "boxes": [[0.1737, 0.394, 0.3633, 0.486]]},
   {"id": "vek_zenicha", "label": "Věk ženicha", "cs": ["29 let"], "orig": ["29 let"], "boxes": [[0.1742, 0.4933, 0.2313, 0.5327]]},
   {"id": "nevesta", "label": "Nevěsta", "cs": ["Josefu"], "orig": ["Josefa"], "boxes": [[0.445, 0.396, 0.5033, 0.4447]]},
   {"id": "otec", "label": "Otec nevěsty", "cs": ["dceru Josefa Pokorného, sedláka z Dolní Rovně čp. 7"], "orig": ["dcera Josefa Pokorného, sedláka v Dolní Rovni 7"], "boxes": [[0.4446, 0.4447, 0.66, 0.5353]]},
   {"id": "vek_nevesty", "label": "Věk nevěsty", "cs": ["čtyřiadvacetiletou"], "orig": ["24 let"], "boxes": [[0.445, 0.5433, 0.5017, 0.584]]},
   {"id": "svedci", "label": "Svědci", "cs": ["rolník Václav Král a nevěstin otec"], "orig": ["Václav Král, rolník; Josef Pokorný"], "boxes": [[0.7529, 0.3933, 0.8779, 0.544]]}
+ ]},
+ "ukazka_umrti_jan_novak_1944": {"w": 1800, "h": 1125, "fields": [
+  {"id": "datum", "label": "Datum úmrtí", "cs": ["3. listopadu 1944"], "orig": ["3. listopadu 1944"], "boxes": [[0.0449, 0.3998, 0.1626, 0.5015]]},
+  {"id": "dum", "label": "Číslo domu", "cs": ["v domě čp. 112"], "orig": ["112"], "boxes": [[0.1838, 0.3999, 0.2249, 0.4517]]},
+  {"id": "jmeno", "label": "Zemřelý", "cs": ["kovář Jan Novák"], "orig": ["Jan Novák, kovář"], "boxes": [[0.2461, 0.4, 0.3551, 0.5013]]},
+  {"id": "manzelka", "label": "Manželka", "cs": ["manžel Josefy rozené Pokorné"], "orig": ["manžel Josefy roz. Pokorné"], "boxes": [[0.2461, 0.4996, 0.3793, 0.6009]]},
+  {"id": "vek", "label": "Věk", "cs": ["54 let"], "orig": ["54 let"], "boxes": [[0.496, 0.3998, 0.556, 0.4517]]},
+  {"id": "pricina", "label": "Příčina smrti", "cs": ["zápal plic"], "orig": ["zápal plic"], "boxes": [[0.5636, 0.395, 0.669, 0.4567]]},
+  {"id": "pohreb", "label": "Pohřeb", "cs": ["6. listopadu"], "orig": ["6. listopadu v Holicích"], "boxes": [[0.7683, 0.3998, 0.886, 0.5015]]}
+ ]},
+ "ukazka_scitani_holice_112_1921": {"w": 1800, "h": 1125, "fields": [
+  {"id": "dum", "label": "Číslo domu", "cs": ["V domě čp. 112"], "orig": ["112"], "boxes": [[0.6901, 0.0356, 0.7259, 0.088]]},
+  {"id": "vaclav", "label": "Přednosta domácnosti", "cs": ["kovář Václav Novák"], "orig": ["Václav Novák"], "boxes": [[0.0849, 0.2094, 0.2143, 0.2617]]},
+  {"id": "barbora", "label": "Manželka", "cs": ["Barborou"], "orig": ["Barbora Nováková"], "boxes": [[0.085, 0.3369, 0.2561, 0.3884]]},
+  {"id": "jan", "label": "Syn", "cs": ["syn Jan"], "orig": ["Jan Novák"], "boxes": [[0.0849, 0.4637, 0.1878, 0.5159]]},
+  {"id": "josefa", "label": "Snacha", "cs": ["Josefou"], "orig": ["Josefa Nováková"], "boxes": [[0.085, 0.5909, 0.2366, 0.6429]]},
+  {"id": "anna", "label": "Vnučka", "cs": ["Anna"], "orig": ["Anna Nováková"], "boxes": [[0.085, 0.718, 0.2347, 0.77]]},
+  {"id": "anna_nar", "label": "Narození vnučky", "cs": ["12. března 1920"], "orig": ["12. března 1920"], "boxes": [[0.5794, 0.7177, 0.7347, 0.7703]]},
+  {"id": "ucen", "label": "Učeň", "cs": ["Karel Beran"], "orig": ["Karel Beran"], "boxes": [[0.0849, 0.845, 0.2003, 0.8972]]}
  ]}
 }

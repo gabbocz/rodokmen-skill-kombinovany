@@ -1,5 +1,5 @@
 ---
-// An era page. Person-page era markers and mentions
+// An era page. Person-page era markers, mentions and the line of eras on Příběhy
 // link here (link.era picks the era from the date). Text, images and sources come from doby.json, events from the
 // timeline export, ages from time-core.ts. On Slovak and English pages both come from preklady/ when translated.
 import { eraPicture } from '../lib/thumbs';
@@ -35,27 +35,27 @@ const misto = era.misto ? refHtml(era.misto.replace(/\{(\w[\w-]*)\}/g, '{$1@}'),
 ---
 <Base lang={lang} path={`/doba/${era.id}/`} nav="stories" title={era.name}>
   <article class="doby doba wrap" style="--pad: var(--sp-5)" data-pagefind-body data-pagefind-meta="typ:story">
-    <PageHead lang={lang} crumb={[{ label: t('nav.stories'), href: link.stories(lang) }, { label: t('doby.title'), href: link.era(lang) }]} title={era.name} titleLang={tx} class="doba-head">
+    <PageHead lang={lang} crumb={[{ label: t('doby.title'), href: link.era(lang) }]} title={era.name} titleLang={tx} class="doba-head">
       <p slot="eyebrow" class="eyebrow">{era.roky}</p>
       <p class="lead perex" lang={tx}>{era.perex}</p>
-      <p class="doba-meta">{t.n('doba.events_n', evs.length)} · <a href={link.timeline(lang, era.y)}>{t('doba.on_timeline')} →</a></p>
+      {evs.length > 0 && <p class="doba-meta">{t.n('doba.events_n', evs.length)}</p>}
       <TrNote lang={lang} notes={pageNote([era, ...era.images, ...evs.map((e) => eventIn(e, lang))])} />
       {hero && <Plate slot="figure" src={`/doby/${hero.soubor}`} alt={hero.popis} caption={hero.popis} credit={credit(hero)} lang={ic(hero)} />}
     </PageHead>
 
     <div class="doba-grid">
       <div class="doba-main">
-        <div class="doba-text" lang={tx}>{era.text.map((p) => <p>{p}</p>)}</div>
+        <div class="doba-text" lang={tx}>{era.text.map((p) => <p set:html={refHtml(p, lang)} />)}</div>
         {misto && (
           <section aria-labelledby="h-home">
             <h2 class="sec-t" id="h-home">{t('doby.at_home')}</h2>
             <p class="doba-home" lang={tx} set:html={misto} />
           </section>
         )}
-        <section aria-labelledby="h-ev">
+        {evs.length > 0 && <section aria-labelledby="h-ev">
           <h2 class="sec-t" id="h-ev">{t('doby.happened')}</h2>
           <ul class="tm-evs doba-evs">{evs.map((e) => <EventCard e={e} lang={lang} open={evs.length <= 4} />)}</ul>
-        </section>
+        </section>}
         {more.length > 0 && (
           <section aria-labelledby="h-img">
             <h2 class="sec-t" id="h-img">{t('doba.images')}</h2>

@@ -1,5 +1,5 @@
 ---
-// Co hledáme (/archiv/hledame/): a research page. Every open question (#<id>, linked from person pages) with its
+// Stále zkoumáme (/archiv/hledame/): a research page. Every open question (#<id>, linked from person pages) with its
 // title and the people it is about; the research text sits in a closed fold "Podrobnosti". Titles and texts go
 // through familyText() (no round numbers or Kekulé numbers). Below, the coverage grid "Kolik předků známe", then
 // the resolved questions (answer "Vyřešeno D. M. RRRR: …") in a folded part, newest first, with date and answer.
@@ -29,8 +29,7 @@ const solved = site.issues.filter(isResolved).map((q) => ({ ...withPeople(q), ..
 ---
 <Base lang={lang} path="/archiv/hledame/" nav="archive" title={t('sub.archive_open')}>
   <div class="wrap">
-    <PageHead lang={lang} crumb={[{ label: t('nav.archive'), href: link.archive(lang) }]} title={t('open.title')}></PageHead>
-    <SubNav lang={lang} section="archive" current="open" />
+    <PageHead lang={lang} title={t('open.title')}><SubNav slot="tabs" lang={lang} section="archive" current="open" /></PageHead>
 
     <section class="sec" aria-labelledby="h-q" data-pagefind-body data-pagefind-meta="typ:question">
       <div class="sec-h"><h2 id="h-q">{t('open.questions')}</h2></div>

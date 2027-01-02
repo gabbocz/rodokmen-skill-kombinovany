@@ -45,12 +45,29 @@ if (wrap) {
 
 // The animated photo and the memory of the day: the build shows its own day's pick; this shows the visitor's, with
 // the same day number as home-data.ts dayIndex.
+// The ancestor of the day: only people the visitor descends from; picking another viewer changes who it is.
 const cal = new Date();
 const dayNo = Math.floor(Date.UTC(cal.getFullYear(), cal.getMonth(), cal.getDate()) / 864e5);
 document.querySelectorAll<HTMLElement>('[data-daily]').forEach((box) => {
   const items = [...box.querySelectorAll<HTMLElement>('[data-daily-item]')];
   items.forEach((el, i) => { el.hidden = i !== dayNo % items.length; });
 });
+
+const met = [...document.querySelectorAll<HTMLElement>('[data-today] [data-for]')];
+const meet = () => {
+  const me = document.documentElement.dataset.viewer ?? 'nobody';
+  const mine = met.filter((el) => el.dataset.for!.split(' ').includes(me)), list = mine.length ? mine : met;
+  met.forEach((el) => { el.hidden = el !== list[dayNo % list.length]; });
+  // the memory quoted there is not told twice
+  const box = document.querySelector<HTMLElement>('.h-mem'), said = met.find((el) => !el.hidden)?.querySelector<HTMLElement>('[data-mem]')?.dataset.mem;
+  if (box) {
+    const items = [...box.querySelectorAll<HTMLElement>('[data-mem]')], free = items.filter((el) => el.dataset.mem !== said);
+    items.forEach((el) => { el.hidden = el !== free[dayNo % free.length]; });
+    box.hidden = !free.length;
+  }
+};
+meet();
+document.addEventListener('rodokmen:viewer', meet);
 
 const pen = document.querySelector<SVGElement>('.h-pen');
 if (pen) {

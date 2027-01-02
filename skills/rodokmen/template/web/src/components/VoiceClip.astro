@@ -1,0 +1,49 @@
+---
+// The voice of a family memory (vzpominky.json "zvuk"), beside the written words wherever they are quoted. Renders
+// nothing without a recording. A native <audio> that fetches nothing before the press; without JS it shows its own
+// controls, the script swaps them for one quiet button with the length.
+import type { Memory } from '../lib/site';
+import { useT, type Lang } from '../i18n';
+
+interface Props { memory: Pick<Memory, 'zvuk'>; lang: Lang }
+const { memory, lang } = Astro.props;
+const t = useT(lang);
+const clip = memory.zvuk;
+const length = clip && `${Math.floor(clip.sekundy / 60)}:${String(clip.sekundy % 60).padStart(2, '0')}`;
+---
+{clip && (
+  <span class="voice" data-pagefind-ignore>
+    <audio controls preload="none" src={`/zvuk/${encodeURIComponent(clip.soubor)}`}></audio>
+    <button type="button" class="voice-b" aria-pressed="false" hidden>
+      <span class="voice-i" aria-hidden="true"></span>{t('memory.listen')} <span class="num">{length}</span>
+    </button>
+  </span>
+)}
+
+<script>
+  const clips = [...document.querySelectorAll<HTMLElement>('.voice')];
+  for (const clip of clips) {
+    const audio = clip.querySelector('audio')!, button = clip.querySelector('button')!;
+    audio.controls = false;
+    button.hidden = false;
+    button.addEventListener('click', () => { if (audio.paused) void audio.play(); else audio.pause(); });
+    audio.addEventListener('play', () => {
+      button.setAttribute('aria-pressed', 'true');
+      clips.forEach((other) => { if (other !== clip) other.querySelector('audio')!.pause(); });
+    });
+    audio.addEventListener('pause', () => button.setAttribute('aria-pressed', 'false'));
+  }
+</script>
+
+<style>
+  .voice { display: block; margin-top: var(--sp-2); }
+  audio { display: block; max-width: 100%; }
+  audio:not([controls]) { display: none; }
+  .voice-b { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-4); cursor: pointer;
+    font: 600 var(--fs-small)/1 var(--font-sans); color: var(--accent); background: transparent; border: 1px solid var(--rule-strong); border-radius: var(--r-1); }
+  .voice-b[hidden] { display: none; }
+  .voice-b:hover { background: var(--accent-wash); }
+  .voice-i { width: 0; height: 0; border-block: 6px solid transparent; border-left: 9px solid currentColor; }
+  [aria-pressed="true"] .voice-i { width: 9px; height: 11px; border: 0; border-inline: 3px solid currentColor; box-sizing: border-box; }
+  @media print { .voice { display: none; } }
+</style>

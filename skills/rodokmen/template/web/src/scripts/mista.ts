@@ -1,11 +1,11 @@
 // Místa island: takes over the build-time map (src/views/MistaView.astro) and moves the same SVG elements.
-// Zoom between the whole strip and one landscape, the decade scrubber with play, the village panel (side panel on
+// Zoom between the whole map and one landscape, the decade scrubber with play, the village panel (side panel on
 // desktop, bottom sheet on phones), "show this person's places and moves". Geometry comes from map-core.ts, the
 // code the build used, so nothing jumps when the island starts. Motion follows the tokens.
 import { closed, opened, restored } from './back';
 import { openPageHtml } from '../lib/open-page';
 import { moveLabel } from '../lib/map-view';
-import { FIT, KX, KY, clampView, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
+import { FIT, KX, KY, clampView, panView, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
 
 const root = document.getElementById('mista');
 const dataEl = document.getElementById('map-data');
@@ -28,6 +28,8 @@ function start(root: HTMLElement, d: MapData) {
   };
   const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const views = [...root.querySelectorAll<HTMLButtonElement>('.m-seg button')];
 
   /* ---------- one map view over a build-time <svg> ---------- */
   interface MapView { svg: SVGSVGElement; setState(st: State): void; goTo(pl: MapPlace[], pad: readonly number[], animate: boolean): void;
@@ -57,7 +59,12 @@ function start(root: HTMLElement, d: MapData) {
       }
     }
     const draw = () => { if (W && view) apply(geometry(d, view, W, H, r, full)); };
-    const fitNow = () => (target ? fit(target[0], W, H, target[1][0], target[1][1], target[1][2]) : null);
+    // the title lies over the top of the map and the slider over the bottom: villages are fitted between them
+    const fitNow = () => {
+      if (!target) return null;
+      const top = phone.matches ? (views.length ? 130 : 90) : 56, bottom = 88, v = fit(target[0], W, H - top - bottom, target[1][0], target[1][1], target[1][2]);
+      return clampView({ ...v, lat: v.lat - (bottom - top) / 2 / (KY * v.s) }, d.places, W, H);
+    };
 
     function measure() {
       const b = svg.getBoundingClientRect();
@@ -119,14 +126,14 @@ function start(root: HTMLElement, d: MapData) {
     }
     /* ---------- drag to move, Ctrl+wheel / pinch / buttons / double-click to zoom ----------
        The view is a centre (lon, lat) and a scale in px per km; zooming keeps the point under the cursor in place.
-       From the whole-strip view in to 12×; the relief always fills the view. A drag of more than 4 px
+       From the whole-strip view in to 12×; every village can be brought to the middle. A drag of more than 4 px
        swallows the click that follows, so a drag that ends on a village does not open it. */
     let onManual = () => {};
-    const sAll = () => fit(d.places, W, H, FIT.desk.all[0], FIT.desk.all[1], FIT.desk.all[2]).s;
+    const sAll = () => fit(d.places, W, H, FIT.desk.all[0], FIT.desk.all[1], FIT.desk.all[2]).s * .8;
     function setView(v: View) {
       const base = sAll();
       const s2 = Math.min(base * 12, Math.max(base, v.s));
-      view = clampView({ ...v, s: s2 }, d.places, W, H);
+      view = panView({ ...v, s: s2 }, d.places, W, H);
       target = null;
       draw();
     }
@@ -192,54 +199,34 @@ function start(root: HTMLElement, d: MapData) {
     return { svg, setState, goTo, interactive, zoomBy };
   }
 
-  const svgOf = (k: string) => root.querySelector<SVGSVGElement>(`svg[data-map="${k}"]`)!;
-  const desk = mapView(svgOf('desk'), 6, 14);
-  const port = mapView(svgOf('port'), 7, 14);
-  const strip = mapView(svgOf('strip'), 2.4, 4.8);
-  const maps = [desk, port, strip];
+  const map = mapView(root.querySelector<SVGSVGElement>('.m-map > .m-svg')!, 6, 14);
 
-  /* ---------- clusters ---------- */
+  /* ---------- the whole strip or one landscape ---------- */
   // a region without villages (no web.json "mapa") shows all of them, never an empty view
   const regionPlaces = (c: 'all' | Cluster) => { const ps = placesOf(d, c); return ps.length ? ps : d.places; };
-  let deskCl: 'all' | Cluster = 'all', phoneCl: Cluster = 'B';
-  const deskBtns = [...root.querySelectorAll<HTMLButtonElement>('.m-desk .m-seg button')];
-  const tabBtns = [...root.querySelectorAll<HTMLButtonElement>('.m-tabs button')];
-  const chips = root.querySelector<HTMLElement>('.m-chips')!;
-  function setDesk(c: 'all' | Cluster, animate = true) {
-    deskCl = c;
-    deskBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cl === c)));
-    desk.goTo(regionPlaces(c), FIT.desk[c as 'all' | 'B' | 'D'] ?? FIT.desk.all, animate);
+  const phoneCl = views.length ? 'B' : 'all';   // two landscapes side by side do not fit a phone
+  let cl: 'all' | Cluster = 'all';
+  function show(c: 'all' | Cluster, animate = true) {
+    cl = c;
+    views.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cl === c)));
+    map.goTo(regionPlaces(c), phone.matches ? FIT.portrait : FIT.desk[c as 'all' | 'B' | 'D'] ?? FIT.desk.all, animate);
   }
-  function setPhone(c: Cluster, animate = true) {
-    phoneCl = c;
-    tabBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cl === c)));
-    port.goTo(regionPlaces(c), FIT.portrait, animate);
-    const off = c === 'D' ? placesOf(d, 'X') : [];
-    chips.innerHTML = off.length ? `<span class="m-chips-l">${esc(s.offpanel)}:</span>${off.map((p) => `<button type="button" data-open="${d.places.indexOf(p)}">${esc(p.name)}</button>`).join('')}` : '';
-  }
-  deskBtns.forEach((b) => b.addEventListener('click', () => setDesk(b.dataset.cl as 'all' | Cluster)));
-  tabBtns.forEach((b) => b.addEventListener('click', () => setPhone(b.dataset.cl as Cluster)));
+  views.forEach((b) => b.addEventListener('click', () => show(b.dataset.cl as 'all' | Cluster)));
   // Moving or zooming by hand leaves the preset views (the buttons stop showing one as chosen; a click goes back).
-  desk.interactive(() => deskBtns.forEach((b) => b.setAttribute('aria-pressed', 'false')));
-  port.interactive(() => tabBtns.forEach((b) => b.setAttribute('aria-pressed', 'false')));
-  root.querySelectorAll<HTMLButtonElement>('.m-zoom button').forEach((b) => b.addEventListener('click', () => {
-    (b.closest('[data-zoom-for]')?.getAttribute('data-zoom-for') === 'port' ? port : desk).zoomBy(b.dataset.z === 'in' ? 2 : 0.5);
-  }));
-  setDesk('all', false);
-  setPhone('B', false);
-  strip.goTo(d.places, FIT.strip, false);
+  map.interactive(() => views.forEach((b) => b.setAttribute('aria-pressed', 'false')));
+  root.querySelectorAll<HTMLButtonElement>('.m-zoom button').forEach((b) => b.addEventListener('click', () => map.zoomBy(b.dataset.z === 'in' ? 2 : 0.5)));
+  show(phone.matches ? phoneCl : 'all', false);
 
   /* ---------- state, scrubber ---------- */
   const st: State & { playing: boolean } = { dec: null, place: null, person: null, playing: false };
   const scrub = root.querySelector<HTMLElement>('.m-scrub')!;
   const range = scrub.querySelector<HTMLInputElement>('.m-range')!, cap = scrub.querySelector<HTMLElement>('.m-cap')!;
-  const play = scrub.querySelector<HTMLButtonElement>('.m-play')!, whole = scrub.querySelector<HTMLButtonElement>('.m-whole')!;
+  const play = scrub.querySelector<HTMLButtonElement>('.m-play')!;
   let timer = 0;
   function paint() {
-    maps.forEach((m) => m.setState(st));
+    map.setState(st);
     const i = st.dec == null ? DECADES.length - 1 : DECADES.indexOf(st.dec);
     cap.textContent = st.dec == null ? d.capAll : d.caps[i];
-    whole.setAttribute('aria-pressed', String(st.dec == null));
     scrub.dataset.all = st.dec == null ? '1' : '0';
     range.value = String(i);
     range.style.setProperty('--p', `${((i / (DECADES.length - 1)) * 100).toFixed(1)}%`);
@@ -251,16 +238,16 @@ function start(root: HTMLElement, d: MapData) {
   play.addEventListener('click', () => {
     if (st.playing) { stop(); paint(); return; }
     st.playing = true;
-    if (st.dec == null || st.dec >= DECADES[DECADES.length - 1]) st.dec = d0;
+    if (st.dec == null) st.dec = DECADES[Math.max(0, d.caps.findIndex((x) => x !== d.caps[0]))];   // the empty decades before the first record are skipped
     paint();
     timer = window.setInterval(() => {
       const i = DECADES.indexOf(st.dec!) + 1;
-      if (i >= DECADES.length) { stop(); paint(); return; }
+      if (i >= DECADES.length - 1) { stop(); st.dec = null; paint(); return; }
       st.dec = DECADES[i]; paint();
     }, 700);
   });
-  range.addEventListener('input', () => { stop(); st.dec = DECADES[+range.value]; paint(); });
-  whole.addEventListener('click', () => { stop(); st.dec = st.dec == null ? DECADES[0] : null; paint(); });
+  // the end of the slider is the whole time
+  range.addEventListener('input', () => { stop(); const i = +range.value; st.dec = i === DECADES.length - 1 ? null : DECADES[i]; paint(); });
   if (reduced()) play.hidden = true;
 
   /* ---------- the village panel ---------- */
@@ -278,7 +265,7 @@ function start(root: HTMLElement, d: MapData) {
         return `<li><a class="m-person" href="${d.urls.person}${pe.slug}/">${esc(pe.name)}</a><span class="m-yrs">${esc(pe.yrs)}</span>`
           + `<button type="button" class="m-pin" data-person="${w}" aria-pressed="${on}" aria-label="${esc(s.show.replace('{name}', pe.name))}" title="${esc(s.show.replace('{name}', pe.name))}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="2.4"/><circle cx="8" cy="8" r="6" fill="none"/></svg></button></li>`;
       }).join('');
-      return `<div class="m-group"><h4><span class="m-dot" style="background:${lineColor(g.k)}"></span>${esc(g.k ? s[`line_${g.k}`] : s.line0)}<span class="m-n">${g.who.length}</span></h4><ul>${lis}</ul></div>`;
+      return `<div class="m-group"><h4><span class="m-dot" style="background:${lineColor(g.k)}"></span>${esc(g.k ? s[`line_${g.k}`] : s.line0)}<span class="m-n">${g.who.length}</span>${d.stories[g.k] ? `<a class="m-story" href="${d.stories[g.k]}">${esc(s.line_story)} →</a>` : ''}</h4><ul>${lis}</ul></div>`;
     }).join('');
     const houses = d.houses[i];
     const pageUrl = `${d.urls.place}${p.slug}/`;
@@ -291,7 +278,7 @@ function start(root: HTMLElement, d: MapData) {
       + `<div class="m-decades" aria-hidden="true"><div class="m-dstrip">${strip}</div><div class="m-dlab">${dlab}</div></div>`
       + (houses.some((h) => h.map) ? `<p class="m-open"><a href="${pageUrl}mapa/">${esc(s.map_link)} →</a></p>` : '')
       + `<section><h3>${esc(s.people)}</h3>${groups || `<p class="m-muted">${esc(s.hyp)}</p>`}</section>`
-      + (houses.length ? `<section><h3>${esc(s.houses)}</h3><ul class="m-hl">${houses.map((h) => `<li><a href="${pageUrl}#dum-${h.cp}">${esc(s.house_no.replace('{cp}', String(h.cp)))}</a>${h.text ? ` <span>${esc(h.text)}</span>` : ''}</li>`).join('')}</ul></section>` : '')
+      + (houses.length ? `<section><h3>${esc(s.houses)}</h3><ul class="m-hl">${houses.map((h) => `<li><a href="${h.page}">${esc(s.house_no.replace('{cp}', h.cp))}</a>${h.text ? ` <span class="num">${esc(h.text)}</span>` : ''}</li>`).join('')}</ul></section>` : '')
       + openPageHtml({ href: pageUrl, label: s.open, name: p.name });
   }
 
@@ -314,16 +301,23 @@ function start(root: HTMLElement, d: MapData) {
   // The drawer sits on the side away from the village, so the chosen village stays in view. Where the view is about
   // to jump to a preset, the side comes from where the village will rest there; otherwise from its mark on screen.
   function dockDrawer(i: number, jumping: boolean) {
-    const p = d.places[i], b = desk.svg.getBoundingClientRect();
+    const p = d.places[i], b = map.svg.getBoundingClientRect();
     let x: number;
     if (jumping) {
-      const v = fit(regionPlaces(deskCl), b.width, b.height, ...FIT.desk[deskCl as 'all' | 'B' | 'D']);
+      const v = fit(regionPlaces(cl), b.width, b.height, ...FIT.desk[cl as 'all' | 'B' | 'D']);
       x = b.width / 2 + (p.lon - v.lon) * KX * v.s;
     } else {
-      const m = desk.svg.querySelector<SVGGElement>(`.mk[data-i="${i}"]`)!.getBoundingClientRect();
+      const m = map.svg.querySelector<SVGGElement>(`.mk[data-i="${i}"]`)!.getBoundingClientRect();
       x = m.left + m.width / 2 - b.left;
     }
     deskPanel.classList.toggle('is-left', x > b.width / 2);
+  }
+
+  // the view moves to the landscape of the chosen village when it shows another one
+  function follow(p: MapPlace): boolean {
+    if (cl === 'all' || p.cluster === cl) return false;
+    show(p.cluster === 'X' ? 'all' : p.cluster);
+    return true;
   }
 
   function openPlace(i: number, fromList = false, asked = true) {
@@ -339,19 +333,16 @@ function start(root: HTMLElement, d: MapData) {
         render(); sheetBody.scrollTop = 0;
         setTimeout(() => sheetBody.querySelector<HTMLElement>('.m-x')?.focus({ preventScroll: true }), 60);
       } else render();
-      if (phone.matches) { if (p.cluster !== 'X' && p.cluster !== phoneCl) setPhone(p.cluster); }
-      else if (deskCl !== 'all' && p.cluster !== deskCl) setDesk(p.cluster === 'X' ? 'all' : p.cluster);
+      follow(p);
     } else {
       if (first) lastFocus = document.activeElement as HTMLElement;
       deskPanel.hidden = false;
       deskPanel.classList.remove('is-in'); void deskPanel.offsetWidth; deskPanel.classList.add('is-in');
       render(); deskPanel.scrollTop = 0;
-      const jump = deskCl !== 'all' && p.cluster !== deskCl;
-      if (jump) setDesk(p.cluster === 'X' ? 'all' : p.cluster);
-      dockDrawer(i, jump);
+      dockDrawer(i, follow(p));
       if (first) deskPanel.querySelector<HTMLElement>('.m-x')?.focus({ preventScroll: true });
     }
-    if (fromList && !sheetMode.matches) root!.querySelector('.m-desk')!.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+    if (fromList && !sheetMode.matches) root!.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     history.replaceState(history.state, '', `${location.pathname}?obec=${p.slug}`);
     paint();
   }

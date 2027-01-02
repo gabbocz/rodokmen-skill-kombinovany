@@ -7,6 +7,9 @@ import { who, yearsOf } from './people';
 import { link } from './links';
 import { lineIn } from './translations';
 import { hasMap } from './house-map';
+import { housesOf } from './house-keys';
+import { houseCard } from './houses';
+import { storyOfLine } from './home-data';
 import { type Cluster, type MapData, type MapPlace, type MapRoute } from './map-core';
 import { decadeOf, decadesFrom } from './time-core';
 import { D0 } from './span';
@@ -125,9 +128,10 @@ export function mapData(lang: Lang): MapData {
 
   const s: Record<string, string> = {};
   for (const k of ['all', 'B', 'D', 'X', 'play', 'pause', 'whole', 'decade', 'map', 'view', 'list', 'people', 'houses', 'close', 'hl',
-    'clear', 'hyp', 'offpanel', 'line0', 'nobody', 'open'] as const) s[k] = t(`mista.${k}`);
+    'clear', 'hyp', 'line0', 'nobody', 'open'] as const) s[k] = t(`mista.${k}`);
   s.show = t('mista.show', { name: '{name}' });
   s.house_no = t('mista.house_no', { cp: '{cp}' });
+  s.line_story = t('mista.line_story');
   s.map_link = t('misto.map_link');
   const kraje = site.config.mapa?.kraje ?? {};
   if (kraje.B) s.B = kraje.B;
@@ -143,7 +147,8 @@ export function mapData(lang: Lang): MapData {
 
   const data: MapData = {
     lang, places, routes, people,
-    houses: places.map((p) => site.houses.domy.filter((h) => h.place === p.slug).map((h) => ({ cp: h.cp, id: h.id, text: h.stav_text, map: hasMap(h) }))),
+    houses: places.map((p) => housesOf(p.slug).map((h) => ({ cp: h.cp, page: link.house(lang, p.slug, h.cp), text: houseCard(h, lang).years, map: !!h.data && hasMap(h.data) }))),
+    stories: Object.fromEntries(Object.values(site.lines).map((l) => [l.k, storyOfLine(l.k)] as const).filter(([, x]) => x).map(([k, x]) => { const { key } = x!; return [k, link.story(lang, key)]; })),
     decades,
     caps: decades.map((d, i) => cap(String(d), perDec[i].p, perDec[i].v)),
     capAll: cap(t('mista.whole'), new Set(presence.map((x) => x.slug)).size, new Set(presence.map((x) => x.place)).size),

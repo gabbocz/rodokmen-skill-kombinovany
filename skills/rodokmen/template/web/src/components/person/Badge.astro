@@ -21,8 +21,9 @@ const GLYPH: Record<BadgeKind, string> = {
   mh: '<rect x="1" y="1" width="11" height="10" rx="1" stroke-dasharray="1 2"/><path d="M9 6h6.2M13 3.8 15.2 6 13 8.2"/>',
   est: '<path d="M2 9.5h12M4 9.5V5M8 9.5V2.5M12 9.5V6" stroke-dasharray="2 1.6"/>',
 };
-const label = t(`badge.${kind}${long ? '_long' : ''}` as Key);
-const title = t(`badge.${kind}_long` as Key);
+const says = kind === 'doc' && entry?.kind === 'S' ? 'census' : kind;   // a census sheet is no parish register
+const label = t(`badge.${says}${long ? '_long' : ''}` as Key);
+const title = t(`badge.${says}_long` as Key);
 ---
 <button type="button" data-pagefind-ignore class:list={['badge', { lg: long }]} data-st={kind === 'land' ? 'doc' : kind} popovertarget={id} style={`anchor-name:--${id}`}>
   <svg class="bg" viewBox="0 0 16 12" aria-hidden="true" set:html={GLYPH[kind]} /><span>{label}</span>
@@ -30,7 +31,7 @@ const title = t(`badge.${kind}_long` as Key);
 <div class="pop" id={id} data-pagefind-ignore popover style={`position-anchor:--${id}`} role="dialog" aria-label={title}>
   <button type="button" class="pop-x" popovertarget={id} popovertargetaction="hide" aria-label={t('picker.close')}>×</button>
   <h4>{title}</h4>
-  <p>{note || t(`badge.${kind}_text` as Key)}</p>
+  <p>{note || t(`badge.${says}_text` as Key)}</p>
   {src && <p class="src">{src}</p>}
   {entry && (
     <button type="button" class="btn ghost" data-record={entry.key} popovertarget={id} popovertargetaction="hide">

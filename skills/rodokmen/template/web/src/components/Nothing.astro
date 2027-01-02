@@ -1,0 +1,12 @@
+---
+// An archive page with nothing on it yet: says so and offers the one thing that fills it.
+import { DOPLNIT } from '../lib/site';
+import { link } from '../lib/links';
+import { useT, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+<p class="muted">{t('news.none')}</p>
+{DOPLNIT && <p><a class="btn ghost" href={link.add(lang)}>+ {t('dop.open')}</a></p>}

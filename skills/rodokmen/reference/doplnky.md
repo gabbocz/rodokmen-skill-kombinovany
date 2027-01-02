@@ -1,6 +1,6 @@
 # Doplňky zkombinované verze
 
-Co je tu navíc proti verzi Po předcích 1.16.0 (stav 29. 12. 2026). Síť i tady jen přes brzdu, nástroje ji mají samy.
+Co je tu navíc proti verzi Po předcích 2.0.7 (stav 2. 1. 2027). Síť i tady jen přes brzdu, nástroje ji mají samy.
 
 ## Hroby a padlí
 - `hroby_sk.py` – slovenské hřbitovy virtualnycintorin.sk, cemetery.sk a pohrebiska.sk (doplňuje `cintoriny.py` a `pohrebiska.py`).
@@ -20,12 +20,16 @@ Co je tu navíc proti verzi Po předcích 1.16.0 (stav 29. 12. 2026). Síť i ta
   si doplň do `data/aliasy_obci.json` (`{"trautenau": "trutnov"}`).
 
 ## Index matrik (`sdileni.py hledej`, `shody`)
-- Index vydává zápisy po částech (`data/precteno/<c>.json.gz`), `data/precteno.json` už neexistuje. Základní verze 1.16.0 proto
+- Index vydává zápisy po částech (`data/precteno/<c>.json.gz`), `data/precteno.json` už neexistuje. Základní verze do 1.16.0 proto
   mlčky hlásí, že nic nenašla ([issue 12](https://github.com/lunashirley/rodokmen-matrika/issues/12)); tady je to opravené.
 - Místní kopie je v `~/.cache/rodokmen_sdileni/index.db` (SQLite, asi 200 MB). První stažení trvá asi 7 minut, hledání pak
   zlomek sekundy. Obnoví se nejvýš jednou denně, a jen když má web jinou verzi.
 - Když se index nestáhne, hledá se v poslední kopii; bez ní nástroj skončí chybou. Chyba není „v indexu nic není“.
 - Zásah je stopa: zápis přečti na snímku, do té doby `prob`.
+
+## Brzda
+- Web, který odmítne nástroje (403) i po pauze a mezi tím nic nevydal, `slusne.py` zastaví na 1, pak na 3 a 7 dní. První úspěšná
+  odpověď počítadlo vynuluje. Neobcházej to, čti tam v prohlížeči.
 
 ## Kontroly
 - `naslepo.py` a `kontroly.md` jsou naše (gabbocz, [PR 316](https://github.com/sarsonj/rodokmen-skill/pull/316)), Po předcích je má od verze 1.9.0.
@@ -38,6 +42,9 @@ Co je tu navíc proti verzi Po předcích 1.16.0 (stav 29. 12. 2026). Síť i ta
 - **Rozpor nejdřív znovu přečti, pak vysvětluj.** Než napíšeš „písař se spletl“, přečti znovu oba zápisy; do té doby `prob`.
 - **Klíčový údaj čti podruhé naslepo:** pomocník dostane jen výřez a „přepiš celý zápis“, ne očekávané jméno, rok ani dům.
 - **Mezera zůstává mezerou:** „[…]“ a „(?)“ přenes i do překladu, deníku a příběhu. Závěr na nich postavený je nejvýš `prob`.
+- **Shoda dvou čtení není důkaz** (1 a 7 splete i druhý čtenář stejně). Porovnej až po obou čteních a rozhodni na zvětšeném výřezu.
+- **Čí *filia / uxor / vidua*:** přečti celý řádek kmotrů; jméno ve 2. pádě obvykle následuje, *ejus / ejusdem* ukazuje na předchozí osobu.
+- **Gruntovní knihy:** co se převádí, ber z textu, ne z čísla domu v nadpisu. Částky sečti (1 kopa = 60 grošů), nesedí-li, čti znovu.
 - **Po opravě** vyhledej starou hodnotu ve všech souborech `data/`.
 - Pole `y` nepiš s rozmezím narození („asi 1779–1782“): web druhý rok ukáže jako úmrtí. Piš „asi 1780“ a rozmezí dej do faktů.
 

@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { MIN, PHONE, WIDE, brideScene, closedSeason, distance, easter, houseChains, leaders, leadingMonths, nameKey, reached, relay, tradeOf, type Bride } from './unas-core.ts';
-import { inkOf, inkPng, nameAlone, ownersOf, resize } from '../../scripts/pismo.mjs';
+import { MIN, PHONE, WIDE, ageSaid, bornAfter, brideScene, closedSeason, distance, easter, houseChains, leaders, leadingCause, leadingMonths, linesOf, nameKey, reached, relay, tradeOf, type Bride } from './unas-core.ts';
+import { causeAlone, inkOf, inkPng, nameAlone, ownersOf, resize } from '../../scripts/pismo.mjs';
 
 test('spellings of one name count together, different names do not', () => {
   assert.equal(nameKey('Marianna'), nameKey('Mariana'));
@@ -55,6 +55,35 @@ test('the age sentence says no more than the ages do', () => {
   assert.deepEqual(reached([40, 41, 42, 70, 71, 72]), { decade: 50, count: 3, share: 'half' });
   assert.equal(reached([60, 61, 62, 63]).share, 'most');
   assert.equal(reached([95, 96, 97, 98]).decade, 90);
+});
+
+test('a cause of death leads only when it clearly does', () => {
+  const groups = (n: Record<string, number>) => Object.entries(n).flatMap(([g, c]) => Array(c).fill(g) as string[]);
+  const named = ['plice', 'nakaza', 'stari'];
+  assert.equal(leadingCause(groups({ plice: 4, nakaza: 2, stari: 2, srdce: 1 }), named), 'plice');
+  assert.equal(leadingCause(groups({ plice: 3, nakaza: 3 }), named), null, 'two that tie');
+  assert.equal(leadingCause(groups({ plice: 2, nakaza: 1 }), named), null, 'two deaths lead nothing');
+  assert.equal(leadingCause(groups({ jine: 5, plice: 3 }), named), null, 'the mixed group has no sentence');
+  assert.equal(leadingCause(groups({ plice: 3, a: 2, b: 2, c: 2, d: 2 }), named), null, 'three in eleven');
+});
+
+test('a child born after its father died', () => {
+  const day = (y: number, m: number, d: number) => ({ y, m, d });
+  assert.equal(bornAfter(day(1867, 1, 10), day(1867, 4, 12)), 3);
+  assert.equal(bornAfter(day(1867, 1, 10), day(1866, 4, 12)), null);
+  assert.equal(bornAfter(day(1867, 1, 10), day(1868, 1, 10)), null, 'a year later the dates are wrong');
+});
+
+test('a word on two lines is told from its shape', () => {
+  assert.deepEqual([linesOf('Lungensucht', 2.4), linesOf('zánět plic', 3.2), linesOf('Keuchhusten', 1.3), linesOf('Zkornatění srdečních cév', 1.26)], [1, 1, 2, 2]);
+  const alone = (word: string, height: number, boxes = [[0, 0, 1, 1]]) => causeAlone({ orig: [word], boxes }, height);
+  assert.deepEqual([alone('Keuchhusten', 48), alone('Keuchhusten', 20), alone('Zkornatění srdečních cév. Ochrnutí srdce.', 90)], [1, 0, 0]);
+  assert.equal(alone('Innere Fraisen', 60, [[0, 0, 1, 1], [0, 1, 1, 2]]), 0, 'two boxes would lose the second line');
+});
+
+test('an age at death is read only where the text gives one', () => {
+  assert.deepEqual(['domkář, 50 let', '83 let', 'na souchotiny, 49 let', 've věku 70 let'].map(ageSaid), [50, 83, 49, 70]);
+  assert.deepEqual(['po 10 let trvající nemoci', 'po 30 letém manželství', '10 let nemocen', '', undefined].map(ageSaid), Array(5).fill(undefined));
 });
 
 test('house chains follow parent to parent in one house', () => {
@@ -113,6 +142,15 @@ const web = join(import.meta.dirname, '..', '..'), dist = join(web, 'dist');
 const pages = ['', 'sk', 'en'].map((l) => join(dist, l, 'pribehy', 'zajimavosti', 'index.html')).filter((f) => existsSync(f));
 interface P { slug: string; living: boolean; gen: number; sex: string; given: string; events: { type: string; text: string }[] }
 
+test('a cause of death is cut out only for someone the export gives one', () => {
+  const person = (more: object) => ({ a: { slug: 'a', living: false, gen: 2, sex: 'M', events: [{ type: 'death', record: 'u1' }], ...more } });
+  assert.equal(ownersOf(person({ cause: { record: 'u1' } }), 'u1').pricina?.slug, 'a');
+  assert.equal(ownersOf(person({ cause: { record: 'u2' } }), 'u1').pricina, undefined, 'read from another register');
+  assert.equal(ownersOf(person({ cause: { record: null } }), 'u1').pricina, undefined, 'not read from a register');
+  assert.equal(ownersOf(person({}), 'u1').pricina, undefined);
+  assert.equal(ownersOf(person({ cause: { record: 'u1' }, living: true }), 'u1').pricina, undefined);
+});
+
 test('the built page is about people who have died and gives the figures of the current data', () => {
   assert.ok(pages.length, 'build the site first (npm run build)');
   const site = JSON.parse(readFileSync(join(web, 'src/data/site.json'), 'utf8')) as { people: Record<string, P> };
@@ -132,6 +170,19 @@ test('the built page is about people who have died and gives the figures of the 
     if (working >= MIN.jobs) assert.equal(sum('u-prace', /<\/span><b class="num">(\d+)</g), working, 'work: run npm run data and build again');
     for (const [src] of html.matchAll(/\/img\/p\/[^"\\]+\.(?:png|webp)/g)) assert.ok(existsSync(join(dist, src)), `${src} is missing: run npm run data`);
   }
+});
+
+test('causes of death are shown only where the export gives them, and never for the living', () => {
+  const data = JSON.parse(readFileSync(join(web, 'src/data/site.json'), 'utf8')) as { people: Record<string, P & { cause?: object }> };
+  const people = Object.values(data.people), given = people.filter((p) => p.cause);
+  for (const p of given) assert.ok(!p.living, `${p.slug}: a cause of death that must not be here`);
+  const cut = existsSync(join(dist, 'img', 'p')) ? readdirSync(join(dist, 'img', 'p')).filter((f) => f.includes('-pricina.')) : [];
+  assert.ok(cut.length <= given.length, 'a cause is still cut out for someone who has none: run npm run data and build again');
+  for (const l of ['', 'sk', 'en']) for (const p of people) {
+    const file = join(dist, l, 'osoba', p.slug, 'index.html');
+    if (existsSync(file)) assert.equal(/(?:ev|ls)-cause/.test(readFileSync(file, 'utf8')), !!p.cause && p.events.some((e) => e.type === 'death' || e.type === 'burial'), `${l}/${p.slug}`);
+  }
+  if (given.length < MIN.causes) for (const file of pages) assert.ok(!readFileSync(file, 'utf8').includes('id="u-smrt"'));
 });
 
 test('no handwriting is left over from a record that is gone', () => {

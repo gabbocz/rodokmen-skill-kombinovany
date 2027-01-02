@@ -193,6 +193,18 @@ Od nejlevnějšího, snímky z archivu s denním limitem až nakonec:
 3. **Kde se jméno drží:** kdejsme.cz po okresech; u vzácného příjmení napoví farnost, u běžného nic neznamená.
 4. **Teprve pak matriky** obcí, na které ukázaly aspoň dvě stopy. Obec jen z rozšíření jména je domněnka, ne vazba.
 
+## Jiné prameny a sporná čtení
+- U úředníků, vojáků, lékařů, učitelů, farářů zkus noviny a ročenky (`portaly.md` → Noviny); pro 17. století soupis
+  poddaných 1651, berní rulu a gruntovní knihy (`portaly.md` → Starší prameny) – matriky před ~1650 skoro nejsou.
+- **Sčítání lidu 1857–1921** ukáže celou domácnost, rodiště i narození, na která je matrika v archivu ještě moc mladá
+  (`reference/scitani.md`).
+- **Když matrika nestačí** (původ přistěhovalce či vojáka, chybějící rodiče, mlynář, svobodník): `portaly.md` → Starší prameny.
+- **Spornou věc**, kterou ani tak nerozhodneš (dvě čtení, dva kandidáti), ukaž uživateli s výřezem a nech ho
+  rozhodnout; do té doby `prob`. Desítky sporných čtení po velkém kole nedávej do chatu po jednom: sesbírej je do
+  `pracovni/sporna_cteni.json` (klíč zápisu, výřez, otázka, možnosti, tvůj návrh) a udělej jednu stránku, kde
+  uživatel u každého klikne na odpověď (artefakt s ukládáním odpovědí, jinak HTML s tlačítkem „stáhnout odpovědi“).
+  Odpovědi pak zapracuj do dat a zapiš do deníku.
+
 ## Mrtvé body – co zkusit, v tomto pořadí
 - **Před 1784 (staré matriky chybí nebo nestačí):** 1. starší společné knihy N/O/Z přečíst celé (nejen rejstřík)
   → 2. gruntovní knihy panství → 3. sirotčí knihy, svatební smlouvy → 4. tereziánský katastr (1713–57) → 5. soupis
@@ -274,7 +286,7 @@ Ostatní archivy jsou většinou jen na písemnou žádost – zapiš do `archiv
 | **Maďarsko** | 110 / 86 / 30 | roku po založení registru | starší stránky archivů MNL uvádějí neplatné lhůty z 2014; zvláštní údaje (náboženství, nemanželský původ, příčina smrti) až 60 let po smrti |
 
 Lhůty počítané od roku registru nebo uzavření knihy (DE, PL) se posouvají jednou ročně. Citlivé údaje (náboženství,
-nemanželský původ, příčina smrti) u nedávno zemřelých nezveřejňuj – viz `soukromi.md`.
+nemanželský původ, příčina smrti) u nedávno zemřelých zveřejni jen se souhlasem rodiny – viz `soukromi.md`.
 
 ## Milníky vedení záznamů
 | rok | co se změnilo | co to znamená pro hledání |

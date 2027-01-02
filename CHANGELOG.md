@@ -6,20 +6,247 @@ dá v repozitáři **Watch → Custom → Releases**.
 
 Projekt založený starší verzí Claude sám nabídne aktualizovat (pozná to podle souboru `VERZE`).
 
-## Připravuje se – zkombinovaná verze (29. 12. 2026)
-- Základ Po předcích 1.16.0 (nově `dalsi.py` – co hledat dál, `misto.py` – kolik místa projekt zabírá), k tomu nástroje z verzí borisbosiak, vzoha a micl79 a vlastní doplňky (`reference/doplnky.md`).
+## Připravuje se – zkombinovaná verze (2. 1. 2027)
+- Základ Po předcích 2.0.7, k tomu nástroje z verzí borisbosiak, vzoha a micl79 a vlastní doplňky (`reference/doplnky.md`).
 - Web: stránka Úkoly a žádosti, rok dítěte ve středu vějíře, úklid kopií z iCloudu před sestavením.
 - `precteno.py` nebere „nepřečteno“ a plán za „Dál:“ jako přečtený snímek.
 - **Oprava `sdileni.py hledej` a `shody`:** index matrik přesunul zápisy z `data/precteno.json` do částí `data/precteno/<c>.json.gz`
   a nástroj mlčky hlásil „nic nenalezeno“. Teď čte části, ověří jejich počty a bez dat skončí chybou.
 - `sdileni.py`: místní kopie indexu je v SQLite s rejstříkem slov, hledání trvá zlomek sekundy místo asi 12 s. Obnoví se
   nejvýš jednou denně, a jen když má web jinou verzi.
+- `sdileni.py`: trvalé odkazy ZA Opava, signatura a složka knihy podle indexu, doslovný opis zápisu (sloupec `text`), strojový text z `.tsv.gz`.
+- **Brzda:** web, který nástroje odmítá (403 i po pauze, bez úspěchu mezi tím), dostane pokoj na 1, pak 3 a 7 dní (nápad vzoha).
 - Kontroly: malá kontrola nejpozději po asi 20 zápisech, u velkého auditu nejvýš 2–4 pomocníci najednou.
+
+## 2.0.7 – 1. 1. 2027
+
+Stránka V čase se líp čte a doby se na ní smějí překrývat. Mění se jen tahle stránka na počítači a na tabletu, ostatní stránky
+vypadají stejně.
+
+### Co vám to přinese
+- **Doby najdete na první pohled.** Názvy už nestojí v několika patrech nad osou. Jsou v jedné řadě s čísly a roky, na užším okně
+  ve dvou, a stejné číslo najdete na pruhu nad lety. Když na dobu najedete myší, rozsvítí se obojí.
+- **Doby se můžou překrývat.** Sklárny od roku 1820 do roku 1880 a konec roboty od roku 1848 do roku 1865 se ukážou nad sebou, každá
+  po celou svou délku. Dřív každá doba skončila tam, kde začala další.
+- **Je vidět, kdy se toho dělo nejvíc.** Události stojí ve sloupečcích po pěti letech. Přesné datum ukáže popisek a co která značka
+  znamená, najdete nově v Jak číst.
+
+### Co udělat
+- Nechte Clauda projekt aktualizovat, nabídne to sám. Svoje doby měnit nemusíte.
+- Chcete-li překryv, napište Claudovi, od kdy do kdy která doba u vás trvala.
+
+### Podrobnosti
+- Doba v `web/src/data/doby.json` platí po roky v `roky`, `od` a nově i `do` určí přesný den. Na pořadí dob v souboru nezáleží.
+- Událost z let, kdy se doby překrývají, patří do té, kterou má v `epocha`. Bez ní do té, která začala později.
+- Mezera mezi dobami zůstane mezerou. Dřív ji vyplnila předchozí doba.
+
+## 2.0.6 – 1. 1. 2027
+
+Víc příbuzných z každé stránky a míň návratů do archivu. Když Claude otevře matriku, odnese si z ní všechno, co se týká vaší
+rodiny, a ne jen toho, koho zrovna hledal. Vzhled webu se nemění.
+
+### Co vám to přinese
+- **Víc příbuzných napoprvé.** Sourozenci i lidé z jiných větví, kteří stojí na stejné stránce nebo v rejstříku, se zapíšou rovnou.
+  Zkoušeli jsme to na vymyšlené matrice, kde bylo kromě hledaného křtu pět dalších příbuzných: verze 2.0.5 zapsala pokaždé dva
+  (dva pokusy), tahle pokaždé všech pět (tři pokusy).
+- **Míň návratů do stejné knihy.** Než Claude matriku otevře, zjistí, koho všeho z rodiny v ní ještě hledáte a kterých příjmení si má
+  všímat. V jednom velkém rodokmenu byla skoro každá druhá návštěva knihy návrat tam, kde už jednou byl. Kolik ušetříte vy, záleží
+  na tom, kolik vašich rodů žilo ve stejné farnosti.
+- **Nález se neztratí.** U každého snímku zůstane v deníku poznámka, kdo další z rodiny na něm byl a na které straně. Když přijde řada
+  na dalšího předka, Claude ho najde u vás a do archivu nemusí.
+
+### Co udělat
+- Nechte Clauda projekt aktualizovat, nabídne to sám. Starší řádky deníku doplňovat nemusíte.
+
+### Nové nástroje
+- `dalsi.py --kniha` vypíše, koho v jedné knize ještě hledáte a které vaše rody v ní jsou. Funguje i pro knihu, kterou projekt
+  zatím nezná: `dalsi.py --kniha "N Lhota 1784–1835"`. Stejný seznam ukáže i `precteno.py`.
+- `kontrola.py` upozorní na řádek deníku ze snímku, u kterého chybí „Vytěženo: …“. Platí pro řádky od 2. 1. 2027.
+
+### Návody
+- Rozsah pátrání určuje, za kým Claude do archivu jde, ne co si z otevřené stránky odnese.
+- Pro správce skillu: čtvrtá zkouška chování, `vytezeni`.
+
+## 2.0.5 – 1. 1. 2027
+
+Spolehlivější práce: Claude neztratí pravidla v dlouhé konverzaci a líp pozná, co v rodokmenu ještě není ověřené. Vzhled webu se nemění.
+
+### Nové
+- **Základní pravidla přežijí dlouhou konverzaci.** Když se konverzace zkrátí, Claude si návod i stav rodokmenu přečte znovu.
+  Nejdůležitější pravidla (šetrnost k archivům, kdy je předek doložený, zveřejnění jen na vaše slovo) má teď hned na začátku.
+  Připomínku v souboru `CLAUDE.md` dostanou jen nové projekty, ve vašem ho aktualizace nepřepisuje.
+
+### Opravy
+- **Neověřený údaj od rodiny je slabá vazba.** Předek, kterého znáte jen z vyprávění a narodil se před víc než 100 lety, se v seznamu
+  „Nejdřív posílit“ dřív neukázal. Teď tam je a předky nad ním Claude nehledá, dokud k němu nenajde zápis. Komu jste k údaji přidali
+  domácí doklad, toho se to netýká. Seznam „Kde strom končí“ už nenazývá doloženými předky, kteří doložení nejsou.
+- **Předci z cizích stromů se poznají.** Při importu GEDCOM dostane stav „z cizího stromu“ každý, kdo má za zdroje jen Smart Match,
+  MyHeritage, Geni, WikiTree, rodokmen na FamilySearch nebo Ancestry. Dřív vypadal jako údaj od rodiny.
+- **Odkazy do FamilySearch znají dalších 89 křestních jmen.** Anežka se hledá jako Agnes, Ludmila jako Ludmilla, Petr jako Peter,
+  Zuzana jako Susanna, Jindřich jako Heinrich. Když vám takový odkaz dřív nic nenašel, nechte si od Clauda vypsat nový.
+
+### Návody
+- Pro správce skillu: tři zkoušky, jestli se Claude návodů drží (`tests/chovani/`, postup v `reference/sprava.md`).
+
+## 2.0.4 – 31. 12. 2026
+
+Oprava hledání nad rodokmenem a odkazů do FamilySearch. Data ani vzhled webu se nemění.
+
+### Opravy
+- **Hledání nad rodokmenem najde i sourozence předků.** Když mezi výsledky patřil sourozenec předka, nabídka se vůbec neukázala,
+  třeba ani na běžné příjmení rodiny. Po aktualizaci projektu web znovu sestavte a nahrajte.
+- **Hotové odkazy do FamilySearch hledají příjmení v 1. pádě.** V českých zápisech stojí otec ve 2. pádě („syn Jana Nováčka“)
+  a odkaz pak hledal „Nováčka“ místo „Nováček“, u muže někdy i „Nováčková“. Když vám takový odkaz dřív nic nenašel,
+  nechte si od Clauda vypsat nový.
+
+## 2.0.3 – 31. 12. 2026
+
+Claude se na citlivé věci zeptá jednou a hledá dál. Data ani vzhled webu se nemění.
+
+### Změny
+- **Jedna otázka místo mnoha.** Rozvody, dluhy, nemoci a podobné věci, které by šly na web, Claude sesbírá na konec kola
+  a zeptá se na ně najednou, po lidech a běžnými slovy. Můžete nechat všechno, vynechat všechno, nebo je projít po jedné.
+- **Hledání na odpověď nečeká.** Když neodpovíte do konce dalšího kola, Claude se řídí tím, co jste dřív rozhodli
+  o podobné věci, a řekne vám to. Když jste nic podobného ještě neřešili, nechá to otevřené a zeptá se před zveřejněním.
+- U žijících lidí, dětí a jejich fotek dřívější rozhodnutí neplatí. Tam Claude vždy čeká na vaše ano.
+- Před zveřejněním webu Claude ukáže, co je ještě otevřené a co rozhodl podle dřívějška.
+- Kontrola dat vypíše citlivá místa jako krátký seznam se jménem osoby.
+
+## 2.0.2 – 31. 12. 2026
+
+Oprava kontroly soukromí před zveřejněním webu. Data ani vzhled webu se nemění.
+
+### Opravy
+- **Upozornění na soukromí vidíte vždy všechna.** Kontrola dat vypisuje nejvýš 15 upozornění a ta o citlivých věcech bývala
+  až na konci, takže se u většího rodokmenu schovala za „… a N dalších“. Teď jdou první a celá: citlivé texty, které
+  jdou na web, předci bez dat, kteří můžou žít, a příbuzní, kterým je osmnáct až letos.
+- Z exportu webu a z kontroly po nasazení zmizel zbytek staré přihlašovací brány pro Cloudflare, který už nic nedělal.
+
+Máte web už zveřejněný? Po aktualizaci řekněte Claudovi `/rodokmen zkontroluj` a projděte s ním řádky `CITLIVÉ`.
+
+## 2.0.1 – 30. 12. 2026
+
+Tištěná kniha má novou podobu: vázaná kniha na dárek, která se čte jako vyprávění.
+
+### Nové
+**Kniha jako dárek**
+- Formát 210 × 260 mm do plátěných desek se zlatou ražbou. Na předsádce je stará mapa, na dvojstraně vždy jeden velký obraz.
+- Rodiče mají jednu stranu, každá dvojice prarodičů dvojstranu a rodokmen dvě: vlevo tátovi předci, vpravo mámini, šest pokolení
+  i se zemřelými sourozenci.
+- *Všechna vlákna vedou k tobě*: každý předek je vlákno v barvě rodu a všechna se splétají ke čtenáři.
+
+**Kapitola pro každý rod**
+- Otevírá ji stará mapa domovské obce, nebo kresba řemesla. Pak příběh, fotky, vzpomínky, dům a život nejlépe doloženého předka.
+- *Vypráví se / Píše se v matrice* staví vzpomínku proti zápisu o týchž lidech.
+
+**Co je na rodině zvláštní**
+- *Čím se živili*, *Co se u nás opakuje* a *Životy vedle sebe*: řemesla, jména, rodiště, dlouhé životy a příčiny smrti.
+
+**Rovnou pro knihaře**
+- Vedle PDF ke čtení vznikne složka s vnitřkem, předsádkami, ražbou a textem poptávky. V návodu jsou dva knihaři, kteří šijí
+  od jednoho kusu. Claude poptávku ukáže a odešle ji, jen když souhlasíte.
+
+### Změny
+- Kniha nic neříká dvakrát a nemá prázdné rámečky na fotky. Čísla, prameny a značky jistoty jsou jen vzadu.
+- Konec pro čtenáře je kratší: tři otázky pro rodinu, místo na vlastní příběh, dvě fotky a potomci.
+- Fotku žijícího příbuzného kniha vytiskne, jen když souhlasí (`do_knihy` v `dokumenty.json`).
+- `kapitoly_vpravo` ve `varianty.json` a samostatné `…_tiskarna.pdf` už nejsou. Vlastní texty v `kniha/texty/` platí dál.
+
+### Opravy
+- Kniha se sestaví i s fotkou bez popisku.
+
+### Návody
+- Návod ke knize je přepsaný podle nové podoby a kratší. Přibyl postup, jak knihu poptat.
+
+## 2.0.0 – 30. 12. 2026
+
+Web je teď hlavně o lidech. Data projektu zůstávají, jak jsou, a aktualizaci Claude nabídne sám. Staré adresy fungují dál.
+
+### Nové
+**Stránka předka vypráví život**
+- Nahoře jméno, kdo to pro vás je a vzpomínka rodiny. Pod tím život ve větách: kde se narodil, čím se živil, koho si vzal
+  a kdy zemřel. U každé události je kus původního rukopisu s orámovaným jménem a tím, co v zápisu stojí.
+- I člověk, o kterém mluví jediný zápis, má svou stránku: zápis přes celou šířku a kdo další v něm stojí.
+- V rodině jsou vidět všichni sourozenci a všechny děti, ne jen ty z přímé linie.
+
+**Celý rodokmen na jedné ploše**
+- Část Strom se jmenuje **Rodokmen** a vedle vějíře a seznamu má nový pohled Strom. Celou rodinu máte před sebou, táhnete a přibližujete, na počítači i prsty
+  na telefonu. Tlačítko „Zpět ke mně“ vás vždy vrátí domů.
+- Umí tři stupně: jen předky, i jejich sourozence, i děti sourozenců. Domněnky jsou čárkovaně.
+- Koho má Claude hledat, určíte vy a on si to zapamatuje: `/rodokmen hledej 1` jen předky (výchozí), `2` i sourozence, `3` i jejich děti.
+  Než začne, spočítá, u kolika rodin a v kterých letech hledat, a prošlé ročníky podruhé neprochází.
+- Sourozenci se přidávají do nového oddílu `SOUROZENCI`, přejdou i do GEDCOM a staré
+  poznámky o příbuzných se nemění.
+
+**Příkazy**
+- `/rodokmen` řekne, kde jste skončili a co dál. Dál `nový`, `ukázka`, `hledej`, `přidej`, `otázky`, `web`, `kniha`, `zkontroluj` a `zveřejni`.
+  Všechno jde pořád říct i obyčejnou větou.
+
+**Ukaž mi, co se u nás opakuje**
+- V Rodokmenu se zeptáte na nemoci, povolání, jména, rodiště nebo na to, kdo se dožil aspoň osmdesáti. Lidé se rozsvítí
+  ve vějíři, ve stromu i v seznamu a vedle stojí, kdo z nich je z otcovy strany a kdo z matčiny a co ten člověk je pro vás.
+- U nemoci a věku je vidět i to, když totéž potkalo rodiče a dítě.
+
+**Mapy přes celou šířku**
+- Místa jsou jedna velká mapa od kraje ke kraji, s časem na posuvníku. Každá obec začíná svou vlastní mapou.
+
+**Každý dům má svou stránku**
+- Kdo dům koupil, kdo se v něm narodil, oženil a zemřel a co se s domem stalo, v jednom příběhu podle let. K tomu stará mapa
+  a dnešní snímek, fotky a vzpomínky. Stránku dostane každý dům z `domy.json` a každý, o kterém mluví aspoň dva fakty.
+- Do `domy.json` jde nově zapsat i události domu (`udalosti`: požár, přestavba, zboření).
+- `stopy.py domy --chybi` řekne, co o kterém domě ještě zjistit, a návod má postup, kde hledat.
+- Od rodu na mapě i u obce vede odkaz rovnou na jeho příběh.
+
+**Každý den jeden předek**
+- Úvodní stránka vás přivítá jedním z vašich předků: tvář nebo jméno rukou faráře, jedna věta a cesta k jeho životu.
+- Kapitoly příběhů samy ukážou fotku nebo zápis lidí, o kterých mluví.
+- Portrét mají ve stromu i ti, pro které rodokmen je, a jejich sourozenci. Společná fotka s žijícím příbuzným už za portrét neplatí a tvář
+  vyříznutá jen pro portrét (`jen_portret` v `dokumenty.json`) nejde mezi fotky.
+
+**Příčiny úmrtí**
+- `priciny.py` vyloží staré slovo pro příčinu smrti (česky, německy, latinsky, slovensky, maďarsky) a řekne, jak jisté to je.
+- `dalsi.py --priciny` ukáže, komu příčina chybí a kde se ptát, `--zadost` napíše žádost na matriku.
+- Na webu stojí příčina u úmrtí i slovem ze zápisu a U nás v rodině má kapitolu, na co se umíralo.
+- `zdravi.py` připraví přehled pro lékaře. Zůstává jen ve vašem počítači.
+
+**Vzpomínka může mít hlas**
+- Ke vzpomínce přidáte nahrávku a na webu si ji rodina pustí vedle psaného textu.
+
+**Web hned první večer**
+- Stačí rodiče, prarodiče a jedna vzpomínka. Web dává smysl i bez jediné matriky a u všeho říká, že to ví od rodiny.
+
+### Změny
+- Celý web se ovládá stejně: jedna drobečková cesta, jeden přepínač, jedna karta člověka, kapitoly i filtry vypadají všude stejně.
+- Oznámení nahoře na úvodní stránce je vidět, jen když od poslední návštěvy něco přibylo. Po otevření Co přibylo zmizí.
+- Úvodní stránka začíná názvem webu, jednou větou o rodině (`uvod.kratce` ve `web.json`) a třemi čísly: kolik předků známe,
+  kolik jich potvrzuje zápis a kdo je nejstarší. Co přibylo, hlásí proužek nahoře.
+- Co hledáme se jmenuje **Stále zkoumáme**.
+- Méně sekcí: zmizel samostatný seznam Jak se žilo, stránka Jména a rozcestník Archivu. Jejich obsah je
+  v Příbězích a v U nás v rodině. Časová osa Doby se jmenuje V čase a je mezi Příběhy.
+- Příjmení mají v U nás v rodině vlastní kapitolu: z čeho která vznikla a kolik lidí v rodokmenu je nosilo.
+- Vzpomínky jsou seřazené podle narození toho, o kom jsou. Obce v seznamu začínají tou, kde žilo nejvíc předků.
+- Mapu míst jde posunout tak, že je uprostřed kterákoli obec, i ta u hranic. Výchozí reliéf sahá dál za hranice Česka.
+- **Veřejný GEDCOM z `ged_export.py` nově obsahuje všechny zemřelé v plném znění**, i nedávno zemřelé, s poznámkami a příčinou
+  úmrtí. Žijící chrání dál. Nahráváte-li ho do MyHeritage nebo jinam, počítejte s tím.
+- Při aktualizaci projektu zmizí ze složky webu i staré soubory, které jste neměnili. Vaše vlastní úpravy zůstanou.
+- Vějíř vždy ukáže všechny generace, i v menším okně.
+- V Seznamu jsou sourozenci sbalení u každého člověka.
+- Dlouhý název webu se v hlavičce neuřízne.
+
+### Návody
+- Hlavní návod je o čtvrtinu kratší. Podrobnosti o archivech v prohlížeči jsou v `setrne.md`, přehled nástrojů v `nastroje.md`.
+
+## 1.16.1 – 29. 12. 2026
 
 ### Opravy
 - Řádek „Od tvé poslední návštěvy“ na úvodní stránce webu zmizí, jakmile návštěvník otevře Co přibylo. Dřív tam zůstal
   ještě šest hodin.
 - Tentýž řádek nově počítá i to, co na web přibylo později v den, kdy tam návštěvník už byl. Dřív se o tom nedozvěděl.
+- **Hledání v indexu matrik zase nachází.** Index 29. 12. 2026 přesunul svá data a `hledej`, `shody` i `kniha` od té doby
+  tvrdily, že v něm nic není. Všechny tři teď čtou nové soubory včetně strojových přepisů. Když se data nepodaří
+  stáhnout nebo k sobě nesedí, řeknou to a nevydávají to za prázdný výsledek. **Díky: gabbocz** za hlášení s rozborem
+  i vlastní řešení (#12).
+- Hledání v indexu je rychlejší: příjmení asi čtyřikrát, `shody` pro celý rodokmen trvají minutu místo čtyř.
 
 ## 1.16.0 – 28. 12. 2026
 

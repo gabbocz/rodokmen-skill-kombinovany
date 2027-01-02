@@ -2,7 +2,6 @@
 import { isLifeRecord, site, type Person, type RecordEntry } from './site';
 import { knownAncestors, who } from './people';
 import { STORY_KEYS, type StoryKey } from './story-keys';
-import { mapData } from './map-data';
 import { CLIPS } from './clips';
 import { STORY_IMAGES } from './stories';
 import { dobyImage } from './eras';
@@ -47,36 +46,28 @@ export const under = (k: number, a: { k: number; depth: number }) => {
   while (kk > a.k) kk = Math.floor(kk / 2);
   return kk === a.k && (k !== a.k || a.depth > 0);
 };
-export interface HeroSet { n: number; documented: number; places: number; wide: boolean; oldest: { p: Person; year: number; approx: boolean; seen: boolean } | null }
-const clusterOf = (() => {
-  let m: Map<string, string> | null = null;
-  return (slug: string) => (m ??= new Map(mapData('cs').places.map((p) => [p.slug, p.cluster]))).get(slug) ?? 'X';
-})();
+export interface HeroSet { n: number; documented: number; oldest: { p: Person; year: number; approx: boolean; seen: boolean } | null }
 const heroCache = new Map<string, HeroSet>();
 /** Ancestors of one viewer (their anchors; none = everyone, the "Našich" version): how many, how many have a
- *  register entry, in how many places they lived, whether any is outside the home region, and the oldest one we can date
- *  (a `doc` person by exact or approximate birth year; without one, by the year of their earliest record, `seen`;
- *  never a generation estimate). */
+ *  register entry, and the oldest one we can date: by exact or approximate birth year; a `doc` person without one
+ *  by the year of their earliest record, `seen`. A mere guess at a person (`mh`) does not count. */
 export function heroSet(anchors: Anchors): HeroSet {
   const use = anchors.length ? anchors : [{ k: 1, depth: 0 }];
   const key = use.map((a) => `${a.k}.${a.depth}`).sort().join(',');
   const hit = heroCache.get(key);
   if (hit) return hit;
   const set = knownAncestors().filter((p) => use.some((a) => under(p.k, a)));
-  const places = new Set<string>();
-  for (const p of set) for (const x of [p.birth?.place, p.death?.place, ...p.events.map((e) => e.place)]) if (x) places.add(x);
   let oldest: HeroSet['oldest'] = null;
   for (const p of set) {
-    if (p.st !== 'doc') continue;
+    if (p.st === 'mh') continue;
     const b = p.birth?.date;
     const born = !!b?.y && (b.q === 'exact' || b.q === 'approx');
-    const seenY = (p.attested ?? []).reduce((m, a) => Math.min(m, a.y), Infinity);
+    const seenY = p.st !== 'doc' ? Infinity : (p.attested ?? []).reduce((m, a) => Math.min(m, a.y), Infinity);
     const year = born ? b!.y! : seenY;
     if (!Number.isFinite(year)) continue;
-    if (!oldest || year < oldest.year) oldest = { p, year, approx: born && b!.q !== 'exact', seen: !born };
+    if (!oldest || year < oldest.year) oldest = { p, year, approx: born && (b!.q !== 'exact' || p.st !== 'doc'), seen: !born };
   }
-  const out = { n: set.length, documented: set.filter((p) => p.st === 'doc').length, places: places.size,
-    wide: [...places].some((x) => clusterOf(x) !== 'B'), oldest };
+  const out = { n: set.length, documented: set.filter((p) => p.st === 'doc').length, oldest };
   heroCache.set(key, out);
   return out;
 }

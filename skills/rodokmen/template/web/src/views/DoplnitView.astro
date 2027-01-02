@@ -132,12 +132,13 @@ const villages = site.places.map((p) => ({ label: p.name, path: `/misto/${p.slug
   /* The two kinds: one control, the chosen half filled. The fields of the other kind are hidden, not only dimmed. */
   .dop-f fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
   .dop-f:has(input[name="co"][value="zaznam"]:checked) .only-mem, .dop-f:not(:has(input[name="co"][value="zaznam"]:checked)) .only-rec { display: none; }
-  .dop-mode { display: grid; grid-template-columns: 1fr 1fr; background: var(--sunk); border-radius: var(--r-2); }
+  /* the same switch as .seg elsewhere */
+  .dop-mode { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: var(--r-1); }
   .dop-mode label, .dop-kind-row label { position: relative; display: grid; cursor: pointer; }
   .dop-f input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
-  .dop-mode span { display: grid; place-items: center; min-height: var(--target); margin: 3px; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-1);
+  .dop-mode span { display: grid; place-items: center; min-height: var(--target); padding: var(--sp-1) var(--sp-2);
     font: 600 var(--fs-ui)/1.25 var(--font-sans); color: var(--ink-2); text-align: center; }
-  .dop-mode input:checked + span { background: var(--surface); color: var(--accent); box-shadow: 0 0 0 1px var(--rule-strong); }
+  .dop-mode input:checked + span { background: var(--accent); color: var(--on-accent); }
   .dop-kinds legend { padding: 0; margin-bottom: var(--sp-2); }
   .dop-kind-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
   .dop-kind-row span { display: grid; place-items: center; min-height: var(--target); padding: 0 var(--sp-3); border: 1px solid var(--rule-strong); border-radius: var(--r-pill);

@@ -8,16 +8,16 @@ P = {
  5: {'n': 'Marie Králová', 'y': '1925–2011', 'st': 'fam', 'f': ['* 2. 3. 1925 Holice', 'švadlena', '× 1948 Holice, František Novák', '† 2011 Holice']},
  6: {'n': 'Karel Dvořák', 'y': '1927–1999', 'st': 'fam', 'f': ['* 1927 Chrudim', 'železničář, výpravčí v Chrudimi', '× 1953 Chrudim, Anna Šimková', '† 1999 Chrudim']},
  7: {'n': 'Anna Šimková', 'y': '1930–2015', 'st': 'fam', 'f': ['* 1930 Chrudim', '× 1953 Chrudim, Karel Dvořák', '† 2015 Chrudim']},
- 8: {'n': 'Jan Novák', 'y': '1890–1944', 'st': 'doc', 'f': ['* 14. 2. 1890 Holice čp. 112', 'kovář v Holicích', '× 20. 6. 1919 Holice, Josefa Pokorná', '† 1944 Holice'], 'r': ['ukazka_krest_jan_novak_1890', 'ukazka_snatek_jan_novak_josefa_pokorna_1919']},
- 9: {'n': 'Josefa Pokorná', 'y': '1895–1972', 'st': 'doc', 'f': ['* 1895 Dolní Roveň čp. 7', '× 20. 6. 1919 Holice, Jan Novák', '† 1972 Holice'], 'r': ['ukazka_snatek_jan_novak_josefa_pokorna_1919']},
+ 8: {'n': 'Jan Novák', 'y': '1890–1944', 'st': 'doc', 'f': ['* 14. 2. 1890 Holice čp. 112', '1907 vyučil se u otce, výuční list se v rodině dochoval', '1911 odveden k pěšímu pluku č. 98 ve Vysokém Mýtě, sloužil jako podkovář', '1914 narukoval do války, v prosinci 1918 se vrátil domů z italské fronty', '× 20. 6. 1919 Holice, Josefa Pokorná', 'kovář v Holicích (1921)', '1921 převzal kovárnu po otci (pozemková kniha)', '† 3. 11. 1944 Holice čp. 112, příčina: zápal plic', 'pohřben 6. 11. 1944 Holice'], 'r': ['ukazka_krest_jan_novak_1890', 'ukazka_snatek_jan_novak_josefa_pokorna_1919', 'ukazka_scitani_holice_112_1921', 'ukazka_umrti_jan_novak_1944']},
+ 9: {'n': 'Josefa Pokorná', 'y': '1895–1972', 'st': 'doc', 'f': ['* 1895 Dolní Roveň čp. 7', '× 20. 6. 1919 Holice, Jan Novák', '† 1972 Holice'], 'r': ['ukazka_snatek_jan_novak_josefa_pokorna_1919', 'ukazka_scitani_holice_112_1921', 'ukazka_umrti_jan_novak_1944']},
  10: {'n': 'Václav Král', 'y': '1893–1961', 'st': 'doc', 'f': ['* 1893 Holice čp. 41', 'rolník v Holicích', '× 8. 11. 1924 Holice, Ludmila Hrubá', '† 1961 Holice'], 'r': ['holice_umrti_vaclav_kral_1961']},
  11: {'n': 'Ludmila Hrubá', 'y': '1898–1980', 'st': 'doc', 'f': ['* 1898 Vysoké Mýto čp. 260', '× 8. 11. 1924 Holice, Václav Král', '† 1980 Holice'], 'r': ['holice_umrti_ludmila_hruba_1980']},
  12: {'n': 'Antonín Dvořák', 'y': '1899–1968', 'st': 'doc', 'f': ['* 1899 Chrudim čp. 318', 'železničář, strojvedoucí', '× 1925 Chrudim, Františka Kučerová', '† 1968 Chrudim'], 'r': ['chrudim_umrti_antonin_dvorak_1968']},
  13: {'n': 'Františka Kučerová', 'y': '1902–1985', 'st': 'doc', 'f': ['* 1902 Slatiňany čp. 5 (mlýn)', '× 1925 Chrudim, Antonín Dvořák', '† 1985 Chrudim'], 'r': ['chrudim_umrti_frantiska_kucerova_1985']},
  14: {'n': 'Josef Šimek', 'y': '1901–1975', 'st': 'doc', 'f': ['* 1901 Chrudim čp. 77', 'truhlář, vlastní dílna v Chrudimi', '× 1928 Chrudim, Marie Vondráčková', '† 1975 Chrudim'], 'r': ['chrudim_umrti_josef_simek_1975']},
  15: {'n': 'Marie Vondráčková', 'y': '1905–1990', 'st': 'doc', 'f': ['* 1905 Luže čp. 88', '× 1928 Chrudim, Josef Šimek', '† 1990 Chrudim'], 'r': ['chrudim_umrti_marie_vondrackova_1990']},
- 16: {'n': 'Václav Novák', 'y': '1858–1921', 'st': 'doc', 'f': ['* 1858 Holice čp. 112', 'kovář', '× 1884 Holice, Barbora Malá', '† 1921 Holice'], 'r': ['ukazka_krest_jan_novak_1890', 'holice_snatek_vaclav_novak_barbora_mala_1884']},
- 17: {'n': 'Barbora Malá', 'y': '1862–1930', 'st': 'doc', 'f': ['* 1862 Ostřetín čp. 23', '× 1884 Holice, Václav Novák', '† 1930 Holice'], 'r': ['ukazka_krest_jan_novak_1890', 'holice_snatek_vaclav_novak_barbora_mala_1884']},
+ 16: {'n': 'Václav Novák', 'y': '1858–1921', 'st': 'doc', 'f': ['* 1858 Holice čp. 112', 'kovář', '× 1884 Holice, Barbora Malá', '† 1921 Holice'], 'r': ['ukazka_krest_jan_novak_1890', 'holice_snatek_vaclav_novak_barbora_mala_1884', 'ukazka_scitani_holice_112_1921']},
+ 17: {'n': 'Barbora Malá', 'y': '1862–1930', 'st': 'doc', 'f': ['* 1862 Ostřetín čp. 23', '× 1884 Holice, Václav Novák', '† 1930 Holice'], 'r': ['ukazka_krest_jan_novak_1890', 'holice_snatek_vaclav_novak_barbora_mala_1884', 'ukazka_scitani_holice_112_1921']},
  18: {'n': 'Josef Pokorný', 'y': '1865–1931', 'st': 'doc', 'f': ['* 1865 Dolní Roveň čp. 7', 'sedlák v Dolní Rovni čp. 7', '× 2. 3. 1894 Horní Roveň, Barbora Sládková', '† 1931 Dolní Roveň'], 'r': ['ukazka_snatek_jan_novak_josefa_pokorna_1919', 'horni_roven_snatek_josef_pokorny_barbora_sladkova_1894']},
  19: {'n': 'Barbora Sládková', 'y': '1868–1950', 'st': 'doc', 'f': ['* 9. 2. 1868 Horní Roveň čp. 83', '× 2. 3. 1894 Horní Roveň, Josef Pokorný', '† 15. 7. 1950 Dolní Roveň'], 'r': ['horni_roven_snatek_josef_pokorny_barbora_sladkova_1894']},
  20: {'n': 'Josef Král', 'y': '1860–1918', 'st': 'doc', 'f': ['* 21. 1. 1860 Holice čp. 41', 'rolník', '× 8. 5. 1892 Ostřetín, Johana Marková', '† 27. 9. 1918 Holice'], 'r': ['ostretin_snatek_josef_kral_johana_markova_1892']},
@@ -277,12 +277,24 @@ LINES = {
 }
 
 SIDE = [
- dict(k=8, n="Marie Nováková (1892–1970)", t="Sestra Jana, provdaná do Ostřetína.", r=[]),
- dict(k=8, n="Václav Novák (1896–1916)", t="Bratr Jana, padl v 1. světové válce u Doberdò.", r=[]),
  dict(k=26, n="Antonín Kučera (1869–1941)", t="Bratr Josefa, převzal mlýn v Třemošnici.", r=[]),
 ]
 
+SOUROZENCI = {
+ "anna-1920": dict(n="Anna Nováková", sex="F", rodice=[8, 9], vazba="doc", nar="12. 3. 1920", um="3. 1. 1922", r=["ukazka_scitani_holice_112_1921"]),
+ "josef-1923": dict(n="Josef Novák", sex="M", rodice=[8, 9], vazba="fam", nar="1923", um="1998", t="Bratr dědy Františka, vyučil se tesařem."),
+ "zdenek": dict(n="Zdeněk Novák", sex="M", rodice=["josef-1923", None], vazba="fam", nar="1950", um="2009"),
+ "vaclav-1914": dict(n="Václav Pokorný", sex="M", rodice=[None, 9], vazba="prob", nar="asi 1914", um="1978", t="Nejspíš syn Josefy z doby před svatbou."),
+ "antonie": dict(n="Antonie Horáková", sex="F", rodice=[16, 17], vazba="doc", nar="1887", um="1961"),
+ "marie-1892": dict(n="Marie Nováková", sex="F", rodice=[16, 17], vazba="fam", nar="1892", um="1970", t="Provdala se do Ostřetína."),
+ "vaclav-1896": dict(n="Václav Novák", sex="M", rodice=[16, 17], vazba="fam", nar="1896", um="1916", t="Padl v 1. světové válce u Doberdò."),
+ "stanislav": dict(n="Stanislav Horák", sex="M", rodice=[None, "antonie"], vazba="fam", nar="1912", um="1944"),
+ "dite-1950": dict(n="", sex="M", rodice=[4, 5], vazba="fam", nar="1950", mrtve=True),
+}
+
 ISSUES = [
+ ("Kde přesně sloužil Jan Novák za 1. světové války? Známe jen pluk a jeden lístek z fronty.", "Otevřené: Jan Novák (8), kmenový list a kartotéka ve Vojenském ústředním archivu zatím nevyžádány.",
+  "Jan sloužil u pěšího pluku č. 98 z Vysokého Mýta jako podkovář. Z fronty se dochoval jediný lístek ze září 1916 a místo na něm není, vojáci ho psát nesměli. Víc by řekl jeho kmenový list ve Vojenském ústředním archivu v Praze. Máte-li doma další lístky nebo fotku v uniformě, ozvěte se."),
  ("Odkud přišel kovář Jakub Novák do Ostřetína? Jeho křest je starší než ostřetínské matriky.", "Otevřené: jeho křest je starší než ostřetínské matriky (1690); zkusit soupis poddaných 1651 a berní rulu.",
   "Jakub byl kovář v Ostřetíně a v roce 1691 se oženil v Býšti. Když v roce 1729 zemřel, zapsali mu asi 64 let, takže se narodil kolem roku 1665. Ostřetínské matriky ale začínají až v roce 1690. Napovědět může soupis poddaných z roku 1651 nebo berní rula, pokud v nich bude kovář Novák."),
  ("Kdo byl tatínek Rozálie Křížové? V matrice je jen jméno její maminky.", "Otevřené: v matrice Proseče je zapsána jako nemanželská, otec neuveden ani dodatečně.",

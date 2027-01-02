@@ -167,3 +167,21 @@ document.addEventListener('click', (e) => {
 window.addEventListener('pageshow', () => { morphSources.forEach((el) => { el.style.viewTransitionName = ''; }); morphSources = []; });
 // iPhone Safari shows :active (the press on cards, components.css) only when the page listens to touches.
 document.addEventListener('touchstart', () => {}, { passive: true });
+
+/* ---------------------------------------------------------------- folds: a house on a place page, more surnames */
+// A link to something inside a fold opens it; paper shows every fold (the CSS does it where ::details-content exists).
+function openTarget() {
+  const at = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  const fold = at?.closest<HTMLDetailsElement>('details[data-fold]') ?? (at?.matches('.house') ? at.querySelector<HTMLDetailsElement>('details[data-fold]') : null);
+  if (!at || !fold || fold.open) return;
+  fold.open = true;
+  requestAnimationFrame(() => at.scrollIntoView());   // opening one house closes another, which may sit above
+}
+openTarget();
+window.addEventListener('hashchange', openTarget);
+let printed: [HTMLDetailsElement, string][] = [];
+window.addEventListener('beforeprint', () => {
+  printed = [...document.querySelectorAll<HTMLDetailsElement>('details[data-fold]:not([open])')].map((d) => [d, d.name]);
+  printed.forEach(([d]) => { d.removeAttribute('name'); d.open = true; });
+});
+window.addEventListener('afterprint', () => { printed.forEach(([d, name]) => { d.open = false; if (name) d.name = name; }); });

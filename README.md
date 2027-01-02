@@ -1,6 +1,6 @@
 # Rodokmen – zkombinovaný skill
 
-Skill pro Claude Code, který spojuje několik verzí skillu Rodokmen do jedné. Základem je **Po předcích 1.16.0** od Luny Shirley.
+Skill pro Claude Code, který spojuje několik verzí skillu Rodokmen do jedné. Základem je **Po předcích 2.0.7** od Luny Shirley.
 
 | Odkud | Co je tu od nich |
 |---|---|
@@ -21,7 +21,7 @@ Následuje README verze Po předcích. Živá ukázka, film a issues v něm pat�
 <h1 align="center">Po předcích</h1>
 
 <p align="center"><b>Rodokmen z českých a slovenských matrik, rodinný web a tištěná kniha.</b><br>
-Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro Antigravity a Codex.</p>
+Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code.</p>
 
 <h3 align="center"><a href="https://predci.lunashirley.work">Prohlédněte si živou ukázku: rodinný web Novákových</a></h3>
 
@@ -34,39 +34,31 @@ Vy znáte rodinu, Claude čte matriky. Skill pro Claude Code, připravený i pro
 
 <p align="center">
   <a href="#jak-začít"><b>Jak začít</b></a> ·
-  <a href="#jak-z-jedné-věty-vznikne-rodokmen">Film</a> ·
-  <a href="#každý-údaj-vede-k-zápisu-v-matrice">Zápisy</a> ·
-  <a href="#co-hledat-dál">Co hledat dál</a> ·
+  <a href="#nové-ve-verzi-20">Verze 2.0</a> ·
   <a href="#web-pro-rodinu">Web</a> ·
+  <a href="#každý-údaj-vede-k-zápisu-v-matrice">Důkazy</a> ·
   <a href="#kniha-k-tisku">Kniha</a> ·
-  <a href="#staré-fotky">Fotky</a> ·
   <a href="#předci-z-čech-moravy-a-slezska">Česko</a> ·
   <a href="#předci-ze-slovenska">Slovensko</a> ·
-  <a href="#co-budete-potřebovat">Co potřebujete</a> ·
   <a href="#soukromí">Soukromí</a> ·
-  <a href="docs/co-je-jinak.md">Co je jinak</a> ·
-  <a href="CHANGELOG.md">Změny</a>
+  <a href="CHANGELOG.md">Změny</a> ·
+  <a href="#in-english">In English</a>
 </p>
 
 <p align="center">
   <a href="https://predci.lunashirley.work"><img src="docs/matrika/banner.jpg" width="880" alt="Vějíř předků na rodinném webu, stránka osoby na telefonu a otevřená tištěná kniha na kapitole rodu Novákových"></a>
 </p>
 
-Vyprávíte Claudovi, co o rodině víte. On prochází digitalizované archivy, čte kurent, latinu i maďarské zápisy ze Slovenska a ke každému předkovi
-uloží výřez původního zápisu s přepisem a překladem. Když nevíte, kudy dál, [najde nejisté místo, na kterém stojí
-nejvíc předků](#co-hledat-dál), a zápis, který o něm rozhodne. Z toho všeho pak postaví web, kterým si rodina může procházet, a knihu,
-kterou vytisknete třeba babičce. Genealogii ani programování umět nemusíte.
+Vyprávíte Claudovi, co o rodině víte. On prochází digitalizované archivy, čte kurent, latinu i maďarské zápisy ze
+Slovenska a ke každému předkovi uloží výřez původního zápisu s přepisem a překladem. Z toho pak postaví web, kterým si
+rodina může procházet, a knihu, kterou vytisknete třeba babičce. Genealogii ani programování umět nemusíte.
 
-Vychází ze skillu [**Rodokmen** Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill), [víc o původu](#původ).
+*Na snímcích a videích je vymyšlená rodina Novákových. [Jejich web](https://predci.lunashirley.work) si můžete projít bez
+přihlášení a bez instalace.*
 
-*Na snímcích a videích je vymyšlená rodina Novákových. [Jejich web](https://predci.lunashirley.work) si můžete projít bez přihlášení a bez instalace.*
-
-*In English ([live demo](https://predci.lunashirley.work/en/)): a Claude Code skill that builds a family tree from Czech and Slovak parish registers and turns it into a private
-family website and a printed family book. Ask where to look next and it finds the one uncertain link that carries the most ancestors,
-then the record that would settle it. It speaks Czech (and Slovak in conversation) and knows the archives of both countries,
-including Hungarian-language records from before 1918. Setup for Google Antigravity
-and OpenAI Codex is included but not yet tested in either app. Builds on
-[sarsonj/rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) (MIT).*
+Děkuji Jindřichu Šaršonovi za jeho skill [Rodokmen](https://github.com/sarsonj/rodokmen-skill), na kterém jsem začala stavět
+toto repo. Od té doby tu vznikl celý nový web a víc než polovina nástrojů. Se Slovenskem pomohl
+[Boris](https://github.com/borisbosiak/rodokmen-skill). [Kdo co vytvořil](#původ)
 
 ## Jak z jedné věty vznikne rodokmen
 Petr ví o pradědečkovi jedinou věc: byl to kovář v Holicích. Film ukazuje, jak se od ní Claude zápis po zápisu dostane
@@ -75,6 +67,118 @@ až k Jakubovi, narozenému kolem roku 1665. Trvá minutu a půl a jde pustit i 
 https://github.com/user-attachments/assets/aaebf605-2590-426d-904b-10a19cc0f214
 
 <sub>Mluví AI klon mého hlasu, hudba a zvuky jsou z ElevenLabs. Zápisy i rodina jsou vymyšlené.</sub>
+
+## Nové ve verzi 2.0
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-strom.webp">
+    <source type="image/avif" srcset="docs/matrika/film-strom.avif">
+    <img src="docs/matrika/film-strom.webp" width="880" alt="Video: rodokmen na jedné ploše se táhne od Petra k pradědečkům Novákovým a dál do minulosti, potom se v něm na otázku, kdo byl kovář, rozsvítí devět lidí a pohled se vrátí k Petrovi">
+  </picture>
+</p>
+
+Web je teď hlavně o lidech a vedle vějíře a seznamu je tu nově celý strom.
+
+- **Celý rodokmen na jedné ploše.** Táhnete, přibližujete a předci k vám přicházejí generaci po generaci. Koho má
+  Claude hledat, [určíte vy](#koho-má-claude-hledat): jen předky, i jejich sourozence, nebo i děti sourozenců.
+- **Ukaž mi.** Kdo byl kovář, na co se u vás umíralo, kdo se dožil osmdesáti? Ti lidé se rozsvítí a vedle stojí, kdo z nich je
+  z otcovy strany a kdo z matčiny.
+- **[Stránka předka](#život-v-několika-větách)** vypráví život ve větách a k nim ukáže zápisy z matriky, ze kterých to víme.
+- **[Domy](#mapa-a-domy)**, o kterých něco víte, mají vlastní příběh: kdo je koupil, kdo se v nich narodil a co se s nimi stalo.
+- **Příčiny úmrtí.** Claude vyloží staré slovo z matriky, řekne, jak jisté to je, a na přání připraví přehled pro lékaře,
+  který zůstane jen ve vašem počítači.
+- **Všechno drží pohromadě.** Celý web vypadá a ovládá se všude stejně a stránky na sebe navazují: od člověka se dostanete
+  k jeho zápisu, domu, příběhu i místu ve stromu.
+- **[Příkazy](#příkazy).** Nemusíte vymýšlet, co Claudovi napsat: `/rodokmen hledej`, `/rodokmen přidej` nebo `/rodokmen kniha`.
+- **Hned první večer.** Stačí rodiče, prarodiče a jedna vzpomínka a web dává smysl i bez jediné matriky.
+
+Skill už máte? Claude vám aktualizaci sám nabídne. Vaše data, úpravy i staré odkazy zůstanou. [Všechny změny](CHANGELOG.md)
+
+## Web pro rodinu
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-web.webp">
+    <source type="image/avif" srcset="docs/matrika/film-web.avif">
+    <img src="docs/matrika/film-web.webp" width="880" alt="Video: návštěvník si vybere, že je Petr, ve vějíři předků si nechá ukázat kováře, otevře stránku pradědečka Jana Nováka s kouskem křestního zápisu a nakonec najde Dvořákovy, i když do hledání napíše dvrak">
+  </picture>
+</p>
+
+Každý si nejdřív vybere, kdo je, a web mu pak píše „tvůj pradědeček“. Úvodní stránka ho každý den seznámí s jedním z jeho
+předků, a když se vrátí za týden, řekne mu, co přibylo. Všechno je česky, slovensky a anglicky.
+
+U lidí, které ještě někdo pamatuje, se web sám zeptá na vzpomínku. Tlačítkem **Doplnit** ji příbuzní pošlou, stejně jako
+opravu, nový záznam nebo fotku. Claude vám každý návrh ukáže a zapracuje ho, až když řeknete ano.
+
+### Život v několika větách
+
+<p align="center">
+  <a href="https://predci.lunashirley.work/osoba/jan-novak-1890/"><img src="docs/matrika/predek.webp" width="880" alt="Celá stránka předka ve dvou sloupcích: Jan Novák s portrétem a vzpomínkami rodiny, výuční list, lístek z fronty a účet z kovárny, narození, vojna, svatba, sčítání lidu a úmrtí s kusem zápisu a příčinou smrti, rodina, co ještě nevíme a kde se o něm píše"></a>
+</p>
+
+Kde se narodil, koho si vzal a čím se živil. Když k události máte zápis, stojí hned pod větou a jméno je v něm orámované.
+Stránku má i prababička, po které zůstal jediný zápis.
+
+### U nás v rodině
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-unas.webp">
+    <source type="image/avif" srcset="docs/matrika/film-unas.avif">
+    <img src="docs/matrika/film-unas.webp" width="880" alt="Video: stránka U nás v rodině postupně ukazuje, jak se dětem říkalo, odkud jsou příjmení, čím se rodina živila a z jaké dálky přišly nevěsty">
+  </picture>
+</p>
+
+Jak se dětem říkalo, odkud jsou vaše příjmení, čím se rodina živila a jak daleko se chodilo pro nevěstu. Web to spočítá
+z vašich vlastních zápisů a s každým novým předkem to přepočítá sám. Kliknete na kohokoli a uvidíte, kdo to byl.
+
+### Mapa a domy
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-mapa.webp">
+    <source type="image/avif" srcset="docs/matrika/film-mapa.avif">
+    <img src="docs/matrika/film-mapa.webp" width="880" alt="Video: mapa obcí se přehrává od roku 1650 do roku 2000 a ukazuje, kde předkové v které době žili, a pak se přiblíží k obloukům mezi obcemi, kam se ženili a vdávali">
+  </picture>
+</p>
+
+Mapa přehraje 350 let rodiny: kdo kde žil, odkud přišla nevěsta a kdy se rod přestěhoval.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-dum.webp">
+    <source type="image/avif" srcset="docs/matrika/film-dum.avif">
+    <img src="docs/matrika/film-dum.webp" width="880" alt="Video: stránka domu č. 112 v Holicích vypráví rok po roce, kdo se v něm narodil a co se s ním stalo, a posuvník přejíždí mezi mapou z 19. století a dnešním leteckým snímkem">
+  </picture>
+</p>
+
+Z obce se dostanete do domu a rok po roce uvidíte, co se v něm dělo. Čáru posunete mezi mapou z 19. století a dnešním leteckým
+snímkem. Když o domě něco chybí, Claude ví, kde se ptát dál: v pozemkové knize, ve sčítání lidu nebo v kronice.
+
+### Příběhy
+
+<table>
+  <tr><th>Příběhy rodů</th><th>V čase</th></tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://predci.lunashirley.work/pribehy/"><img src="docs/matrika/pribehy.webp" alt="Celá stránka Příběhy: osm příběhů rodů se starými mapami a Jak se žilo"></a></td>
+    <td width="50%" valign="top"><a href="https://predci.lunashirley.work/pribehy/doby/"><img src="docs/matrika/vcase.webp" alt="Celá stránka V čase: životy předků pod sebou a nad nimi doby, kterými prošli"></a></td>
+  </tr>
+</table>
+
+Ze zápisů a z vyprávění rodiny Claude napíše příběhy rodů a vy je schválíte. U kapitol se samy objeví fotky a zápisy lidí,
+o kterých se v nich píše, a vzpomínku si rodina může pustit i jako nahrávku. V čase vidíte, kdo žil ve stejnou dobu a co se zrovna dělo.
+
+### Na telefonu
+
+<p align="center">
+  <img src="docs/matrika/mobil.webp" width="32%" alt="Stránka pradědečka Jana Nováka na telefonu, nahoře jeho portrét">
+  <img src="docs/matrika/mobil-strom.webp" width="32%" alt="Rodokmen na telefonu: vějíř předků a pod ním rodiče a prarodiče">
+  <img src="docs/matrika/mobil-mapa.webp" width="32%" alt="Mapa obcí na telefonu">
+</p>
+
+Odkaz od vás příbuzní nejspíš otevřou na telefonu. Zápisy, rodokmen i mapa se proto přizpůsobí malé obrazovce a hlavní části
+webu jsou v liště dole, na dosah palce.
 
 ## Každý údaj vede k zápisu v matrice
 
@@ -110,84 +214,19 @@ předků na kterém místě stojí, a řekne vám, který zápis o celé větvi 
   jako Schimek. Co už jste prošli, má v deníku.
 - **Nejdřív jména, pak knihy.** Než začne listovat matrikou, prohledá jmenné indexy FamilySearch a PM Genealogie. Křest hledá
   podle jmen rodičů, takže s ním najde i sourozence, a vdanou ženu hledá mezi pohřby i pod příjmením muže.
-- **Vyzkoušeno na skutečném rodokmenu.** Asi 24 hledání ve FamilySearch za jediný den potvrdilo tři nejisté předky a přidalo
-  dva nové. Všechno Claude nakonec přečetl přímo na snímcích matrik.
+
+### Koho má Claude hledat
+| Příkaz | Koho hledá |
+|---|---|
+| `/rodokmen hledej 1` | jen předky, tak se začíná |
+| `/rodokmen hledej 2` | i jejich sourozence |
+| `/rodokmen hledej 3` | i děti sourozenců, tedy bratrance a sestřenice vašich předků |
+
+Každý další stupeň je mnohem víc práce. Claude proto předem řekne, kolika rodin a ročníků se to týká, a můžete začít třeba
+jen babiččinou stranou. Rozsah si zapamatuje a bez vás ho nezmění.
 
 Co najde index, je jen stopa, dokud si Claude zápis sám nepřečte. Indexy také nejsou úplné: někde pomůžou hodně, jinde vůbec,
 a pak přijdou na řadu knihy.
-
-## Web pro rodinu
-
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-web.webp">
-    <source type="image/avif" srcset="docs/matrika/film-web.avif">
-    <img src="docs/matrika/film-web.webp" width="880" alt="Video: návštěvník si vybere, že je Petr, ve vějíři předků klikne na pradědečka Jana Nováka, uvidí kousek jeho křestního zápisu a nakonec najde Dvořákovy, i když do hledání napíše dvrak">
-  </picture>
-</p>
-
-Každý si nejdřív vybere, kdo je, a web mu pak píše „tvůj pradědeček“. Najde tu vějíř předků, příběhy rodů, vzpomínky
-a stránku každého člověka i obce, česky, slovensky a anglicky. Příjmení najde i s překlepem, a když se vrátí za týden, web
-mu řekne, co od té doby přibylo.
-
-U lidí, které ještě někdo pamatuje, se web sám zeptá na vzpomínku. Tlačítkem **Doplnit** ji příbuzní pošlou, stejně jako
-opravu, nový záznam nebo fotku. Claude vám každý návrh ukáže a zapracuje ho, až když řeknete ano.
-
-### Mapa a domy
-
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-mapa.webp">
-    <source type="image/avif" srcset="docs/matrika/film-mapa.avif">
-    <img src="docs/matrika/film-mapa.webp" width="880" alt="Video: mapa obcí se přehrává od roku 1650 do roku 2000 a ukazuje, kde předkové v které době žili, a pak se přiblíží k obloukům mezi obcemi, kam se ženili a vdávali">
-  </picture>
-</p>
-
-Mapa přehraje 350 let rodiny: kdo kde žil, odkud přišla nevěsta a kdy se rod přestěhoval.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-dum.webp">
-    <source type="image/avif" srcset="docs/matrika/film-dum.avif">
-    <img src="docs/matrika/film-dum.webp" width="880" alt="Video: posuvník přejíždí mezi mapou z 19. století a dnešním leteckým snímkem místa, kde stála kovárna Nováků">
-  </picture>
-</p>
-
-U domů posunete čáru mezi mapou z 19. století a dnešním leteckým snímkem.
-
-### Příběhy a doby
-
-Ze zápisů a z vyprávění rodiny Claude napíše příběhy rodů a vy je schválíte. Na časové ose pak vidíte, kdo z předků žil
-ve stejnou dobu a co se kolem nich zrovna dělo.
-
-| Příběhy rodů | Doby a události |
-|---|---|
-| ![Příběhy rodů s výřezy starých map](docs/matrika/pribehy.webp) | ![Doby, kterými rodina prošla](docs/matrika/doby.webp) |
-
-### U nás v rodině
-
-<p align="center">
-  <img src="docs/matrika/unas-nevesta.webp" width="880" alt="Stránka U nás v rodině: podobenky nevěst na vrstvách papíru podle toho, z jaké dálky přišly, nad nimi věta „…se pro nevěstu nechodilo daleko“">
-</p>
-
-Jak se u vás dětem říkalo, čím se rodina živila, jak daleko se chodilo pro nevěstu a kolik životů stačí, abyste byli v 17. století.
-Web to spočítá z vašich vlastních zápisů a s každým novým předkem to přepočítá sám. Kliknete na kohokoli na obrázku a uvidíte,
-kdo to byl. Jména, která máte v matrikách označená, ukáže rukopisem tehdejšího faráře.
-
-| Čím se živili | Kdo v domě žil |
-|---|---|
-| ![Vývěsní štíty řemesel, pod nimi povolání a lidé](docs/matrika/unas-remesla.webp) | ![Stará mapa s domem a sedm generací, které v něm žily](docs/matrika/unas-dum.webp) |
-
-### Na telefonu
-
-<p align="center">
-  <img src="docs/matrika/mobil.webp" width="32%" alt="Stránka pradědečka Jana Nováka na telefonu, nahoře kousek jeho křestního zápisu">
-  <img src="docs/matrika/mobil-strom.webp" width="32%" alt="Strom předků na telefonu jako žebřík">
-  <img src="docs/matrika/mobil-mapa.webp" width="32%" alt="Mapa obcí na telefonu">
-</p>
-
-Odkaz od vás příbuzní nejspíš otevřou na telefonu. Zápisy, strom i mapa se proto přizpůsobí malé obrazovce a hlavní části
-webu jsou v liště dole, na dosah palce.
 
 ## Kniha k tisku
 
@@ -195,21 +234,23 @@ webu jsou v liště dole, na dosah palce.
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/matrika/still-kniha.webp">
     <source type="image/avif" srcset="docs/matrika/film-kniha.avif">
-    <img src="docs/matrika/film-kniha.webp" width="880" alt="Video: listování knihou Odkud pocházíme od obálky přes prarodiče, vějíř předků a kapitoly rodů po mapu kraje a otázky pro rodinu">
+    <img src="docs/matrika/film-kniha.webp" width="880" alt="Video: listování vázanou knihou Odkud pocházíme: plátěné desky se zlatou ražbou, předsádka se starou mapou, rodiče, prarodiče, rodokmen, kapitola rodu a životy předků vedle sebe">
   </picture>
 </p>
 
-Pro příbuzné, kteří web neotevřou, a jako dárek. Vypráví o rodičích a prarodičích, kapitolu rodu otevírá stará mapa
-jeho obce a poslední část patří čtenáři: otázky pro rodinu a stránky na jeho vlastní příběh. Otázky Claude skládá
-z dat, takže sedí na konkrétní lidi:
+Dárek, který v rodině zůstane: šitá kniha v plátěných deskách se zlatou ražbou. Začíná rodiči, prarodiči a rodokmenem. Každý
+rod má svou kapitolu, kterou otevírá stará mapa jeho obce, a v ní příběh, vzpomínky rodiny a proti nim zápis z matriky. Dál se dozvíte,
+čím se vaši předkové živili, co se u vás opakuje a jak dlouho kdo žil. Konec patří čtenáři: místo na jeho vlastní příběh,
+fotky a tři otázky pro rodinu. Skládají se z dat, takže sedí na konkrétní lidi:
 
 > *V srpnu 1968 přijela vojska Varšavské smlouvy. Babička Anna Šimková tehdy měla 38 let. Kde byla 21. srpna
 > a co si z toho dne pamatovala?*
 
-Pro každého čtenáře může být kniha jiná, třeba pro vás a pro vašeho otce. Před tiskem vypíše, co jí chybí, například
-které fotky. Sestaví se u vás v počítači a nikam se nenahrává. Vzniknou dvě PDF: jedno ke čtení a na domácí tiskárnu,
-druhé se spadávkou, které můžete rovnou poslat do tiskárny (třeba [Expresta](https://www.expresta.cz/krouzkova-vazba-kovova)
-tiskne a váže už od jednoho kusu). Co tam zadat, vám Claude řekne.
+Pro každého čtenáře může být kniha jiná, třeba pro vás a pro vašeho otce. Před tiskem Claude vypíše, co v ní chybí, například
+které fotky. Sestaví se u vás v počítači a nikam se nenahrává. Vznikne PDF ke čtení a složka pro knihaře: vnitřek se spadávkou,
+předsádky, ražba na desky a text poptávky. Šitou knihu od jednoho kusu dělá třeba [Medium Rare](https://www.mediumrare.cz)
+v Olomouci nebo [Svět tisku](https://www.svet-tisku.cz/knihy) v Praze, levnou kroužkovou vazbu
+[Expresta](https://www.expresta.cz/krouzkova-vazba-kovova). Poptávku s vámi Claude projde a bez vašeho souhlasu nic neodešle.
 
 ## Staré fotky
 
@@ -219,7 +260,7 @@ tiskne a váže už od jednoho kusu). Co tam zadat, vám Claude řekne.
 
 Řeknete „obnov tu fotku“ a Claude ji srovná, zbaví prachu a škrábanců a oživí vybledlý tón. Bez generativní AI, takže
 nikomu nepřikreslí tvář, kterou neměl. Škrábanec pozná podle toho, že nemá hnědý nádech staré fotky, a doplní ho
-z nejbližšího okolí. Očí a úst se čištění nedotkne, proto matce čárka u oka zůstala. Výsledek nejdřív uvidíte vedle
+z nejbližšího okolí. Očí a úst se čištění nedotkne, proto škrábanec u matčina oka zůstal. Výsledek nejdřív uvidíte vedle
 originálu a uloží se, až když ho schválíte.
 
 *Skutečná fotka, skutečný výsledek nástroje: [Matka a dítě](https://commons.wikimedia.org/wiki/File:Mother_and_child,_ca._1856-1900._%284732550440%29.jpg),
@@ -256,18 +297,34 @@ Claude proto postupuje jinak než v Česku:
   jeho další vsi a projde jejich fary.
 - **Žádost na úřad.** Řekne, kdo má ze zákona na výpis nárok, a připraví ji slovensky.
 
-Mluvte na něj klidně slovensky. Slovensky umí i web pro rodinu a tištěná kniha.
+S Claudem můžete mluvit slovensky a slovensky umí i web pro rodinu a tištěná kniha.
 
 ## Jak začít
+Potřebujete počítač s Windows nebo macOS, Claude Code a placené předplatné Claude ([podrobnosti](#co-budete-potřebovat)).
 
-1. Nainstalujte skill v Claude Code a restartujte ho:
+1. V Claude Code zadejte postupně tyto dva příkazy, pak ho zavřete a znovu spusťte:
    ```
    /plugin marketplace add gabbocz/rodokmen-skill-kombinovany
    /plugin install rodokmen@rodokmen-kombinovany
    ```
-2. Napište „chci začít rodokmen“, nebo `/rodokmen`.
-3. Řekněte si nejdřív o ukázku. Claude založí rodinu Novákových a pustí její web, takže za pár minut uvidíte, kam to
-   vede. Pak začnete se svou rodinou.
+2. Napište `/rodokmen ukázka`. Claude založí rodinu Novákových a pustí její web, takže za pár minut uvidíte, kam to
+   vede.
+3. Se svou rodinou začnete příkazem `/rodokmen nový`.
+
+### Příkazy
+| Napište | Co se stane |
+|---|---|
+| `/rodokmen` | Claude řekne, kde jste skončili a co navrhuje dál |
+| `/rodokmen nový` | založí rodokmen a začne se vás ptát na rodinu |
+| `/rodokmen hledej` | hledá dál tam, kde to nejvíc pomůže. Přidat můžete [rozsah](#koho-má-claude-hledat) nebo koho: `hledej 2`, `hledej Novákovi` |
+| `/rodokmen přidej` | zařadí fotky, vzpomínky a dokumenty, které přiložíte |
+| `/rodokmen otázky` | připraví otázky pro babičku nebo jiného příbuzného |
+| `/rodokmen web` | obnoví rodinný web a ukáže ho u vás v počítači |
+| `/rodokmen kniha` | sestaví [knihu k tisku](#kniha-k-tisku) |
+| `/rodokmen zkontroluj` | projde, co je v rodokmenu nejisté nebo si odporuje |
+| `/rodokmen zveřejni` | nasadí web za rodinnou otázku |
+
+Všechno jde říct i obyčejnou větou, třeba „mám od mámy nové fotky“.
 
 Máte už strom v MyHeritage nebo v jiném programu? Claude ho načte ze zálohy MyHeritage nebo ze souboru GEDCOM a údaje z něj
 pak ověřuje v matrikách. Hotový rodokmen umí do GEDCOM zase uložit.
@@ -310,12 +367,28 @@ Co čekat:
 
 </details>
 
-**Aktuální verze: 1.16.0 (28. 12. 2026).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
+**Aktuální verze: 2.0.7 (1. 1. 2027).** Opravy z původního skillu jsou převzaté po verzi 0.12.5 včetně. Změny
 po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
+## Jak to probíhá
+| Fáze | Co děláte vy | Co dělá Claude |
+|---|---|---|
+| 0. Příprava | potvrdíte instalaci programů | založí projekt |
+| 1. Rozhovor | vyprávíte, dodáte dokumenty a fotky, zeptáte se příbuzných | zapisuje, čte dokumenty, chystá arch otázek pro příbuzné |
+| 2. Matriky | rozhodujete sporná místa | hledá od nejmladších k nejstarším, čte zápisy, dělá výřezy, přepisy a překlady, radí, co hledat dál |
+| 3. Příběhy a souvislosti | doplníte historky, schválíte texty | píše příběhy rodů, hledá domy, kontext obcí a řemesel |
+| 4. Web | díváte se a říkáte, co upravit | staví web a ukazuje náhled u vás v počítači |
+| 5. Zveřejnění | založíte účet (Cloudflare zdarma), schválíte obsah | nasadí web za rodinnou otázkou |
+| 6. Kniha (volitelně) | řeknete, pro koho je | sestaví PDF k tisku u vás v počítači |
+
+Počítejte s několika večery a s placeným tarifem Claude (oddíl [Co budete potřebovat](#co-budete-potřebovat)).
+Mladší matriky online nejsou, údaje se žádají na matričním úřadě; Claude řekne, kdy je to potřeba.
+Výřezů a snímků časem přibývá. Zeptejte se, kolik místa projekt zabírá: Claude ukáže, co se dá smazat a vytvořit znovu,
+a bez vás nesmaže nic.
+
 ## Co budete potřebovat
-- **Claude Code** (aplikace pro Mac a Windows nebo příkazová řádka) a placené předplatné Claude. Rodokmen spotřebuje
-  dost kreditů: tarif Pro nejspíš stačí jen na vyzkoušení, na celý rodokmen počítejte aspoň s nejnižším tarifem Max.
+- **Claude Code** (aplikace pro Mac a Windows nebo příkazová řádka) a placené předplatné Claude. Práce na rodokmenu
+  spotřebuje velkou část limitu: tarif Pro nejspíš stačí jen na vyzkoušení, na celý rodokmen počítejte aspoň s nejnižším tarifem Max.
   Po dokončení můžete předplatné snížit, web i data vám zůstanou.
 - **macOS nebo Windows** (Windows 11 s Pythonem z python.org a Git Bashem). Linux by měl fungovat, vyzkoušený není.
 - **Python 3, Node.js 22.12 nebo novější, ImageMagick a git.** Nemusíte je instalovat předem: Claude zkontroluje,
@@ -333,22 +406,6 @@ po verzích jsou v [CHANGELOG.md](CHANGELOG.md).
 
 Nastavovat nic nemusíte. Co změnit jde (třeba velikost mezipaměti snímků), je v [docs/nastaveni.md](docs/nastaveni.md);
 stačí o to říct Claudovi.
-
-## Jak to probíhá
-| Fáze | Co děláte vy | Co dělá Claude |
-|---|---|---|
-| 0. Příprava | potvrdíte instalaci programů | založí projekt |
-| 1. Rozhovor | vyprávíte, dodáte dokumenty a fotky, zeptáte se příbuzných | zapisuje, čte dokumenty, chystá arch otázek pro příbuzné |
-| 2. Matriky | rozhodujete sporná místa | hledá od nejmladších k nejstarším, čte zápisy, dělá výřezy, přepisy a překlady, radí, co hledat dál |
-| 3. Příběhy a souvislosti | doplníte historky, schválíte texty | píše příběhy rodů, hledá domy, kontext obcí a řemesel |
-| 4. Web | díváte se a říkáte, co upravit | staví web a ukazuje náhled u vás v počítači |
-| 5. Zveřejnění | založíte účet (Cloudflare zdarma), schválíte obsah | nasadí web za rodinnou otázkou |
-| 6. Kniha (volitelně) | řeknete, pro koho je | sestaví PDF k tisku u vás v počítači |
-
-Počítejte s několika večery a s placeným tarifem Claude (oddíl [Co budete potřebovat](#co-budete-potřebovat)).
-Mladší matriky online nejsou, údaje se žádají na matričním úřadě; Claude řekne, kdy je to potřeba.
-Výřezů a snímků časem přibývá. Zeptejte se, kolik místa projekt zabírá: Claude ukáže, co se dá smazat a vytvořit znovu,
-a bez vás nesmaže nic.
 
 ## Soukromí
 - **Kde data jsou.** Projekt je na vašem počítači. Claude ho ale při práci čte a to, co čte, se posílá ke zpracování
@@ -409,23 +466,29 @@ Při hledání tam jde jen to, co se hledá: jméno, obec nebo rok. Jinam skript
 ## Komunitní sdílení (volitelné)
 Spousta lidí čte tytéž matriky. Claude se proto před otevřením knihy podívá do dvou otevřených projektů:
 [Mapa matrik](https://github.com/ondrnovy/mapa-matrik) (kde v knize začíná který rok nebo ves, bez jmen) a
-[index matrik](https://github.com/pe-pan/matriky-index) (zápisy, které už někdo přečetl). Ušetří to hledání, kredity
+[index matrik](https://github.com/pe-pan/matriky-index) (zápisy, které už někdo přečetl). Ušetří to hledání, váš limit
 i servery archivů. Po prvním kole se vás **jednou** zeptá, jestli může na oplátku sdílet, co sám přečetl:
 orientační body a přepisy zápisů starších 100 let (narození) a 75 let (sňatky, úmrtí), s odkazem na snímek. Výřezy,
 fotky, údaje od rodiny ani závěry rodokmenu se nesdílí. Účet nepotřebujete (posílá se přes sběrnou schránku Mapy
 matrik, máte-li GitHub, tak i pod vaším účtem); když řeknete ne, už se neptá. Podrobnosti: [skills/rodokmen/reference/sdileni.md](skills/rodokmen/reference/sdileni.md).
 
 ## Původ
-Po předcích vychází ze skillu [**Rodokmen** od Jindřicha Šaršona](https://github.com/sarsonj/rodokmen-skill) (licence MIT). On
-vymyslel postup, nástroje pro archivy a první verzi webu; bez jeho práce by tahle verze nevznikla. Výzkumné postupy
-a základ tištěné knihy pocházejí z forku [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill) (borisbosiak, MIT).
-Kdo co napsal, je v [NOTICE](NOTICE).
+Po předcích je dnes samostatný projekt. Web je napsaný znovu kolem lidí, příběhů a míst a s ním tu vznikl celý strom, stránky
+domů, U nás v rodině, příčiny úmrtí, Co hledat dál, obnova fotek a přísnější pravidla pro to, kdy je předek doložený.
 
-Tahle verze vyrostla na jednom velkém rodokmenu (230 předků, 92 sezení). Přidala web postavený kolem lidí, příběhů a míst,
-knihu, přísnější pravidla pro doložení předka, větší šetrnost k archivům a další prameny. Srovnání obou skillů, přehled
-pramenů, dat a nástrojů a to, co jde převzít samostatně, je v [docs/co-je-jinak.md](docs/co-je-jinak.md).
+Stojí na práci dalších lidí a bez nich by nevznikl:
+- **[Jindřich Šaršon](https://github.com/sarsonj)** napsal původní skill [Rodokmen](https://github.com/sarsonj/rodokmen-skill). Od něj je postup od rozhovoru po
+  web, první nástroje pro archivy a jejich brzda a formát dat.
+- **[Boris](https://github.com/borisbosiak)** a jeho [rodokmen v2](https://github.com/borisbosiak/rodokmen-skill): metoda pro
+  stěhující se slovenské rodiny, slovenská jména a prameny, výzkumné postupy a základ tištěné knihy.
+- **Další přispěvatele** a převzaté části vyjmenovává [NOTICE](NOTICE).
 
-## Co je v repozitáři
+Všechno je pod licencí MIT. Podrobné srovnání s původním skillem a to, co jde převzít samostatně, je
+v [docs/co-je-jinak.md](docs/co-je-jinak.md).
+
+<details>
+<summary><b>Co je v repozitáři</b></summary>
+
 | Cesta | Co tam je |
 |---|---|
 | `skills/rodokmen/SKILL.md` | hlavní návod pro Clauda: fáze práce, pravidla kvality, šetrnost k archivům |
@@ -439,6 +502,8 @@ pramenů, dat a nástrojů a to, co jde převzít samostatně, je v [docs/co-je-
 
 Váš rodokmen žije ve vlastní složce projektu (`data/`, `vyrezy/`, `web/`, `kniha/`), ne v tomto repozitáři.
 
+</details>
+
 ## Zpětná vazba
 Tohle je hobby projekt a rozvíjím ho ve volném čase. Na issues a PR odpovídám, když se k nim dostanu, někdy i za pár
 týdnů. Kdo chce cokoli převzít do svého forku, klidně (MIT), jen prosím s uvedením zdroje.
@@ -449,3 +514,12 @@ soukromě podle [SECURITY.md](SECURITY.md), jak přispět, je v [CONTRIBUTING.md
 
 ## Licence
 [MIT](LICENSE): smíte skill volně používat, upravovat a šířit dál, jen zachovejte uvedení autorů.
+
+## In English
+[Live demo](https://predci.lunashirley.work/en/). A Claude Code skill that builds a family tree from Czech and Slovak parish registers and turns it into a private
+family website and a printed family book. Ask where to look next and it finds the one uncertain link that carries the most ancestors,
+then the record that would settle it. It speaks Czech (and Slovak in conversation) and knows the archives of both countries,
+including Hungarian-language records from before 1918. Setup for Google Antigravity
+and OpenAI Codex is included but not yet tested in either app. It began with
+[Jindřich Šaršon's Rodokmen](https://github.com/sarsonj/rodokmen-skill) and has since grown its own website, most of its tools and,
+with help from [Boris](https://github.com/borisbosiak/rodokmen-skill), Slovak research (MIT).

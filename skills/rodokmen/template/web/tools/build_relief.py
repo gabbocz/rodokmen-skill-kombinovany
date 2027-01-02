@@ -21,8 +21,8 @@ import numpy as np
 from PIL import Image
 
 Z = 10
-LAT0, LAT1 = 48.55, 51.06     # south, north: the whole Czech Republic; narrow to your villages for a sharper picture
-LON0, LON1 = 12.09, 18.86     # west, east
+LAT0, LAT1 = 47.70, 51.90     # south, north: the Czech Republic with room around it, so a border village can reach the middle of the map; narrow to your villages for a sharper picture
+LON0, LON1 = 10.90, 20.10     # west, east
 LAT_C = 49.8
 SCALE = 1.5                   # output pixels per source pixel (smooth upsampling of the shaded result)
 MAX_PIXELS = 5.5e6            # keeps the file a few hundred kB however far coverage() widens
@@ -57,6 +57,8 @@ def villages():
 
 def coverage(user, places):
     """(west, east, south, north) that fills every pane in PANES, never smaller than the user's bounds."""
+    if not places:       # nothing to fit the views to yet: exactly the bounds above, as sharp as they allow
+        return user
     w0, e0, s0, n0 = user
     kx, ky = math.cos(math.radians(LAT_C)) * 111.195, 111.195
     out = user

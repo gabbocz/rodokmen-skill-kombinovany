@@ -1,7 +1,7 @@
 ---
-// "Od tvé poslední návštěvy: …" under the home introduction: what Co přibylo gained since this device last saw the
-// home page or opened Co přibylo (scripts/visit.js). Corrections are not news. The inline script runs before the
-// first paint, so the line never pushes the page down.
+// The notice at the top of Domů: what Co přibylo gained since this device was last here (scripts/visit.js). Nothing
+// new, or already read there: no notice. Corrections are not news. The inline script runs before the first paint, so
+// the line never changes under the reader's eyes.
 import { DAYS, dayRow } from '../lib/novinky';
 import { link } from '../lib/links';
 import { useT, type Lang } from '../i18n';
@@ -15,18 +15,18 @@ const data = JSON.stringify({ days: DAYS.map(dayRow), words, text: t('home.since
 ---
 {DAYS.length > 0 && (
   <Fragment>
-    <p class="h-since" id="h-since" data-since={data} hidden><span></span> <a class="more" href={link.news(lang)}>{t('sub.archive_news')} <span class="arrow" aria-hidden="true"></span></a></p>
+    <a class="h-news" id="h-news" href={link.news(lang)} data-since={data} hidden><i aria-hidden="true"></i><span></span> <b>{t('sub.archive_news')} <span class="arrow" aria-hidden="true"></span></b></a>
     <script is:inline set:html={visitJs} />
     <script is:inline>
       (function () {
-        var el = document.getElementById('h-since'), d = JSON.parse(el.dataset.since);
+        var el = document.getElementById('h-news'), d = JSON.parse(el.dataset.since);
         var rules = new Intl.PluralRules(document.documentElement.lang);
         var show = function () {
           var note = ftVisit.next(ftVisit.load(), d.days, Date.now());
           var parts = ftVisit.gained(note.since, d.days).map(function (n, i) {
             return n ? (d.words[i][rules.select(n)] || d.words[i].other).replace('{n}', n) : '';
           }).filter(Boolean);
-          el.firstElementChild.textContent = d.text.replace('{what}', parts.join(', '));
+          el.querySelector('span').textContent = d.text.replace('{what}', parts.join(', '));
           el.hidden = !parts.length;
           // A prerendered page has not been seen yet (scripts/shown.ts): it counts only once shown.
           if (!document.prerendering) ftVisit.save(note);
@@ -40,8 +40,11 @@ const data = JSON.stringify({ days: DAYS.map(dayRow), words, text: t('home.since
 )}
 
 <style>
-  .h-since { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-3); margin: var(--sp-4) 0 0;
-    font-size: var(--fs-small); color: var(--ink-2); }
-  .h-since[hidden] { display: none; }
-  .h-since a { display: inline-flex; align-items: center; min-height: var(--target); gap: var(--sp-2); }
+  .h-news { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--sp-3); min-height: 40px; padding: 4px var(--gutter);
+    background: var(--accent-wash); color: var(--ink-2); font: 400 var(--fs-small)/1.4 var(--font-sans); text-decoration: none; }
+  .h-news:hover b { text-decoration: underline; }
+  .h-news b { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .h-news[hidden] { display: none; }
+  .h-news i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  @media (max-width: 767.98px) { .h-news { justify-content: flex-start; } .h-news { flex-wrap: nowrap; } .h-news > span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
 </style>

@@ -1,12 +1,12 @@
 ---
-// Vzpomínky (/pribehy/vzpominky/): every family memory (data/vzpominky.json), grouped by the person it is about in
-// tree order, each group headed by a link to that person. Each memory is printed once, under the first of its people
-// in tree order, with links to the others; #<slug> (a heading, or a mark on the memory) still lands on a memory of
-// every person. Same quote style and credit logic as the
-// Vzpomínky section of a person page (components/person/Memories.astro); that section stays where it is.
+// Vzpomínky (/pribehy/vzpominky/): every family memory (data/vzpominky.json), grouped by the person it is about, the
+// people by birth, oldest first, under their century; the relation under a name follows the picked viewer. Each memory is
+// printed once, under the first of its people in tree order, with links to the others; #<slug> (a heading, or a mark on
+// the memory) still lands on a memory of every person. Same quote style and credit logic as the Vzpomínky section of a person page (components/person/Memories.astro); that section stays where it is.
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import SubNav from '../components/SubNav.astro';
+import VoiceClip from '../components/VoiceClip.astro';
 import TrNote from '../components/TrNote.astro';
 import '../styles/person.css';
 import '../styles/pribehy.css';
@@ -31,28 +31,36 @@ const order = (s: string) => site.people[s]?.k ?? 1e6;
 const printed = mems.map((m) => ({ ...m, ppl: [...new Set(m.people)].filter((s) => who(s)).sort((a, b) => order(a) - order(b)) })).filter((m) => m.ppl.length);
 const groups = [...new Set(printed.map((m) => m.ppl[0]))].sort((a, b) => order(a) - order(b))
   .map((s) => ({ w: who(s)!, items: printed.filter((m) => m.ppl[0] === s) }));
+// By birth, oldest first, under a heading per century: an order that is the same for everyone who looks.
+const bornIn = (w: NonNullable<ReturnType<typeof who>>) => Number(yearsOf(w, 'cs').match(/\d{4}/)?.[0]) || null;
+const dated = groups.map((g) => ({ ...g, y: bornIn(g.w) })).sort((a, b) => (a.y ?? 9999) - (b.y ?? 9999));
+const centuries = [...new Set(dated.map((g) => (g.y ? Math.ceil(g.y / 100) : null)))]
+  .map((c) => ({ c, name: c ? t('filter.century_n', { n: String(c) }) : t('facts.no_year_h'), groups: dated.filter((g) => (g.y ? Math.ceil(g.y / 100) : null) === c) }));
 // People with no group of their own get their anchor on the first memory that names them.
 const marked = new Set(groups.map((g) => g.w.slug));
 const marks = new Map(groups.flatMap((g) => g.items).map((m) => [m.id, m.ppl.filter((s) => !marked.has(s) && !!marked.add(s))]));
 const tellerViewers = [...new Set(mems.map((m) => m.tv).filter((x): x is string => !!x))];
 const viewerCss = tellerViewers.map((v) => `html[data-viewer="${v}"] .mem[data-tv="${v}"] .mem-by-me{display:block}html[data-viewer="${v}"] .mem[data-tv="${v}"] .mem-by-else{display:none}`).join('');
 const tellers = [...new Set(mems.map((m) => m.teller.slug).filter((x): x is string => !!x))];
-const relData = addMemRel(relationMap(tellers, lang), tellers);
+const relData = addMemRel(relationMap([...tellers, ...groups.map((g) => g.w.slug)], lang), tellers);
 const relJson = JSON.stringify(relData).replace(/</g, '\\u003c');
 const notes = pageNote(mems.map((m) => m.loc));
 ---
 <Base lang={lang} path="/pribehy/vzpominky/" nav="stories" title={t('memories.title')}>
   <div class="wrap">
-    <PageHead lang={lang} crumb={[{ label: t('nav.stories'), href: link.stories(lang) }]} title={t('memories.title')}>
+    <PageHead lang={lang} title={t('memories.title')}>
+      <SubNav slot="tabs" lang={lang} section="stories" current="memories" />
       <p class="muted num">{t.n('n.memories', printed.length)}</p>
       <TrNote lang={lang} notes={notes} />
     </PageHead>
-    <SubNav lang={lang} section="stories" current="memories" />
     {viewerCss && <style is:inline set:html={viewerCss} />}
     <div data-pagefind-body data-pagefind-meta="typ:story">
-      {groups.map(({ w, items }) => (
-        <section class="sec mem-group" style={lineVars(w.line)}>
-          <div class="sec-h"><h2 id={w.slug}><a href={`${link.person(lang, w.slug)}#vzpominky`}>{w.name}</a> <span class="num muted">{yearsOf(w, lang)}</span></h2></div>
+      {centuries.map(({ c, name, groups }) => (
+      <section class="sec" aria-labelledby={`stoleti-${c}`}>
+        <div class="sec-h"><h2 id={`stoleti-${c}`}>{name}</h2></div>
+        {groups.map(({ w, items }) => (
+        <article class="mem-group" style={lineVars(w.line)}>
+          <h3 id={w.slug}><a href={`${link.person(lang, w.slug)}#vzpominky`}>{w.name}</a> <small data-rel={w.slug} hidden={!relData.nobody[w.slug]}>{[relData.nobody[w.slug]].flat()[0]}</small><span class="num muted">{yearsOf(w, lang)}</span></h3>
           <div class="memories">
             {items.map((m) => (
               <figure class="mem" data-tv={m.tv}>
@@ -60,6 +68,7 @@ const notes = pageNote(mems.map((m) => m.loc));
                 <blockquote class="mem-q" lang={m.loc.cz ? 'cs' : undefined}>
                   <p set:html={quote(m.loc.text, m.loc.verbatim, m.loc.cz ? 'cs' : lang)} />
                 </blockquote>
+                <VoiceClip memory={m} lang={lang} />
                 <figcaption class="mem-by" data-pagefind-ignore>
                   <span class="mem-by-else" set:html={`${m.by}, <span class="num">${m.year}</span>`} />
                   {m.tv && <span class="mem-by-me" set:html={t('memory.mine', { year: `<span class="num">${m.year}</span>` })} />}
@@ -76,7 +85,8 @@ const notes = pageNote(mems.map((m) => m.loc));
               </figure>
             ))}
           </div>
-        </section>
+        </article>))}
+      </section>
       ))}
     </div>
   </div>

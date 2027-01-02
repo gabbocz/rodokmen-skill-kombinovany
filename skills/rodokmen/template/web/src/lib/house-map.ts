@@ -5,4 +5,4 @@ import { site } from './site';
 type H = { place?: string; mapa?: { obrazek?: string; georef?: unknown } | null };
 
 export const hasMap = (h: H) => !!(h.place && h.mapa?.obrazek && h.mapa.georef);
-export const mapSlugs = () => [...new Set((site.houses.domy as H[]).filter(hasMap).map((h) => h.place!))];
+export const mapSlugs = () => [...new Set((site.houses.domy as H[]).filter(hasMap).map((h) => h.place!))].filter((slug) => site.places.some((p) => p.slug === slug));

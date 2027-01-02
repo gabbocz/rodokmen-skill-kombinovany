@@ -55,7 +55,7 @@ P = {
 - `SIDE` – sourozenci a další příbuzní: `dict(k=<číslo předka>, n="Josef Novák (1865–1920)", t="text", r=[klíče])`.
   Zemřelý bez známého roku má v závorce `(†)`; kdo může žít, viz `soukromi.md`.
   `SIDE` je na webu: nedoloženou rodinu nech v deníku, do `SIDE` ji dej jen se souhlasem uživatele a výslovně jako stopu.
-- `ISSUES` – dvojice `("Otázka", "Vyřešeno D. M. RRRR: … / Hypotéza: … / Otevřené: …")` → stránka „Co hledáme“ (vyřešené
+- `ISSUES` – dvojice `("Otázka", "Vyřešeno D. M. RRRR: … / Hypotéza: … / Otevřené: …")` → stránka „Stále zkoumáme“ (vyřešené
   zůstanou ve sbaleném bloku, nejnovější nahoře; datum u „Vyřešeno“ ukáže, kdy).
   Otevřené otázce přidej třetí položku, **text pro rodinu**: `("Otázka", "Otevřené: … (52), sn. 214 …", "Jan se narodil…")`. Web pak
   ukáže ji a pracovní stav zůstane jen v datech (odkazy na osoby se hledají dál podle něj). Piš 3–8 vět běžnou češtinou: co víme,
@@ -64,6 +64,12 @@ P = {
   Jde na web – nepiš sem citlivé věci (příčiny úmrtí, rodinné spory) bez souhlasu.
 - `HYPOTEZY` – `dict(rod=8, nadpis="…", text="…", polozky=[("jméno", "text")], zaznamy=[klíče])` → stránka rodu.
 - `SAME = {350: 140}` – předek, který je v rodokmenu dvakrát (alias → hlavní číslo; alias v `P` může mít `f=["TÁŽ OSOBA jako 140"]`).
+- `SOUROZENCI` – zemřelí sourozenci předků a jejich děti do stromu: `"anna-1888": dict(n="Anna Nováková", sex="F",
+  rodice=[14, 15], vazba="doc", nar="24. 9. 1888", um="10. 1. 1889", mrtve=True, r=[klíče], t="text")`. Povinné jsou
+  `n` (nepojmenované dítě `""`), `sex`, `rodice` = `[otec, matka]` (číslo předka, id ze `SOUROZENCI`, nebo `None`) a
+  `vazba` = jistota vazby k rodičům (jako `st`). `PROHLEDANO = {(14, 15): "1860–1885, 1890", ("anna-1888", None): "1908–1930"}` = prošlé ročníky u páru
+  nebo u sourozence, čte je `dalsi.py --sourozenci` a `--deti-sourozencu`.
+  `None` = rodič neznámý; víš-li, že druhého rodiče mají jiného, přidej `polorody=True`. `SIDE` se do stromu nekreslí.
 - `ZIJICI` – žijící příbuzní pro stránky „Naše rodina dnes“ a pro „Kdo jsi?“:
   `dict(id="petr", n="Petr Novák", y=1976, sex="M", rodice=[2, 3], partner="jana")`, dítě `dict(id="ema", n="Ema",
   sex="F", minor=True, rodice=["petr", "jana"])`. **Povolená jsou jen tato pole** (soukromí daným tvarem, `kontrola.py`
@@ -129,6 +135,9 @@ jen ji výraz `re` nechytí ve skloňovaném tvaru („v Přesece“ × `Přesek
 `[{"img": "foto_svatba_1919", "popis": "Svatba Jana a Josefy, Holice 1919.", "osoby": [8, 9]}]` – `popis` je na webu
 vidět jako popisek, vyplň ho (stejně jako `t` u bočních příbuzných).
 Obrázek ulož přes `vyrez.py dokumenty/<sken>.jpg foto_svatba_1919` (vznikne `vyrezy/` i `zdroje/`).
+Fotka jediného člověka s klíčem od `foto_` je jeho portrét v čele stránky i ve stromu, první v souboru.
+V `osoby` proto uveď všechny na fotce, i žijící. Kdo je jen na společné fotce nebo na ní má malou tvář, tomu ji vyřízni zvlášť
+(`foto_portret_<jmeno>`, `"jen_portret": true`): má přednost a mezi fotky ani do Co přibylo nejde.
 
 ## `web.json` – nastavení webu
 Viz `web.md`. Nezvyklé, ale v zápisu ověřené hodnoty (`matriky.md`), ať je `kontrola.py` dál nehlásí:
@@ -140,14 +149,15 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
 - `vzpominky.json` – vyprávění rodiny (`rodina.md`): `{"vzpominky": [{"id": "babicka-obchod", "osoby": [12, 13],
   "vypravi": 3, "kdy": "2026-11-07", "doslova": true, "text": "…", "zdroj": "udaje_od_rodiny.md, blok 13",
   "zajimavost": "<id nadpisu v zajimavosti.md>", "domy": ["holice-112"]}]}`. `osoby` a `vypravi` = číslo předka nebo id
-  ze `ZIJICI`/`PARTNERI`; `doslova: true` = citát, web ho nemění; `zdroj` na web nejde. Id zajímavosti = nadpis bez
+  ze `ZIJICI`/`PARTNERI`; `doslova: true` = citát, web ho nemění; `zvuk` = nahrávka (`rodina.md`); `zdroj` na web nejde. Id zajímavosti = nadpis bez
   diakritiky malými písmeny s pomlčkami (nejvýš 60 znaků).
-- `domy.json` – domy předků na mapách stabilního katastru (`portaly.md` → Starší prameny):
+- `domy.json` – dějiny domů, každý má na webu stránku (`portaly.md` → Dějiny domu; dům bez karty ji dostane, když o něm mluví aspoň dva fakty):
   `{"nadpis", "uvod": [], "jak_cist", "domy": [{"id": "holice-112", "obec": "Holice", "cp": 112, "doba": "1820 až 1845",
   "stav": "nalezeno" | "cekame", "stav_text", "lidi": [{"k": 8, "text": "…"}], "kontext": "… {8} …",
   "mapa": {"obrazek": "/domy/holice_112.jpg", "popis", "zdroj", "odkaz", "georef": {"dnes": "Holice čp. 112",
   "ruian": [kód], "presnost_m": 30, "metoda", "body": [{"px": [x, y], "lat", "lon", "co": "levý horní roh"}]}},
-  "majitele": {"zdroj", "rada": [{"rok": 1739, "kdo": "…", "jak": "koupí", "sken": "G 624 fol. 229"}]}}],
+  "majitele": {"zdroj", "rada": [{"rok": 1739, "kdo": "…", "jak": "koupí", "sken": "G 624 fol. 229"}]},
+  "udalosti": [{"rok": 1866, "co": "dům vyhořel", "zdroj": "kronika obce, s. 41"}]}],
   "pozdejsi": [{"obec", "cp", "text", "k"}]}`. Body `georef`: aspoň tři rohy výřezu (levý horní, pravý horní, levý
   dolní) v pixelech výřezu a WGS84, volitelně „dům: …“. Z nich `tools/dnes_domy.py` udělá dnešní ortofoto ve stejném
   výřezu (posuvník tehdy/dnes) a `tools/stara_mapa.py` mapu II. vojenského mapování pod obcí. Obrázek výřezu patří
@@ -155,7 +165,8 @@ nebo `{244@}` (odkaz i s věkem v době události). `kontrola.py` hlídá vzpom�
 - `casova_osa.json` – Doby a události: `{"nadpis", "uvod", "jak_cist", "epochy": [{"id", "nazev", "roky": "1848–1899",
   "barva": "#rrggbb"}], "udalosti": [{"epocha", "d": "1866-07", "typ": "dejiny" | "rodina" | "kus", "nadpis", "text",
   "zdroj", "rok"?, "url"?, "citat"?, "obrazek"?}]}`. `dejiny` = velké dějiny, `rodina` = okamžik ze zápisů, `kus` = barvitý
-  střípek z kroniky nebo novin. Každá karta se zdrojem.
+  střípek z kroniky nebo novin. Každá karta se zdrojem. Překrývají-li se na webu doby, patří událost do té, jejíž `id`
+  z `doby.json` má v `epocha`.
 - `koreny.json` – karty příjmení a krajů: `{"regiony": [{"id", "nazev", "obce": [], "barva"}], "prijmeni": [{"id",
   "jmeno", "region", "obec", "typ", "nejstarsi": {"k": 240, "text"}, "dnes"?, "vyznam"?, "zajimavost"?, "pozor"?}]}`.
   Význam jména jen se zdrojem; „dnes“ podle veřejných statistik příjmení (kdejsme.cz); co nevíme, řekni rovnou.
@@ -197,8 +208,8 @@ v `dokumenty.json` a `web.json`, odkazy `{244}` a adresy osob ve všech textech.
 ## Import rodinného stromu (Fáze 1)
 - **GEDCOM** (`.ged`, export z MyHeritage/Geni/FamilySearch): `python3 -I tools/ged_import.py dokumenty/strom.ged "Jméno Příjmení"`
   vypíše předky s čísly, všechny události a poznámky a **frontu zápisů** (nejmladší známá událost u každého předka,
-  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py` se stavem `fam`; **u cizího
-  stromu ho změň na `mh`** (u lidí, které nezná sama rodina). Nástroj hlásí adoptivní a dvojí rodiče: rozhodni s rodinou. Poznámky ve stromu bývají plné rodinných historek –
+  a jestli už je v archivu). `--osoby` dá kostru pro `osoby.py` se stavem `fam`, a `mh` u toho,
+  kdo má za zdroje jen cizí stromy. **Je-li cizí celý strom, změň na `mh` všechny**, které nezná sama rodina. Nástroj hlásí adoptivní a dvojí rodiče: rozhodni s rodinou. Poznámky ve stromu bývají plné rodinných historek –
   přečti je a vytěž do `udaje_od_rodiny.md`.
   Jméno nemusí být jedinečné: spusť nejprve výpis osob bez jména a kořen zadej jako GEDCOM ID (`@I42@`). Import je
   podklad k ručnímu převzetí, osoby do projektu nepřidává; počet osob ve stromu není počet nových osob projektu.
@@ -228,7 +239,7 @@ mimo `mista.json`: obec přidej (`mista.py pridej`), fakt přepiš v `data/osoby
 (co nepoznáš – je „Barbora“ obec, nebo jméno? – se zeptej uživatele). Export místo nehádá: sňatek, u kterého nejde
 poznat, kde obec končí, vyváží bez místa (text v poznámce) a vypíše ho pod „Sňatky bez místa“ – oprav a export zopakuj.
 Vypíše i úmrtí s doplňkem nebo poznámkou bez „příčina:“ – projdi je a příčinu úmrtí („nalezen utonulý“, „(zápal plic)“)
-označ `příčina: …`; věk, pohřeb a poznámky ke zdroji nech, jak jsou.
+označ `příčina: …` (seznam i s těmi ze zápisů dá `dalsi.py --priciny`, viz `zdravi.md`); věk, pohřeb a poznámky ke zdroji nech, jak jsou.
 `python3 -I tools/ged_export.py` → `pracovni/rodokmen.zip`: `rodokmen.ged` (GEDCOM 5.5.1, UTF-8) a složka `media/`
 s výřezy zápisů, rodinnými fotkami a portréty (dokument s „portrét“ v názvu a jednou osobou je její hlavní fotka). ZIP se **rozbalí** (`rodokmen.ged` a `media/` vedle sebe) a importuje
 se `.ged` – obrázky si program načte podle relativních cest (Gramps ano, **Family Tree Builder ne**). **Pro import
@@ -265,12 +276,12 @@ U `--slozka` nahradí `--prepsat` jen `rodokmen.ged` a `media/`; složku s jiný
   stav `st` → kvalita citací a poznámka „Původ údajů“. `LINES`, `ISSUES` a `HYPOTEZY` se nevyvážejí.
 - Prameny: svazek = `SOUR` (archiv jako `REPO`), zápis = citace se snímkem, shrnutím, přepisem a výřezem. Zápis se cituje
   u události jen při shodě druhu a roku – křest syna v `r` otce není otcovo narození, ten se cituje u osoby.
-- **Soukromí:** žijící (poznámka „Žijící…“, bez úmrtí a narození v posledních 100 letech) a zemřelí před méně než 30 lety
-  zůstanou jen jako „Žijící osoba“, resp. „Chráněná osoba“ u zemřelých (vazby bez údajů, fotek a zápisů). U lidí z posledních ~100 let se vynechá poznámka
-  a příčina úmrtí, boční příbuzní z té doby a dokumenty s chráněnou osobou také. Zápis, ve kterém je i chráněná osoba,
+- **Soukromí:** žijící (poznámka „Žijící…“, bez úmrtí a narození v posledních 100 letech) zůstanou jen jako „Žijící osoba“
+  (vazby bez údajů, fotek a zápisů); boční příbuzní, kteří můžou žít, dokumenty s žijícím a poznámky, které ho jmenují, se
+  vynechají. **Zemřelí jdou celí, i nedávní a s příčinou úmrtí – řekni to předem.** Zápis, ve kterém je i žijící,
   jde bez obrázku a přepisu – souhrn ho vypíše ke kontrole. `udaje_od_rodiny.md` se nevyváží.
 - **Před exportem se vždy zeptej, jestli má export obsahovat i žijící osoby** (a kam soubor půjde). Vysvětli rozdíl:
-  bez nich jsou žijící a nedávno zemřelí jen „Žijící / Chráněná osoba“ (údaje si uživatel doplní ručně); s nimi (`--zijici`) jsou
+  bez nich jsou žijící jen „Žijící osoba“ (údaje si uživatel doplní ručně); s nimi (`--zijici`) jsou
   v souboru jejich jména, data, místa, poznámky i fotky. Nahráním do cizí služby (MyHeritage, Ancestry…) je dostane
   i ta služba – u vlastního stromu je MyHeritage ostatním skrývá, ale data u ní budou. Výchozí odpověď je „ne“;
   `--zijici` použij jen na výslovné „ano“ a připomeň souhlas dotčených (`soukromi.md`). Na web takový soubor nepatří.

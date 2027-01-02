@@ -73,6 +73,8 @@ SKIP = ("node_modules", "dist", ".astro", "__pycache__")
 PREVOD = "prevod_nedokoncen"   # v .skill_sablona/: projekt ze starší verze se teprve převádí (zmizí, až převod doběhne)
 SABLONA = ".skill_sablona"   # kopie šablony, ze které projekt vznikl (základ pro tříčestnou aktualizaci)
 CEKAJICI = "cekajici.json"   # v .skill_sablona/: návrhy z konfliktů, které čekají na --vyreseno
+# Reliéf pod mapou míst: jakmile si projekt vyrobí vlastní (build_relief.py), výchozí ho nenahradí ani nehlásí.
+VLASTNI_RELIEF = {"web/public/mista/relief.webp", "web/src/lib/relief.json"}
 VZDY_SABLONA = {"web/package-lock.json"}   # mění ho npm install, ne uživatel: neslučovat, vzít nový (starý do zálohy)
 NEROZLISUJE = os.name == "nt" or sys.platform == "darwin"   # disk běžně nerozlišuje velikost písmen
 
@@ -213,7 +215,7 @@ def navrh(dst, cek, jmeno, nova_zal, nova):
 def aktualizuj(src, dst, cast, jmena, zaloha, vysl, stary, cek):
     """Aktualizuje dst/cast podle tří verzí: původní šablona (dst/.skill_sablona/cast), projekt a nová šablona
     (soubory `jmena` ze src). Soubory, které nová šablona už nemá, jen hlásí
-    (neupravené stránky ve web/src/pages/ smaže). Uloženou šablonu posune jen tam, kde se
+    (neupravené ve web/src/ smaže). Uloženou šablonu posune jen tam, kde se
     nová verze do projektu dostala; návrhy z konfliktů zapíše do cek. stary=True: projekt bez .skill_sablona/.
     Výsledek přidá do vysl[kategorie]."""
     puvodni = os.path.join(dst, SABLONA, cast)
@@ -242,6 +244,9 @@ def aktualizuj(src, dst, cast, jmena, zaloha, vysl, stary, cek):
         cek.pop(jmeno, None)
         nase = lf(cti(out)) if os.path.isfile(out) and not os.path.islink(out) else None
         zaklad = lf(cti(puv)) if os.path.isfile(puv) else None
+        if jmeno in VLASTNI_RELIEF and nova is not None and nase is not None and nase not in (zaklad, lf(nova)):
+            vysl["ponechano"].append(jmeno)
+            continue
         if (jmeno in VZDY_SABLONA and nova is not None and nase is not None and zaklad is not None
                 and nase not in (zaklad, lf(nova)) and zaklad != lf(nova)):   # změnil ho npm i šablona
             if not zalohuj(dst, puvz, z=out):   # bez zálohy nepřepisovat
@@ -252,8 +257,8 @@ def aktualizuj(src, dst, cast, jmena, zaloha, vysl, stary, cek):
             vysl["prepsano"].append(jmeno + " (generuje npm, starý v záloze puvodni/)")
             continue
         if nova is None:   # šablona soubor odstranila: nic nemazat, hlásit, dokud ho --vyreseno nepřevezme
-            # Výjimka jsou neupravené stránky: co zůstane v src/pages, z toho Astro dál staví web.
-            if jmeno.startswith("web/src/pages/") and nase is not None and nase == zaklad:
+            # Výjimka jsou neupravené soubory webu: ze stránek by Astro dál stavělo web a staré testy by padaly.
+            if jmeno.startswith("web/src/") and nase is not None and nase == zaklad and zalohuj(dst, puvz, z=out):
                 os.remove(out)
                 os.remove(puv)
                 for slozka, koren in ((os.path.dirname(out), os.path.join(dst, cast)), (os.path.dirname(puv), puvodni)):
@@ -598,6 +603,9 @@ def main():
         src = os.path.join(SKILL, "template", "ukazka_kniha")   # mapové podklady knihy, aby ukázka nepotřebovala síť
         if os.path.isdir(src):
             copy_tree(src, os.path.join(dst, "kniha", "podklady"), dst)
+        src = os.path.join(SKILL, "template", "ukazka_texty")   # životopis a text rodu, jak je pro knihu píše Claude
+        if os.path.isdir(src):
+            copy_tree(src, os.path.join(dst, "kniha", "texty"), dst)
     vysl = {k: [] for k in ("prepsano", "zalohovano", "slouceno", "ponechano", "smazano", "odstraneno", "vyrazeno", "konflikt")}
     prevod = os.path.join(dst, SABLONA, PREVOD)
     stary = not os.path.isdir(os.path.join(dst, SABLONA)) or os.path.isfile(prevod)   # projekt ze starší verze (nebo nový)
@@ -616,7 +624,7 @@ def main():
     if not jen_nastroje:
         aktualizuj(sablona_webu, dst, "web", soubory_webu, zaloha, vysl, stary and not novy_web, cek)
     if novy_web:
-        print("Web: nový rodinný web (Strom, Příběhy, Místa, Archiv, Kdo jsi?, Doplnit) nahradil starý. Starý web i s vlastními\n"
+        print("Web: nový rodinný web (Rodokmen, Příběhy, Místa, Archiv, Kdo jsi?, Doplnit) nahradil starý. Starý web i s vlastními\n"
               f"  úpravami je v {novy_web}; vlastní úpravy vzhledu je potřeba udělat znovu (reference/web.md). Data zůstala.\n"
               "  Ve web/ spusť npm install, pak npm run nahled. Nasazení: reference/web.md (Cloudflare má novou bránu;\n"
               "  na Netlify web znovu propoj: npx netlify-cli link).")
@@ -668,7 +676,7 @@ def main():
                      ("slouceno", "Sloučeno (vlastní úpravy i změny šablony)"),
                      ("ponechano", "Ponecháno (vlastní úpravy, šablona beze změny)"),
                      ("smazano", "Smazáno v projektu, ponecháno smazané (šablona beze změny)"),
-                     ("vyrazeno", "Smazané stránky, které šablona už nemá (byly beze změny)"),
+                     ("vyrazeno", "Smazané soubory webu, které šablona už nemá (byly beze změny)"),
                      ("odstraneno", "Šablona už nemá – zkontrolujte, případně smažte ručně a spusťte --vyreseno"),
                      ("konflikt", "Ke kontrole (soubor zůstal beze změny, nová verze je v "
                       + os.path.join(zaloha, "nova_sablona") + "; u konfliktu sloučení s gitem vedle i návrh se"
@@ -682,6 +690,8 @@ def main():
               f"  python3 -I {os.path.abspath(__file__)} {dst} --vyreseno <soubor> [--vyreseno <soubor> …]")
     if any(f.startswith("web/") for k in ("prepsano", "zalohovano", "slouceno") for f in vysl[k]):
         print("Ve web/ pak `npm install` a `npm run data`.")
+    if any(f.startswith("web/") for f in vysl["konflikt"]):
+        print("POZOR: dokud soubory webu ze seznamu Ke kontrole nesloučíte, web se nejspíš nesestaví: část je nová a část stará.")
 
 
 if __name__ == "__main__":

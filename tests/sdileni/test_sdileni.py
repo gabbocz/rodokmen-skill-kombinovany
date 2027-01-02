@@ -106,7 +106,7 @@ sdileni.INDEX_KOPIE = os.path.join(sdileni.CACHE, "index.db")
 os.makedirs(sdileni.CACHE)
 sdileni._stahni_json = cast_indexu
 sdileni.json_z = lambda url: KNIHY if url.endswith("knihy.json") else None
-sdileni.stahni = lambda url, max_stari=0: OCR if url.endswith("ocr-pero.tsv") else UVOD if url == sdileni.INDEX + "/" else None
+sdileni.stahni = lambda url, max_stari=0: OCR if url.endswith("ocr-pero.tsv.gz") else UVOD if url == sdileni.INDEX + "/" else None
 json.dump({"ch": {"url": "https://aron.vychodoceskearchivy.cz/apu/1a6d0b5c-5f05"}}, open("data/svazky.json", "w"))
 json.dump([{"klic": "a1755", "svazek": "ch", "snimek": 300, "druh": "N", "datum": "27. 1. 1755"}], open("data/zaznamy.json", "w"))
 json.dump({"Choceň": {"re": "Choc(eň|ni|ně)", "lat": 50, "lon": 16}}, open("data/mista.json", "w", encoding="utf-8"), ensure_ascii=False)

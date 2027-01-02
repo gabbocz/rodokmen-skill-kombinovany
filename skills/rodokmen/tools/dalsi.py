@@ -6,13 +6,19 @@ Použití (z kořene projektu):
   dalsi.py [--vetev <číslo>] [--pocet N]  -> pořadí cílů; --vetev = jen předci téhle osoby (3 = matčina strana)
   dalsi.py <číslo osoby>                  -> karta cíle: okna let, co který zápis rozhodne, jmenovci, tvary jména,
                                              co už se hledalo, hotové dotazy do indexů
+  dalsi.py --sourozenci [--vetev <číslo>] [--pocet N]       -> rozsah 2: u kterých párů hledat další děti a v kterých letech
+  dalsi.py --deti-sourozencu [--vetev <číslo>] [--pocet N]  -> rozsah 3: u kterých sourozenců předků hledat sňatek a děti
+  dalsi.py --priciny [--vetev <číslo>] [--pocet N]  -> komu ze zemřelých chybí příčina úmrtí a kde ji zjistit
+  dalsi.py --kniha <id svazku nebo „N Obec 1784–1835“> [--pocet N]  -> co z té knihy ještě chceme a které naše rody v ní jsou
+  dalsi.py --zadost <číslo osoby>         -> text žádosti matričnímu úřadu o výpis s příčinou; pošle ho uživatel
 
-Pořadí: 1. nejisté vazby (prob, mh) podle toho, kolik zapsaných předků na nich stojí; předky nad nimi nehledej, dokud
-vazba nedrží. 2. doložení předci, kterým chybí rodič, od nejbližší generace. Okna let jsou odhad z dat (matka 15–48 let,
+Pořadí: 1. nejisté vazby (prob, mh a fam bez zápisu, narodil-li se před víc než 100 lety) podle toho, kolik zapsaných předků
+na nich stojí; předky nad nimi nehledej, dokud vazba nedrží. 2. předci, kterým chybí rodič, od nejbližší generace. Okna let jsou odhad z dat (matka 15–48 let,
 otec 16–65 let), ne doklad. Zásah v indexu je vodítko: zápis přečti na snímku, do té doby „prob“ (metodika.md).
 """
 import collections, datetime, json, os, re, shlex, sys, urllib.parse
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import osoby_data  # noqa: E402
+import priciny, priciny_rodina  # noqa: E401,E402
 import sdileni  # noqa: E402
 from export_struktura import Places, _stem_given, _stem_surname, parse_name  # noqa: E402
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -21,23 +27,41 @@ for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POCET = 10
-NEJISTE = ("prob", "mh", "unk")
 MATKA, OTEC = (15, 48), (16, 65)   # věk rodiče při narození dítěte
 DRUH = {"N": "křest", "O": "sňatek", "Z": "úmrtí"}
 SLOVENSKO = ("statny archiv", "slovensky")
 SBIRKA_CZ, SBIRKA_SK = 1804263, 1554443   # sbírky matrik na FamilySearch
 KMEN_BEZ_E = re.compile(r"[^aeiouyáéíóúůý][kc]$")   # Vaňk-ová, Němc-ová: v mužském tvaru přibude e
 REMESLO = re.compile(r"(?i)sedl|pasek|podruh|domk|chalup|zahradn|výměnk|hospod|mistr|kovář|mlyn|voják")
-# Úřední podoby křestních jmen v německých a latinských zápisech, jak je vedou indexy
+# Úřední podoby křestních jmen v německých a latinských zápisech, jak je vedou indexy. Chybí jen jména, která po odstranění
+# háčků a čárek sedí sama (Anna, Martin, Veronika, Magdaléna, Uršula, Tobiáš).
 KRESTNI = {
-    "Alžběta": "Elisabeth", "Antonín": "Anton", "Apolena": "Apollonia", "Barbora": "Barbara", "Bartoloměj": "Bartholomäus",
-    "Dorota": "Dorothea", "František": "Franz", "Františka": "Franziska", "Havel": "Gallus", "Ignác": "Ignaz", "Jakub": "Jakob",
-    "Jan": "Johann", "Jiljí": "Aegidius", "Jiří": "Georg", "Johana": "Johanna", "Josef": "Joseph", "Josefa": "Josepha",
-    "Karel": "Karl", "Kašpar": "Kaspar", "Kateřina": "Katharina", "Lukáš": "Lukas", "Mariana": "Marianna", "Marie": "Maria",
-    "Markéta": "Margaretha", "Matěj": "Mathias", "Matouš": "Matthäus", "Mikuláš": "Nikolaus", "Ondřej": "Andreas",
-    "Pavel": "Paul", "Rozálie": "Rosalia", "Rozina": "Rosina", "Šimon": "Simon", "Štěpán": "Stephan", "Terezie": "Theresia",
-    "Tomáš": "Thomas", "Václav": "Wenzel", "Vavřinec": "Laurenz", "Viktorie": "Viktoria", "Vít": "Veit", "Vojtěch": "Adalbert",
-    "Žofie": "Sophia"}
+    "Aloisie": "Aloisia", "Alžběta": "Elisabeth", "Amálie": "Amalia", "Ambrož": "Ambros", "Anděla": "Angela", "Anežka": "Agnes",
+    "Antonín": "Anton", "Apolena": "Apollonia", "Apolonie": "Apollonia", "Arnošt": "Ernst", "Barbora": "Barbara",
+    "Bartoloměj": "Bartholomäus", "Bedřich": "Friedrich", "Bernard": "Bernhard", "Blažej": "Blasius", "Bohumil": "Gottlieb",
+    "Bohumír": "Gottfried", "Brigita": "Brigitta", "Cecílie": "Cäcilia", "Dorota": "Dorothea", "Eliška": "Elisabeth",
+    "Emílie": "Emilia", "Ester": "Esther", "Eufemie": "Euphemia", "Eufrozina": "Euphrosina", "Evžen": "Eugen",
+    "Filip": "Philipp", "Filomena": "Philomena", "František": "Franz", "Františka": "Franziska", "Gertruda": "Gertrud",
+    "Havel": "Gallus", "Hedvika": "Hedwig", "Hynek": "Ignaz", "Ignác": "Ignaz", "Izidor": "Isidor", "Jakub": "Jakob",
+    "Jan": "Johann", "Jáchym": "Joachim", "Jeroným": "Hieronymus", "Jiljí": "Aegidius", "Jindřich": "Heinrich",
+    "Jindřiška": "Henriette", "Jiří": "Georg", "Johana": "Johanna", "Josef": "Joseph", "Josefa": "Josepha",
+    "Josefina": "Josephina", "Josefína": "Josephina", "Jozef": "Joseph", "Judita": "Judith", "Julie": "Julia",
+    "Justýna": "Justina", "Karel": "Karl", "Kašpar": "Kaspar", "Kateřina": "Katharina", "Kazimír": "Kasimir",
+    "Klement": "Klemens", "Kliment": "Klemens", "Kristián": "Christian", "Kristina": "Christina", "Kristýna": "Christina",
+    "Kryštof": "Christoph", "Kunhuta": "Kunigunde", "Ladislav": "Ladislaus", "Leonard": "Leonhard", "Lidmila": "Ludmilla",
+    "Linhart": "Leonhard", "Lucie": "Lucia", "Ludmila": "Ludmilla", "Ludvík": "Ludwig", "Lukáš": "Lukas",
+    "Majdaléna": "Magdalena", "Mandaléna": "Magdalena", "Marek": "Markus", "Mariana": "Marianna", "Marie": "Maria",
+    "Markéta": "Margaretha", "Markyta": "Margaretha", "Marta": "Martha", "Maryna": "Marina", "Matěj": "Mathias",
+    "Matouš": "Matthäus", "Matyáš": "Mathias", "Matylda": "Mathilde", "Maxmilián": "Maximilian", "Melichar": "Melchior",
+    "Michal": "Michael", "Mikuláš": "Nikolaus", "Mořic": "Moritz", "Natálie": "Natalia", "Oldřich": "Ulrich",
+    "Ondřej": "Andreas", "Otýlie": "Ottilia", "Pavel": "Paul", "Petr": "Peter", "Petronila": "Petronilla", "Rosalie": "Rosalia",
+    "Rozálie": "Rosalia", "Rozina": "Rosina", "Řehoř": "Gregor", "Sibyla": "Sibylla", "Sofie": "Sophia",
+    "Stanislav": "Stanislaus", "Šebestián": "Sebastian", "Šimon": "Simon", "Školastika": "Scholastica", "Štěpán": "Stephan",
+    "Tadeáš": "Thaddäus", "Tekla": "Thekla", "Teodor": "Theodor", "Tereza": "Theresia", "Terezie": "Theresia",
+    "Tomáš": "Thomas", "Valburga": "Walburga", "Valentýn": "Valentin", "Vavřinec": "Laurenz", "Václav": "Wenzel",
+    "Vendelín": "Wendelin", "Viktorie": "Viktoria", "Vilemína": "Wilhelmina", "Vilém": "Wilhelm", "Vincenc": "Vincenz",
+    "Vít": "Veit", "Vladislav": "Ladislaus", "Vojtěch": "Adalbert", "Voršila": "Ursula", "Zikmund": "Sigmund",
+    "Zuzana": "Susanna", "Žofie": "Sophia"}
 NEMECKY = [("ch", "ch"), ("ou", "au"), ("č", "cz"), ("š", "sch"), ("ž", "z"), ("ř", "rz"), ("v", "w"), ("ě", "ie"),
            ("ů", "u"), ("ň", "n"), ("ď", "d"), ("ť", "t")]
 
@@ -80,7 +104,7 @@ class Strom:
             pod = self.koren(d, cesta + (k,))
             if pod is None:
                 break
-        if pod is None and k > 1 and self.P[k].get("st", "unk") in NEJISTE and not osoby_data.zije(self.P[k]):
+        if pod is None and k > 1 and osoby_data.nejista(self.P[k]) and not osoby_data.zije(self.P[k]):
             pod = k
         if not cesta:
             self._koren[k] = pod
@@ -245,7 +269,7 @@ def kroky(S, k, zaznamy):
         if not ma_zapis(S, kdo, druh, zaznamy):
             out.append((kdo, druh, proc))
 
-    if S.P[k].get("st", "unk") in NEJISTE:
+    if osoby_data.nejista(S.P[k]):
         for d in S.deti(k):
             if not osoby_data.zije(S.P[d]):
                 pridej(d, "N", "jmenuje rodiče, vazbu potvrdí nebo vyvrátí")
@@ -301,7 +325,7 @@ def archivy(S, k, zaznamy, svazky):
 # ---------- jména ----------
 
 def zvuk(slovo):
-    """Souhlásková kostra, stejná pro český i německý zápis téhož příjmení (Cabák = Czabek, Děcký = Dietzky)."""
+    """Souhlásková kostra, stejná pro český i německý zápis téhož příjmení (Cibulka = Czibulka, Dušek = Duschek)."""
     s = sdileni.hnorm(slovo)
     for co, cim in (("tsch", "S"), ("sch", "S"), ("ch", "X"), ("tz", "S"), ("cz", "S"), ("ts", "S"), ("ck", "SK"), ("rz", "R"),
                     ("sz", "S"), ("th", "T"), ("ph", "V")):
@@ -327,28 +351,60 @@ def krestni_jmena(S):
     return S._krestni
 
 
-def psano(S, k, prepisy):
-    """Tvary příjmení, které už v zápisech rodiny stojí."""
+def bez_koncovky(slovo):
+    """Bez pádové koncovky a pohyblivého e, ať jde poznat stejné psaní v různých pádech: Vaněk i Vaňka → vank."""
+    s = re.sub(r"(?:ov(?:á|é|ou|i|ých)|ého|ému|ých|ým|ou|em|ům|[aáeéěiíouůyý])$", "", slovo.lower().replace("*", ""))
+    return re.sub(r"[eě](?=[^\Waeiouyáéěíóúůý]$)", "", s).translate(str.maketrans("ňďť", "ndt"))
+
+
+def prvni_pad(slovo, muz, jiste=True):
+    """Je slovo 1. pád mužského příjmení? Otec stojí v českém zápisu ve 2. pádě („syn Jana Nováčka“). Rozhoduje zakončení
+    dnešního tvaru `muz`; jiste=False: data ho neznají a -a může být obojí (Svoboda, Kubáta)."""
+    s, m = slovo.lower(), muz.lower().replace("*", "")
+    if s == m:
+        return True
+    if re.search(r"ov(?:á|é|ou|i|ých)$", s):
+        return False
+    if m[-1:] in "eěuů":
+        return True
+    if m[-1:] in "yýií":
+        return not re.search(r"(?:[aáéuů]|ou|[eé](?:ho|mu)|[iíyý](?:m|ch))$", s)
+    if re.search(r"[eě]$", s):   # Němce je pád, Schulze (Šulc) ne
+        return not m.endswith("ec") and bez_koncovky(s) != bez_koncovky(m)
+    if m[-1:] == "a" or not jiste:
+        return not re.search(r"(?:[iíuůyý]|ou)$", s)
+    return not re.search(r"(?:[aáiíuůyý]|ou|ům)$" if m.endswith("m") else r"(?:[aáiíuůyý]|ou|ům|em)$", s)
+
+
+def zapsane_tvary(S, k, prepisy):
+    """Counter všech podob příjmení ze zápisů rodiny, i skloněných a v dnešním pravopisu."""
     jm = prijmeni(S.P[k].get("n"))
     cil, zacatek = zvuk(kmen(jm)), samohlaska(jm)
+    krestni = krestni_jmena(S)
+    if sdileni.hnorm(muzsky(S, k)) in krestni:   # Jan Kryštof: příjmení je samo křestní jméno
+        krestni = ()
+    out = collections.Counter()
     if len(cil) < 2:
-        return []
+        return out
     texty = re.findall(r"„([^“]*)“", S.P[k].get("note") or "")
     for x in [k, *S.deti(k)]:
         texty += [(prepisy.get(r) or {}).get("orig") or "" for r in S.P[x].get("r", [])]
-    out = collections.Counter()
-    sklonene = re.compile(re.escape(jm) + r"(?:a|u|e|y|em|ovi)", re.I)      # Mužíku je pád, ne jiný zápis příjmení
     for t in texty:
-        for w in re.findall(r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽÄÖÜ][^\W\d_]{3,}", t):
-            if zvuk(kmen(w)) == cil and samohlaska(w) == zacatek and w.lower() != jm.lower() \
-                    and sdileni.hnorm(w) not in krestni_jmena(S) and not re.search(r"ov(?:i|é|ých|ou)$", w) \
-                    and not sklonene.fullmatch(w):
+        for w in re.findall(r"[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽÄÖÜ][^\W\d_]{3,}", t.replace("ſ", "s")):
+            if zvuk(kmen(w)) == cil and samohlaska(w) == zacatek and sdileni.hnorm(w) not in krestni:
                 out[w] += 1
-    return [w for w, _ in out.most_common(6)]
+    return out
+
+
+def psano(S, k, prepisy):
+    """Jiné zápisy příjmení, které už v zápisech rodiny stojí; dnešní pravopis v jiném pádě (Nováčka) mezi ně nepatří."""
+    jm, muz = prijmeni(S.P[k].get("n")), muzsky(S, k)
+    return [w for w, _ in zapsane_tvary(S, k, prepisy).most_common() if w.lower() != jm.lower() and not re.search(r"ov(?:i|é|ých|ou)$", w)
+            and (bez_koncovky(w) != bez_koncovky(muz) or prvni_pad(w, muz, zna_muzsky(S, k)))][:6]
 
 
 def samohlaska(slovo):
-    """Počáteční samohláska; kostra ze souhlásek ji nevidí (Orálek × Urálek)."""
+    """Počáteční samohláska; kostra ze souhlásek ji nevidí (Oliva × Uliva)."""
     return (m[0] if (m := re.match(r"[aeiou]", sdileni.hnorm(slovo))) else "")
 
 
@@ -371,6 +427,12 @@ def muzsky(S, k):
         if x % 2 == 0 and (m := prijmeni(S.P[x].get("n"))) in mozne:
             return m
     return f"{s[:-1]}*{s[-1]}*" if KMEN_BEZ_E.search(s) else s
+
+
+def zna_muzsky(S, k):
+    """Je tvar z muzsky() opravdu z dat, ne odhad z ženského příjmení?"""
+    return not prijmeni(S.P[k].get("n")).lower().endswith("ová") \
+        or any(x % 2 == 0 and prijmeni(S.P[x].get("n")) == muzsky(S, k) for x in S.lide())
 
 
 def nemecky(jm):
@@ -539,7 +601,16 @@ def odkaz_deti_otce(S, k, okno, prepisy, sbirka):
 
 
 def tvar_do_indexu(S, k, prepisy):
-    return ([w for w in psano(S, k, prepisy) if not w.endswith("in")] or [nemecky(muzsky(S, k))])[0]
+    """Příjmení do dotazu, vždy v 1. pádě: jiný zápis z rodiny, dnešní tvar, když ho zápisy píšou (i skloněný), jinak německý odhad."""
+    jm, muz, jiste = prijmeni(S.P[k].get("n")), muzsky(S, k), zna_muzsky(S, k)
+    tvary = [w for w, _ in zapsane_tvary(S, k, prepisy).most_common()]
+    dnesni = [w for w in tvary if bez_koncovky(w) == bez_koncovky(muz)]
+    jiste = jiste or any(prvni_pad(w, muz) for w in dnesni)   # vedle Kubáta stojí i Kubát
+    for w in tvary:
+        if w.lower() != jm.lower() and not w.endswith("in") and prvni_pad(w, muz, jiste) \
+                and not ("*" in muz and w in dnesni and w.endswith("a")):   # Nováč*k* najde Nováčka i Nováček
+            return w
+    return (muz if jiste or "*" in muz else muz + "*") if dnesni else nemecky(muz)
 
 
 def pod_jmenem(S, k, druh):
@@ -565,6 +636,85 @@ def odkaz_pm(S, k, druh, okno, obec, ci=None):
     return f"https://pmgenealogie.cz/{stranka}?" + urllib.parse.urlencode({a: b for a, b in pole if b})
 
 
+# ---------- sourozenci předků ----------
+
+def useky(text):
+    """Projité ročníky z PROHLEDANO: „1860–1885, 1890“ -> množina let."""
+    out = set()
+    for od, do in re.findall(r"(1[5-9]\d\d)(?:\s*[-–]\s*(1[5-9]\d\d))?", str(text or "")):
+        out.update(range(int(od), int(do or od) + 1))
+    return out
+
+
+def rozsahy(leta):
+    """{1886, 1887, 1890} -> „1886–1887, 1890“"""
+    casti = []
+    for r in sorted(leta):
+        if casti and r == casti[-1][1] + 1:
+            casti[-1][1] = r
+        else:
+            casti.append([r, r])
+    return ", ".join(str(a) if a == b else f"{a}–{b}" for a, b in casti)
+
+
+def rodice_osoby(S, k):
+    """(otec, matka) ze stromu, i přes SAME; koho data neznají, je None."""
+    return tuple(next((x for s in S.mista_ve_stromu(k) if (x := S.kanon(2 * s + i)) in S.P and not osoby_data.zastupny(S.P[x])), None)
+                 for i in (0, 1))
+
+
+def leta_deti(S, k):
+    """Roky, kdy se rodičům osoby k mohly narodit další děti: podle věku matky, sňatku, úmrtí rodičů a narození k."""
+    okno = okno_narozeni(S, k)[0]
+    if None in okno:
+        return set()
+    otec, matka = rodice_osoby(S, k)
+    leta = (okno[0] - (MATKA[1] - MATKA[0]), okno[1] + MATKA[1] - MATKA[0])
+    meze = []
+    if matka:
+        nar, umr, snatky = okno_narozeni(S, matka)[0], zapsane(S.P[matka])[1], snatky_osoby(S, matka)
+        meze += [(nar[0] and nar[0] + MATKA[0], nar[1] and nar[1] + MATKA[1]), (None, umr and umr[1])]
+        if len(snatky) == 1 and snatky[0][0] <= okno[0]:
+            meze.append((snatky[0][0], None))
+    if otec and (umr := zapsane(S.P[otec])[1]):
+        meze.append((None, umr[1] and umr[1] + 1))
+    for m in meze:
+        leta = prunik(leta, m) or leta
+    return set(range(leta[0], bez_zijicich(leta[1]) + 1))
+
+
+ROZSAH = r"(1[5-9]\d\d)\s*[–-]\s*(?:[IVX]+\.?\s+)?(1[5-9]\d\d)"
+DRUH_KNIHY = {"N": r"narozen|křt", "O": r"oddan|oddav|sňat", "Z": r"zemřel|úmrt|pohřb"}
+
+
+def popis_knihy(s, mista):
+    """({druh: [(od, do)]}, [(od, do)], obce) svazku podle pole `roky`, jinak podle názvu: „N, I-N Lhota 1784–1835, sign. X 1“,
+    „Oddaní Lhota 1784–1800“ i „N Lhota 1784–1800, O 1801–1850“. Druh platí pro nejbližší další rozsah."""
+    nazev = str(s.get("svazek") or "")
+    jadro = re.split(r"\bsign\.|\binv\.|\bkniha\s+(?=\d|[IVX]+\b)|;\s*(?i:index|rejstř)|FamilySearch", re.sub(r"\([^)]*\)", " ", nazev))[0]   # dál bývají roky rejstříku
+    druhy, rozsahy_knihy, ceka, posledni = collections.defaultdict(list), [], [], []
+    for m in re.finditer(rf"{ROZSAH}|(?<![\w.])(?:I-)?([NOZ]{{1,3}})(?![\w.])|(?i:({'|'.join(DRUH_KNIHY.values())}))", jadro):
+        if m[1]:
+            iv = int(m[1]), int(m[2])
+            rozsahy_knihy.append(iv)
+            posledni, ceka = ceka or posledni, []
+            for d in posledni:
+                druhy[d].append(iv)
+        else:
+            nove = m[3] or next(d for d, vzor in DRUH_KNIHY.items() if re.search(vzor, m[4].lower()))
+            ceka += [d for d in nove if d not in ceka]
+    for d in ceka if rozsahy_knihy else []:   # „Lhota 1784–1835 N“
+        if d not in druhy:
+            druhy[d] = rozsahy_knihy[-1:]
+    if isinstance(s.get("roky"), dict):
+        z_katalogu = {d: [(int(r[0]), int(r[-1]))] for d, t in s["roky"].items() if d in DRUH_KNIHY and (r := re.findall(r"1[5-9]\d\d", str(t)))}
+        druhy, rozsahy_knihy = z_katalogu or druhy, [iv for x in z_katalogu.values() for iv in x] or rozsahy_knihy
+    jmena = {slug: n for n, slug in mista.by_name.items()}
+    casti = [re.split(r"(?i)\b(?:far[ay]\b|farn\w+|sbor)", c)[0]   # sídlo fary není obec knihy
+             for c in re.split(r"[,;()]|\s+a\s+", f"{nazev},{s.get('popis') or ''}")]
+    return dict(druhy), rozsahy_knihy, list(dict.fromkeys(jmena[n[2]] for n in map(mista.find, casti) if n))
+
+
 # ---------- výpis ----------
 
 class Projekt:
@@ -575,10 +725,12 @@ class Projekt:
                 return jinak
             with open(cesta, encoding="utf-8-sig") as f:
                 return json.load(f)
-        self.S = Strom(osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py")))
+        self.ns = osoby_data.soubor(os.path.join(ROOT, "data", "osoby.py"))
+        self.S = Strom(self.ns)
         self.zaznamy = {z.get("klic"): z for z in data("zaznamy.json", [])}
         self.svazky, self.prepisy = data("svazky.json", {}), data("prepisy.json", {})
-        self.mista, self.denik = Places(data("mista.json", {})), nacti_denik()
+        self.data_mist = data("mista.json", {})
+        self.mista, self.denik = Places(self.data_mist), nacti_denik()
 
     def hledano(self, k):
         return denik(k, self.S.P[k].get("n"), self.denik)
@@ -633,7 +785,7 @@ class Projekt:
         if konce:
             sirka = lambda k: (lambda o: o[1] - o[0] if None not in o else 999)(okno_narozeni(S, k)[0])   # noqa: E731
             konce.sort(key=lambda x: (min(s.bit_length() for s in S.mista_ve_stromu(x[0])), sirka(x[0]), x[0]))
-            out += [""] * bool(out) + [f"Kde strom končí: {len(konce)} doložených předků bez rodiče, od nejbližší generace"]
+            out += [""] * bool(out) + [f"Kde strom končí: {len(konce)} předků bez zapsaného rodiče, od nejbližší generace"]
             for i, (k, chybi) in enumerate(konce[:pocet], 1):
                 r = self.radky_cile(k, "chybí " + " a ".join("otec" if c % 2 == 0 else "matka" for c in chybi))
                 out += [f"{i}. {r[0]}", *r[1:]]
@@ -641,6 +793,156 @@ class Projekt:
         if zmrazeno:
             out += ["", f"Dalším {zmrazeno} předkům chybí rodič, ale vede k nim nejistá vazba. Počkej s nimi, až bude držet."]
         return out + ["", "Karta cíle s dotazy: dalsi.py <číslo>"] if out else ["Žádný cíl: všichni zapsaní předci mají rodiče a pevnou vazbu."]
+
+    def kniha(self, co, pocet=POCET):
+        """Koho z rodiny v jedné knize ještě hledáme a kterých rodů si v ní všímat, ať se neotvírá pro každého zvlášť."""
+        S, s = self.S, self.svazky.get(co) or {"svazek": co}
+        druhy, leta, obce_knihy = popis_knihy(s, self.mista)
+        if not leta or not obce_knihy:
+            return ["Co z knihy ještě chceme, nejde určit: v názvu svazku " + " a ".join(
+                ["chybí léta (1784–1835)"] * (not leta) + ["není žádná obec z data/mista.json"] * (not obce_knihy)) + "."]
+        v_knize = lambda o, kdy: bool(o[0] and o[1] and any(prunik(o, iv) for iv in kdy))   # noqa: E731
+        cile, rody = [], collections.Counter()
+        for k in S.lide():
+            if osoby_data.zije(S.P[k]) or not set(obce(S, k, self.mista)[0]) & set(obce_knihy):
+                continue
+            rod = prijmeni(S.P[k].get("n"))
+            if rod and not rod.lower().startswith("nezn") and v_knize((okno_narozeni(S, k)[0][0], okno_umrti(S, k)[0][1]), leta):
+                muz = muzsky(S, k)
+                rody[muz if muz and "*" not in muz else rod] += 1   # s hvězdičkou je tvar jen do indexu
+            if (S.koren(k) or k) != k:   # nad nejistou vazbou se nehledá
+                continue
+            nutne = osoby_data.nejista(S.P[k]) or bool(S.chybi_rodic(k))
+            for druh in druhy:
+                okno = OKNA[druh](S, k)[0]
+                if v_knize(okno, druhy[druh]) and not ma_zapis(S, k, druh, self.zaznamy):
+                    cile.append((not nutne, okno[1] - okno[0], k, druh))
+        obsah = ", ".join(f"{d} {'+'.join(f'{a}–{b}' for a, b in iv)}" for d, iv in druhy.items()) or "+".join(f"{a}–{b}" for a, b in leta)
+        out = [f"Co z knihy ještě chceme ({obsah}; {', '.join(obce_knihy)}): "
+               + (str(len(cile) or "nikoho konkrétního") if druhy else "nejde určit, v názvu svazku není druh knihy (N, O, Z)")]
+        for _, _, k, druh in sorted(cile)[:pocet]:
+            drive = self.hledano(k)
+            out.append(f"   {k} {S.P[k].get('n')}: {self.krok(k, k, druh)}" + (f"; {text_deniku(drive)}" if drive else ""))
+        out += [f"   (a dalších {len(cile) - pocet}; dalsi.py --kniha … --pocet N)"] * (len(cile) > pocet)
+        if rody:
+            out.append("Rody odtud, zapiš každý jejich řádek: " + ", ".join(r for r, _ in rody.most_common()))
+        return out
+
+    def pribuzni(self):
+        """SOUROZENCI, jejich rodiče a prošlé roky z PROHLEDANO, vše pod hlavními čísly předků."""
+        kin = {i: x for i, x in self.ns.get("SOUROZENCI", {}).items() if isinstance(x, dict)}
+        par = lambda p: tuple(self.S.kanon(r) if isinstance(r, int) else r for r in p)   # noqa: E731
+        return kin, {i: par(x.get("rodice") or (None, None)) for i, x in kin.items()}, \
+            {par(p): useky(t) for p, t in self.ns.get("PROHLEDANO", {}).items() if isinstance(p, tuple)}
+
+    def sourozenci(self, vetev=None, pocet=POCET):
+        """Rozsah 2: páry, kterým se mohly narodit další děti, od nejbližší generace. Nad nejistou vazbou se nehledá."""
+        S, jen = self.S, None if vetev is None else self.S.vetev(vetev)
+        _, rodice, proslo = self.pribuzni()
+        cile, hotovo, zmrazeno, bez_let, videno = [], 0, 0, 0, set()
+        for k in S.lide():
+            par = rodice_osoby(S, k)
+            if par in videno or par == (None, None) or (jen is not None and k not in jen):
+                continue
+            videno.add(par)
+            if any(x and S.koren(x) for x in par):
+                zmrazeno += 1
+                continue
+            leta = leta_deti(S, k)
+            if not leta:   # mladší děti mohou žít, nebo u dítěte nejde odhadnout narození
+                bez_let += None in okno_narozeni(S, k)[0]
+            elif (zbyva := leta - proslo.get(par, set())):
+                cile.append((k, par, zbyva, sum(r == par for r in rodice.values())))
+            else:
+                hotovo += 1
+        out = [f"Rozsah 2, sourozenci předků. Párů k prohledání: {len(cile)}, dohromady nejvýš {sum(len(c[2]) for c in cile)} ročníků křtů. Prošlých párů: {hotovo}."]
+        for i, (k, par, zbyva, zname) in enumerate(cile[:pocet], 1):
+            arch = archivy(S, k, self.zaznamy, self.svazky)
+            out += [f"{i}. " + " + ".join(f"{x} {S.P[x].get('n')}" for x in par if x) + f": křty {rozsahy(zbyva)}",
+                    f"   ve stromu: {k} {S.P[k].get('n')}, sourozenců zatím {zname}",
+                    f"   kde: {self.kde(k)}; nejdřív {', '.join([*indexy(arch), 'index matrik'])}"]
+            if "FamilySearch" in indexy(arch) and len(rodice_krestni(S, k)) == 2:
+                sbirka = SBIRKA_SK if any(x in sdileni.norm(" ".join(arch)) for x in SLOVENSKO) else SBIRKA_CZ
+                out.append("   všechny děti páru: " + odkaz_fs(S, k, "N", (min(zbyva) + 20, max(zbyva) - 20), tvar_do_indexu(S, k, self.prepisy), sbirka, sourozenci=True))
+        out += [f"   (a dalších {len(cile) - pocet}; --pocet N)"] * (len(cile) > pocet)
+        if zmrazeno:
+            out += ["", f"K dalším párům ({zmrazeno}) vede nejistá vazba. Nejdřív posil tu (dalsi.py)."]
+        if bez_let:
+            out += ["", f"U párů bez odhadu let ({bez_let}) nejdřív najdi křest nebo sňatek předka."]
+        return out + ["", "Děti a jejich úmrtí zapiš do SOUROZENCI, prošlé ročníky do PROHLEDANO, i když v nich nikdo nebyl (data.md)."]
+
+    def deti_sourozencu(self, vetev=None, pocet=POCET):
+        """Rozsah 3: sourozenci předků, kteří se mohli dožít dospělosti a děti u sebe zatím nemají."""
+        kin, rodice, proslo = self.pribuzni()
+        jen = None if vetev is None else self.S.vetev(vetev)
+        hotovi = {r for p in [*proslo, *rodice.values()] for r in p if isinstance(r, str)}
+        cile, hotovo, bez_let = [], 0, 0
+        for i, x in kin.items():
+            predci = [r for r in rodice[i] if isinstance(r, int) and r in self.S.P]
+            if not predci or not x.get("n") or (jen is not None and not jen & set(predci)) or osoby_data.sourozenec_zije(x, kin, self.S.P, self.S.SAME):
+                continue
+            nar, um = osoby_data.sourozenec_rok(x), max(useky(x.get("um")), default=None)
+            if i in hotovi:
+                hotovo += 1
+            elif not nar:
+                bez_let += 1
+            elif not um or um >= nar + 16:
+                cile.append((min(r.bit_length() for r in predci), nar, i, x, um, predci))
+        cile.sort(key=lambda c: c[:3])
+        out = [f"Rozsah 3, děti sourozenců. Sourozenců k prohledání: {len(cile)}. S dětmi nebo prošlých: {hotovo}."]
+        for n, (_, nar, i, x, um, predci) in enumerate(cile[:pocet], 1):
+            do = min(nar + 50, um or 9999, datetime.date.today().year - 75)   # mladší sňatky ještě nejsou v archivu
+            out += [f"{n}. {i} {x.get('n')}: " + (f"sňatek {nar + 16}–{do}, potom křty dětí" if do >= nar + 16 else "sňatek ještě není v archivu, zeptej se rodiny"),
+                    "   rodiče: " + " + ".join(f"{r} {self.S.P[r].get('n')}" for r in predci)
+                    + (f"; † {x['um']}" if x.get("um") else "; úmrtí neznáme, nejdřív vyluč, že nezemřel jako dítě")]
+        out += [f"   (a dalších {len(cile) - pocet}; --pocet N)"] * (len(cile) > pocet)
+        if bez_let:
+            out += ["", f"Sourozenců bez roku narození: {bez_let}. Nejdřív najdi jejich křest."]
+        return out + ["", "Děti zapiš do SOUROZENCI s id sourozence mezi rodiči. Koho jsi prošel bez nálezu, zapiš do PROHLEDANO pod jeho id (data.md)."]
+
+    def priciny(self, vetev=None, pocet=POCET):
+        """Příčiny, které v datech už jsou, ale ne ve faktu, a pak úmrtí bez příčiny od nejbližších příbuzných."""
+        mrtvi = [c for c in priciny_rodina.lide(self.ns, vetev or 1) if not c["zije"] and c["umr"][1]]
+        ma = [c for c in mrtvi if c["pricina"]]
+        nalez = [(c, n) for c in mrtvi if (n := priciny_rodina.v_datech(c, self.zaznamy, self.prepisy))]
+        videno = {id(c) for c, _ in nalez}
+        chybi = [c for c in mrtvi if not c["pricina"] and id(c) not in videno]
+        popis = lambda c: f"{c['id']}{'' if c['typ'] == 'side' else ' ' + c['jmeno']} († {c['umr'][1]}), {c['vztah']}"   # noqa: E731
+        out = [f"Zemřelých se známým rokem úmrtí: {len(mrtvi)}. Příčinu ve faktu má {len(ma)}, v zápisech nebo bez označení ji má dalších {len(nalez)}, chybí u {len(chybi)}."]
+        if nalez:
+            out += ["", "Už ji máš, jen není ve faktu úmrtí: ověř v zápisu a dopiš do osoby.py „příčina: …“ v původním znění"]
+            for c, n in nalez:
+                out += [popis(c)] + [f"   „{z}“ ({odkud}) → {priciny.text_vykladu(priciny.vyloz(z, c['umr'][1]))}" for z, odkud in n]
+        skupiny = collections.defaultdict(list)
+        for c in chybi:
+            zeme, _ = priciny_rodina.stat(c, self.mista, self.data_mist)
+            kde, jak = priciny_rodina.kam(c, zeme)
+            skupiny[kde].append((c, jak + (" (obec úmrtí v datech není, platí pro Česko)" if zeme == "?" and kde != "kniha" else "")))
+        for kde, nadpis in (("rodina", "Zeptej se rodiny nebo lékaře"), ("nejiste", "Rok 2001: rozhoduje den zápisu"), ("urad", "Matriční úřad"),
+                            ("kniha", "Matrika na webu"), ("neznamo", "Mimo Česko a Slovensko")):
+            if (sk := skupiny[kde]):
+                out += ["", f"{nadpis}: {len(sk)}"]
+                podle = collections.defaultdict(list)
+                for c, jak in sk[:pocet]:
+                    podle[jak].append(c)
+                for jak, lidi in podle.items():
+                    out += [f"  {jak}:"] + [f"    {popis(c)}" + (" – zápis už cituješ, na snímku se podívej na příčinu" if self.cituje_umrti(c) else "") for c in lidi]
+                out += [f"    (a dalších {len(sk) - pocet}; --pocet N)"] * (len(sk) > pocet)
+        return out + (["", "Text žádosti úřadu: dalsi.py --zadost <číslo osoby>"] if skupiny["urad"] or skupiny["nejiste"] else [])
+
+    def cituje_umrti(self, c):
+        return any((z := self.zaznamy.get(r) or {}).get("druh") == "Z" and str(c["umr"][1]) in str(z.get("datum")) for r in c["r"])
+
+    def zadost(self, k):
+        c = next((c for c in priciny_rodina.lide(self.ns) if c["typ"] == "predek" and c["id"] == k), None)
+        if not c or c["zije"] or not c["umr"][1]:
+            sys.exit(f"Osoba {k} nemá v datech rok úmrtí, žádost nejde sestavit.")
+        zeme, obec = priciny_rodina.stat(c, self.mista, self.data_mist)
+        kde, jak = priciny_rodina.kam(c, zeme)
+        if zeme == "sk" or kde not in ("urad", "nejiste") and not (kde == "kniha" and c["umr"][1] > datetime.date.today().year - 115):
+            sys.exit(f"{c['jmeno']} († {c['umr'][1]}): žádost o výpis tu nepomůže. {jak[0].upper()}{jak[1:]}.")
+        return [priciny_rodina.zadost(c, zeme, obec), "", "---", f"Kam: {jak}.",
+                "Žádá-li za tebe někdo jiný, plná moc musí mít úředně ověřený podpis (§ 25 odst. 8). Poplatek a způsob podání řekne úřad."]
 
     def karta(self, k):
         S = self.S
@@ -694,7 +996,7 @@ class Projekt:
 
 def main(a):
     if not a or a[0] not in ("-h", "--help"):
-        pr, vetev, pocet, kdo = Projekt(), None, POCET, None
+        pr, vetev, pocet, kdo, rezim, kniha = Projekt(), None, POCET, None, None, None
         it = iter(a)
         for x in it:
             if x in ("--vetev", "--pocet"):
@@ -702,18 +1004,33 @@ def main(a):
                 if not h.isdigit() or not int(h):
                     sys.exit(f"{x} potřebuje číslo.\n\n{__doc__.strip()}")
                 vetev, pocet = (int(h), pocet) if x == "--vetev" else (vetev, int(h))
+            elif x == "--kniha":
+                kniha = next(it, "").strip()
+                if not kniha or kniha.startswith("--"):
+                    sys.exit(f"--kniha potřebuje id svazku nebo popis knihy.\n\n{__doc__.strip()}")
+            elif x in ("--priciny", "--zadost", "--sourozenci", "--deti-sourozencu"):
+                rezim = x
             elif x.isdigit():
                 kdo = int(x)
             else:
                 sys.exit(f"Neznám „{x}“.\n\n{__doc__.strip()}")
+        if kniha:
+            print("\n".join(pr.kniha(kniha, pocet)))
+            return
         if kdo is None:
             if vetev is not None and vetev not in pr.S.P:
                 sys.exit(f"Osoba {vetev} v data/osoby.py není.")
-            print("\n".join(pr.prehled(vetev, pocet)))
+            if rezim == "--zadost":
+                sys.exit(f"--zadost potřebuje číslo osoby.\n\n{__doc__.strip()}")
+            print("\n".join({None: pr.prehled, "--priciny": pr.priciny, "--sourozenci": pr.sourozenci,
+                             "--deti-sourozencu": pr.deti_sourozencu}[rezim](vetev, pocet)))
             return
         k = pr.S.kanon(kdo)
         if k not in pr.S.P or osoby_data.zastupny(pr.S.P[k]):
             sys.exit(f"Osoba {kdo} v data/osoby.py není" + (" (jen zástupný záznam)." if k in pr.S.P else "."))
+        if rezim == "--zadost":
+            print("\n".join(pr.zadost(k)))
+            return
         if osoby_data.zije(pr.S.P[k]):
             sys.exit(f"Osoba {k} může žít: v indexech a archivech ji nehledej, zeptej se rodiny.")
         print("\n".join(pr.karta(k)))

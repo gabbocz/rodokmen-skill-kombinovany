@@ -134,7 +134,7 @@ def main(a):
         json.dump(cfg, f, ensure_ascii=False, indent=1)
     web = os.path.join(projekt, "web")
     spust("npm", "ci", "--no-audit", "--no-fund", cwd=web)
-    spust(*py, os.path.join(projekt, "tools", "export_web.py"), cwd=projekt)
+    spust("npm", "run", "data", cwd=web)   # i jména vyříznutá z rukopisu a klikací slova, samotný export je neudělá
     spust("npm", "run", "build", cwd=web)
     dist = os.path.join(web, "dist")
     mapa = otevri(dist, adresa)

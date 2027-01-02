@@ -62,6 +62,12 @@ def test_birth_with_place_and_house():
     assert (e["type"], e["date"]["d"], e["place"], e["house"], e["text"]) == ("birth", 28, "holice", 7, "")
 
 
+def test_house_number_with_a_letter_is_another_house():
+    e = fact("* 28. 3. 1901 Holice čp. 12a")
+    assert (e["house"], e["text"]) == ("12a", "")
+    assert es._house_numbers("94, 12a, 5/7") == [94, "12a", 5]
+
+
 def test_death_keeps_cause_and_notes():
     e = fact("† 22. 9. 1867 Staré Město čp. 57 na choleru, 30 let (pohřeb 24. 9.)")
     assert e["place"] == "stare-mesto" and e["house"] == 57

@@ -1,13 +1,9 @@
 ---
-// One-paragraph summary: occupation, spouse, the child that continues the line (names stay nominative).
+// One-paragraph summary: spouse, the child that continues the line (names stay nominative).
 import { site } from '../../lib/site';
 import { who } from '../../lib/people';
 import { esc, plainHtml } from '../../lib/plain';
 import { link } from '../../lib/links';
-import { jobContexts } from '../../lib/context';
-import { jobIn } from '../../lib/events';
-import Context from '../Context.astro';
-import LivedLines from './LivedLines.astro';
 import '../../styles/pribehy.css';
 import { useT, type Lang } from '../../i18n';
 
@@ -20,13 +16,8 @@ const personLink = (s: string) => {
   const x = who(s);
   return x ? `<a class="plink" href="${link.person(lang, s)}"><span data-vt="person-name">${esc(x.name)}</span></a>` : '';
 };
-const jobEvent = p?.events.find((e) => e.type === 'occupation');
-const job = jobEvent && jobIn(jobEvent, lang);
 const summary: string[] = [];
-if (job) summary.push(t.g('person.summary_job', sex, { job: job.cz ? `<span lang="cs">${job.html}</span>` : job.html }));
 if (p?.spouse && who(p.spouse)) summary.push(t.g('person.summary_spouse', sex, { name: personLink(p.spouse) }));
-// what the occupations meant (data/kontext.json): every occupation row of the life, at most two terms
-const jobCtx = text ? [] : jobContexts((p?.events ?? []).filter((e) => e.type === 'occupation').map((e) => e.text), lang);
 const lineKids = (p?.children ?? []).filter((s) => who(s));
 if (lineKids.length) {
   const kid = (s: string) => `${t(who(s)!.sex === 'F' ? 'person.daughter' : 'person.son')} ${personLink(s)}`;
@@ -53,5 +44,3 @@ const tl = text && lang !== 'cs' ? 'cs' : undefined;
   </section>
 )}
 {html && !long && <section class="p-sum measure"><p lang={tl} set:html={html} /></section>}
-{jobCtx.map((c) => <Context c={c} lang={lang} variant="note" />)}
-{!text && <LivedLines lang={lang} slug={slug} />}

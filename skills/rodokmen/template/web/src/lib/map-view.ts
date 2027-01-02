@@ -35,6 +35,12 @@ export function clampTo(b: Bounds, kx: number, ky: number, v: View, pts: Pt[], W
   };
 }
 
+/** The view after a drag or a zoom by hand: like clampTo, but any place may come to the middle, even one at the edge of the relief. */
+export function panTo(b: Bounds, kx: number, ky: number, v: View, pts: Pt[], W: number, H: number): View {
+  const c = clampTo(b, kx, ky, v, pts, W, H), keep = (x: number, to: number, all: number[]) => Math.max(Math.min(x, Math.max(to, ...all)), Math.min(to, ...all));
+  return { s: v.s, lon: keep(v.lon, c.lon, pts.map((p) => p.lon)), lat: keep(v.lat, c.lat, pts.map((p) => p.lat)) };
+}
+
 /** Moves a label to its new spot. Which labels are crowded depends on the size and zoom, so the class moves with it. */
 export function moveLabel(e: Pick<Element, 'setAttribute' | 'classList'>, l: { x: number; y: number; anchor: string; crowd?: boolean }): void {
   e.setAttribute('x', l.x.toFixed(1));

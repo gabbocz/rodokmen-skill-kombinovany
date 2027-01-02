@@ -1,14 +1,34 @@
 ---
-// A row of people as chips, oldest first: name and years.
+// The people behind a pressed word, with a line that says who they are. A long list goes by family, so that a trade or an
+// illness handed down shows; a short one is a row of full names, oldest first. Brothers and sisters of ancestors, who
+// have no page, follow.
 import type { Person } from '../../lib/site';
 import { lineVars, who, yearsOf } from '../../lib/people';
-import { shortName } from '../../lib/unas';
-import type { Lang } from '../../i18n';
+import { familyOf, shortName } from '../../lib/unas';
+import { countBy, nameKey } from '../../lib/unas-core';
+import { kinOf } from '../../lib/kin';
+import { link } from '../../lib/links';
+import type { Child, Relative } from '../../lib/tree-kin';
+import { useT, type Lang } from '../../i18n';
 import Who from './Who.astro';
 
-interface Props { people: Person[]; lang: Lang }
-const { people, lang } = Astro.props;
+interface Props { people: Person[]; kin?: Relative[]; says: string; cz?: boolean; flat?: boolean; lang: Lang }
+const { people, kin = [], says, cz, flat = false, lang } = Astro.props;
+const t = useT(lang);
+const lineOf = (k: number) => { const g = Math.floor(Math.log2(k)); return g >= 3 ? k >> (g - 3) : null; };
+const sibOf = new Map(kinOf(lang).sibs.map((x) => [x.id, x.k]));
+const place = (r: Relative) => sibOf.get(r.id) ?? sibOf.get((r as Child).p?.[0]) ?? 1;
+const byFamily = flat || people.length < 9 ? [] : countBy(people.filter((p) => familyOf(p)), familyOf).filter(([, all]) => all.length > 1);
+const placed = new Set(byFamily.flatMap(([, all]) => all));
+const rest = people.filter((p) => !placed.has(p));
+const full = (p: Person) => (p.surname ? `${shortName(p)} ${p.surname}` : shortName(p));
 ---
-<div class="chips un-chips">
-  {people.map((p) => <Who p={p} lang={lang} class="chip-p" style={lineVars(p.line)}><span class="line-dot" aria-hidden="true"></span>{shortName(p)}<span class="un-yrs num">{yearsOf(who(p.slug)!, lang)}</span></Who>)}
-</div>
+<p class="un-cap" lang={cz ? 'cs' : undefined}>{says}</p>
+{byFamily.length > 0 && <dl class="un-families">{byFamily.map(([name, all]) => (
+  <div><dt lang="cs">{name}</dt><dd class="chips un-chips">{all.map((p) => <Who p={p} lang={lang} class="chip-p" style={lineVars(p.line)}><span class="line-dot" aria-hidden="true"></span>{shortName(p)}<span class="yrs num">{yearsOf(who(p.slug)!, lang)}</span></Who>)}</dd></div>))}
+  {rest.length > 0 && <div><dt>{t('unas.others')}</dt><dd class="chips un-chips">{rest.map((p) => <Who p={p} lang={lang} class="chip-p" style={lineVars(p.line)}><span class="line-dot" aria-hidden="true"></span>{full(p)}<span class="yrs num">{yearsOf(who(p.slug)!, lang)}</span></Who>)}</dd></div>}
+</dl>}
+{(byFamily.length === 0 || kin.length > 0) && <div class="chips un-chips">
+  {byFamily.length === 0 && people.map((p) => <Who p={p} lang={lang} class="chip-p" style={lineVars(p.line)}><span class="line-dot" aria-hidden="true"></span>{full(p)}<span class="yrs num">{yearsOf(who(p.slug)!, lang)}</span></Who>)}
+  {kin.map((r) => <a class="un-who chip-p" href={`${link.tree(lang)}?stopa=n:${encodeURIComponent(nameKey(r.given.split(' ')[0]))}`} data-who={r.id} style={lineVars(lineOf(place(r)))}><span class="line-dot" aria-hidden="true"></span>{r.name}<span class="yrs num">{r.yrs}</span></a>)}
+</div>}

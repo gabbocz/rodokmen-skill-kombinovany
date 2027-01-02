@@ -10,16 +10,17 @@ import { link } from '../../lib/links';
 import { DOPLNIT } from '../../lib/site';
 import { who } from '../../lib/people';
 import { memoryQuote } from '../../lib/plain';
-import { memoryCredit } from '../../lib/memories';
+import { leadMemory, memoryCredit } from '../../lib/memories';
 import { localized, pageNote } from '../../lib/translations';
 import { useT, type Lang } from '../../i18n';
 
-interface Props { lang: Lang; slug: string }
-const { lang, slug } = Astro.props;
+interface Props { lang: Lang; slug: string; part?: 'lead' | 'rest' }   // the page opens with one memory (lead), the others follow lower
+const { lang, slug, part } = Astro.props;
 const t = useT(lang);
 const quote = (text: string, verbatim: boolean, l: Lang) => memoryQuote(text, verbatim, l, lang);
 const viewerOf = (slug?: string) => site.viewers.find((v) => v.slug === slug)?.id;
-const items = (site.memories ?? []).filter((m) => m.people.includes(slug)).map((m) => ({
+const lead = part && leadMemory(slug)?.id;
+const items = (site.memories ?? []).filter((m) => m.people.includes(slug) && (!part || (m.id === lead) === (part === 'lead'))).map((m) => ({
   ...m, loc: localized(`memory:${m.id}`, { text: m.text, verbatim: m.verbatim }, lang), by: t('memory.by', { who: memoryCredit(m.teller, lang) }), year: m.told.slice(0, 4), tv: viewerOf(m.teller.slug),
 }));
 const REMEMBERED_YEARS = 80;   // this long after a death someone alive may still remember the person
@@ -29,7 +30,7 @@ const born = w.person?.birth?.date.y ?? w.person?.lifeEst?.from ?? Number(w.liv?
 const died = w.person?.death?.date.y ?? w.person?.lifeEst?.to ?? w.liv?.death?.date.y
   ?? (Number(w.liv?.years.match(/–\s*(\d{4})/)?.[1]) || (born ? born + ASSUMED_AGE : 0));
 const recent = !w.living && new Date().getFullYear() - died <= REMEMBERED_YEARS;
-const ask = DOPLNIT && !w.minor && (items.length > 0 || w.living || recent);
+const ask = DOPLNIT && !w.minor && (items.length > 0 || !!lead || w.living || recent);
 // "Do you remember him?" would be wrong for someone long gone, whatever stories survive.
 const question = w.living ? t.g('memory.ask_living', w.sex) : recent ? t.g('memory.ask', w.sex) : t('home.add_q');
 const tellerViewers = [...new Set(items.map((m) => m.tv).filter((x): x is string => !!x))];
@@ -39,9 +40,16 @@ const facts = [...new Set(items.map((m) => m.fact))]
   .filter((z): z is NonNullable<typeof z> => !!z)
   .map((z) => ({ href: link.facts(lang, z.id), ...localized(`fact:${z.id}`, { title: z.title }, lang) }));
 ---
-{(items.length > 0 || ask) && (
+{part === 'lead' && viewerCss && <style is:inline set:html={viewerCss} />}
+{part === 'lead' && items.map((m) => (
+  <figure class="mem mem-lead" data-tv={m.tv}>
+    <blockquote class="mem-q" lang={m.loc.cz ? 'cs' : undefined}><p set:html={quote(m.loc.text, m.loc.verbatim, m.loc.cz ? 'cs' : lang)} /></blockquote>
+    <figcaption class="mem-by" data-pagefind-ignore><span class="mem-by-else" set:html={`${m.by}, <span class="num">${m.year}</span>`} />{m.tv && <span class="mem-by-me" set:html={t('memory.mine', { year: `<span class="num">${m.year}</span>` })} />}</figcaption>
+  </figure>
+))}
+{part !== 'lead' && (items.length > 0 || ask) && (
   <section class="sec" id="vzpominky" data-pagefind-ignore={items.length ? undefined : true}>
-    <div class="sec-h"><h2>{t('person.memories')}</h2></div>
+    {items.length > 0 && <div class="sec-h"><h2>{t('person.memories')}</h2></div>}
     <TrNote lang={lang} notes={pageNote(items.map((m) => m.loc))} />
     {viewerCss && <style is:inline set:html={viewerCss} />}
     <div class="memories">

@@ -30,6 +30,9 @@ složku můžete smazat nebo přesunout ručně). Po přesunu `SLUSNE_STAV` brzd
 neměňte hned po zablokování archivem.
 
 ## Pro jeden projekt
+- **Rozsah pátrání** – `/rodokmen hledej 1` hledá jen předky (výchozí), `hledej 2` i jejich sourozence, `hledej 3` i děti
+  sourozenců. Claude si rozsah zapíše do `data/STAV.md` a drží se ho i příště. Vyšší rozsah je výrazně víc práce, proto
+  předem řekne kolik.
 - **Web** – název, popis, patička, kontakt, rodinná otázka a odpověď pro přihlášení, úvodní text s fotkou a příběh
   rodu jsou v `data/web.json` v projektu. Popis všech položek je v [`skills/rodokmen/reference/web.md`](../skills/rodokmen/reference/web.md).
 - **Hlídač sítě** – zapnete ho příkazem `novy_projekt.py <projekt> --hlidac` a vypnete příkazem

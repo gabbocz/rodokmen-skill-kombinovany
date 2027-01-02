@@ -18,6 +18,44 @@
    "zdroj": "udaje_od_rodiny.md, blok 1"
   },
   {
+   "id": "vojenska-lzice",
+   "osoby": [
+    8,
+    4
+   ],
+   "vypravi": 2,
+   "kdy": "2026-11-08",
+   "doslova": true,
+   "text": "Z vojny si děda Jan přivezl lžíci s vyrytým číslem pluku. Táta s ní jako kluk jedl polévku a nikomu jinému ji nepůjčil.",
+   "zdroj": "udaje_od_rodiny.md (ukázka)"
+  },
+  {
+   "id": "prvni-podkova",
+   "osoby": [
+    8
+   ],
+   "vypravi": 2,
+   "kdy": "2026-11-08",
+   "doslova": true,
+   "text": "První podkovu, kterou děda ukoval sám, přibil nade dveře kovárny. Visí tam pořád, jen je z kovárny garáž.",
+   "domy": [
+    "holice-112"
+   ],
+   "zdroj": "udaje_od_rodiny.md (ukázka)"
+  },
+  {
+   "id": "kovarske-ruce",
+   "osoby": [
+    8,
+    9
+   ],
+   "vypravi": 2,
+   "kdy": "2026-11-08",
+   "doslova": true,
+   "text": "Babička Josefa říkala, že děda šel v neděli do kostela v bílé košili, ale ruce měl černé vždycky. Uhlí se prý z kováře už nevymyje.",
+   "zdroj": "udaje_od_rodiny.md (ukázka)"
+  },
+  {
    "id": "babicka-saty",
    "osoby": [
     5

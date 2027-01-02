@@ -1,0 +1,11 @@
+---
+import DumView from '../../../../views/DumView.astro';
+import { HOUSES, housePath } from '../../../../lib/house-keys';
+import { langPaths } from '../../../../lib/lang-paths';
+import type { Lang } from '../../../../i18n';
+
+export const getStaticPaths = () => langPaths(HOUSES.map((h) => ({ params: { slug: h.place, cp: housePath(h).match(/dum-(.+)\/$/)![1] }, props: { h } })));
+const lang = Astro.params.lang as Lang;
+const { h } = Astro.props;
+---
+<DumView lang={lang} h={h} />

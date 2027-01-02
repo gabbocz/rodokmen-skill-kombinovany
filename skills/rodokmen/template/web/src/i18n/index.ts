@@ -19,6 +19,7 @@ const CATALOGUES: Record<Lang, Record<Key, Entry>> = { cs, sk, en };
    plural in the other, or a plural without every form the language needs (Czech: one, few, many, other). */
 (function checkCatalogues() {
   const problems: string[] = [];
+  let stale = 0;
   const keys = new Set<string>(SITE_LANGS.flatMap((l) => Object.keys(CATALOGUES[l])));
   for (const lang of SITE_LANGS) {
     const cat = CATALOGUES[lang] as Record<string, Entry | undefined>;
@@ -28,6 +29,7 @@ const CATALOGUES: Record<Lang, Record<Key, Entry>> = { cs, sk, en };
       const v = cat[key];
       if (v === undefined) {
         problems.push(`${lang}.ts has no "${key}"`);
+        if (czech[key] !== undefined && lang !== 'cs') stale++;
         continue;
       }
       if (czech[key] !== undefined && typeof v !== typeof czech[key]) {
@@ -39,7 +41,8 @@ const CATALOGUES: Record<Lang, Record<Key, Entry>> = { cs, sk, en };
     }
   }
   if (problems.length) {
-    throw new Error(`UI catalogues in src/i18n (${SITE_LANGS.map((l) => `${l}.ts`).join(', ')}) do not match:\n  - ${problems.join('\n  - ')}`);
+    throw new Error(`UI catalogues in src/i18n (${SITE_LANGS.map((l) => `${l}.ts`).join(', ')}) do not match:\n  - ${problems.join('\n  - ')}`
+      + (stale ? '\ncs.ts has texts the others no longer know. After an update that means your edited cs.ts stayed old: merge the new one into it (see the update report).' : ''));
   }
 })();
 

@@ -9,9 +9,8 @@ import { existsSync, readFileSync } from "node:fs";
 const BRANA = /document\.cookie\s*=\s*'rodokmen=/;   // přihlašovací stránka (prihlaseni.html z tools/export_web.py)
 // brána Cloudflare Worker (brana/worker.js): přihlašovací stránka s otázkou, stav 401
 const BRANA_WORKER = /name="odpoved"/;
-// export vyrobí bránu Netlify jen s otázkou v nastavení; bránu Cloudflare vždy, u otevřeného webu s OTEVRENY = true
-const maBranu = existsSync("netlify/edge-functions/brana.js") || existsSync("brana/worker.js") ||
-  (existsSync("cloudflare/worker.js") && !/OTEVRENY = true/.test(readFileSync("cloudflare/worker.js", "utf8")));
+// bránu Netlify vyrobí export jen s otázkou v nastavení, bránu Cloudflare má šablona vždy
+const maBranu = existsSync("netlify/edge-functions/brana.js") || existsSync("brana/worker.js");
 const a = process.argv.slice(2);
 let url = a[a.indexOf("--url") + 1] && a.includes("--url") ? a[a.indexOf("--url") + 1] : null;
 let siteId = null;

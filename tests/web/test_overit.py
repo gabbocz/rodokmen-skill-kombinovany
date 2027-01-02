@@ -62,15 +62,15 @@ try:
     for f in ("overit.mjs", "npx.mjs"):   # npx.mjs: spuštění npx bez shellu (importuje ho overit.mjs)
         shutil.copy(os.path.join(SABLONA, "scripts", f), os.path.join(web, "scripts", f))
 
-    def overit(cesta, brana=True, cloudflare=None):
+    def overit(cesta, brana=True, cloudflare=False):
         edge = os.path.join(web, "netlify", "edge-functions", "brana.js")
-        cf = os.path.join(web, "cloudflare", "worker.js")
-        if cloudflare is None and os.path.exists(cf):
-            os.remove(cf)
-        elif cloudflare is not None:
+        cf = os.path.join(web, "brana", "worker.js")
+        if cloudflare:
             os.makedirs(os.path.dirname(cf), exist_ok=True)
-            open(cf, "w").write("const OTEVRENY = %s;" % cloudflare)
+            open(cf, "w").write("// brana")
             brana = False
+        elif os.path.exists(cf):
+            os.remove(cf)
         if brana:
             os.makedirs(os.path.dirname(edge), exist_ok=True)
             open(edge, "w").write("// brana")
@@ -98,16 +98,13 @@ try:
     kod, out = overit("/neni")
     check("nečekaná odpověď (404): chyba s kódem odpovědi", kod == 1 and "404" in out, out)
 
-    kod, out = overit("/verejny", cloudflare="false")
+    kod, out = overit("/verejny", cloudflare=True)
     check("Cloudflare: brána v projektu, ale web veřejný: chyba", kod == 1 and "bez rodinné otázky" in out, out)
 
-    kod, out = overit("/verejny", cloudflare="true")
-    check("Cloudflare: otevřený web – jen informace, kód 0", kod == 0 and "bez přihlášení" in out, out)
-
-    kod, out = overit("/cf429", cloudflare="false")
+    kod, out = overit("/cf429", cloudflare=True)
     check("Cloudflare 429: vysvětlí denní limit", kod == 1 and "limit" in out, out)
 
-    kod, out = overit("/cfvyzva", cloudflare="false")
+    kod, out = overit("/cfvyzva", cloudflare=True)
     check("ověřovací stránka Cloudflare: vysvětlí, že to není brána", kod == 1 and "ověřovací" in out, out)
 
     # bez --url a bez .netlify/state.json: nic neověří, ale nasazení nezastaví

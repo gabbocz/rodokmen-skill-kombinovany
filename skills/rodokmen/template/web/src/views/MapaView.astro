@@ -58,7 +58,7 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c');
     <Crumb lang={lang} items={[{ label: t('nav.places'), href: link.places(lang) }, { label: place.name, href: link.place(lang, slug) }]} />
     <header class="mapa-head">
       <h1>{t('mapa.title', { place: place.name })}</h1>
-      <div class="mapa-seg" role="group" aria-label={t('mapa.base')}>
+      <div class="seg mapa-seg" role="group" aria-label={t('mapa.base')}>
         <button type="button" data-base="foto" aria-pressed="true">{t('mapa.photo')}</button>
         <button type="button" data-base="mapa" aria-pressed="false">{t('mapa.map')}</button>
       </div>
@@ -86,9 +86,6 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c');
   .mapa-in { padding-block: var(--sp-4) var(--sp-5); }
   .mapa-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
   .mapa-head h1 { font-size: var(--fs-h2); font-weight: var(--w-display); line-height: var(--lh-tight); margin: 0; }
-  .mapa-seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 999px; overflow: hidden; }
-  .mapa-seg button { border: 0; background: transparent; padding: 6px 14px; min-height: 36px; font: inherit; font-size: var(--fs-meta); color: var(--ink); cursor: pointer; }
-  .mapa-seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
   .mapa-stage { position: relative; height: clamp(26rem, calc(100dvh - var(--header-h) - 12rem), 48rem);
     border: 1px solid var(--rule); border-radius: var(--r-2); overflow: hidden; background: var(--sunk); }
   @media (max-width: 767.98px) { .mapa-stage { height: clamp(24rem, calc(100dvh - var(--header-h) - var(--tabbar-h) - 11rem), 40rem); } }

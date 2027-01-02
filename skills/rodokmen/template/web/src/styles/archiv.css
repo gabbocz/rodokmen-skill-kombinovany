@@ -1,22 +1,14 @@
-/* archiv.css: Archiv hub, records index with the year strip, a record's own page, photos, Co hledáme. Day mode only, tokens only. */
+/* archiv.css: Records index with the year strip, a record's own page, photos, Co hledáme. Day mode only, tokens only. */
 
-/* ================================================================ hub doors */
-.ar-doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); }
-.ar-door { display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--sp-2); padding: var(--sp-5); background: var(--surface); border: 1px solid var(--rule);
-  border-radius: var(--r-2); color: var(--ink); text-decoration: none; }
-.ar-k { font: 500 var(--fs-h3)/1.2 var(--font-serif); }
-.ar-n { font: 600 var(--fs-small)/1.2 var(--font-sans); color: var(--accent); }
-.ar-door .arrow { justify-self: end; color: var(--accent); }
-.ar-shots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-3); }
-.ar-shots .print { display: grid; place-items: center; aspect-ratio: 1; padding: var(--sp-3); background: var(--sunk); border-radius: var(--r-2); }
-.ar-shots .print.nv-clip { position: relative; }   /* play mark (.print-play, components.css) on Co přibylo */
+/* ================================================================ Co přibylo: photos and clips */
+.ar-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-3); }
+.ar-shots .print { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: var(--sp-3); background: var(--sunk); border-radius: var(--r-2); }
+.ar-shots img { max-height: 100%; width: auto; object-fit: contain; border: 5px solid var(--print-edge); box-shadow: var(--e-1); }
+@media (max-width: 767.98px) { .ar-shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .nv-clipcard { display: grid; align-content: start; gap: var(--sp-2); margin: 0; }   /* clip + everyone in it, each linked */
 .nv-clipcard figcaption { font-size: var(--fs-meta); line-height: 1.35; color: var(--ink-3); }
 /* inside the figure the square has no definite height for max-height: 100%, so the photo is centred absolutely */
 .nv-clipcard .print img { position: absolute; inset: 0; margin: auto; max-width: calc(100% - 2 * var(--sp-3)); max-height: calc(100% - 2 * var(--sp-3)); }
-.ar-shots img { max-height: 100%; width: auto; object-fit: contain; border: 5px solid var(--print-edge); box-shadow: var(--e-1); }
-@media (max-width: 1023.98px) { .ar-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ar-shots { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 479.98px) { .ar-doors { grid-template-columns: 1fr; gap: var(--sp-3); } }
 
 /* ================================================================ records index */
 .rec-index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
@@ -41,11 +33,9 @@
 .ri-t { grid-area: t; font: 500 1.0625rem/1.4 var(--font-serif); }
 .ri-m { grid-area: m; font: 400 var(--fs-meta)/1.4 var(--font-sans); color: var(--ink-3); }
 .ri-img { grid-area: img; align-self: center; font: 600 var(--fs-meta)/1 var(--font-sans); color: var(--evidence-text); border: 1.5px solid var(--evidence); border-radius: 2px; padding: 3px 6px; }
-.ri-add { grid-area: img; align-self: center; font: 400 var(--fs-meta)/1.4 var(--font-sans); color: var(--ink-3); white-space: nowrap; }
-.rec-lead { max-width: var(--measure); margin: var(--sp-3) 0 0; scroll-margin-top: var(--sp-6); }
+.rec-lead { max-width: var(--measure); margin: var(--sp-6) 0 0; font-size: var(--fs-small); scroll-margin-top: var(--sp-6); }
 @media (max-width: 767.98px) {
   .ri { grid-template-columns: 4rem minmax(0, 1fr); grid-template-areas: "y k" "y t" "y m"; column-gap: var(--sp-3); }
-  .ri.has-add { grid-template-areas: "y k" "y t" "y m" "y img"; }
   .ri-img { display: none; }
 }
 

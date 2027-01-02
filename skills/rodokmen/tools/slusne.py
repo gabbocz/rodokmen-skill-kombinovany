@@ -474,6 +474,27 @@ def _konec_stopky(ted, poradi):
     return max(ted + NOC, time.mktime(zitra.timetuple()))
 
 
+PAUZY_ODMITANI = (86400, 3 * 86400, 7 * 86400)   # po 2., 3. a každém dalším kole 403 bez jediného úspěchu mezi nimi
+
+
+def _odmita_nastroje(skupina):
+    """403 i po pauze a bez jediného úspěchu od minula = web odmítá nástroje, ne zátěž. Zapíše další kolo a vrátí, kolik
+    sekund dát webu pokoj (0 = první odmítnutí, platí běžná stopka). Podle vzoha/dejiny-domu-skill 0.23."""
+    path = _cesta(skupina)
+    with _Zamek(path + ".lock"):
+        try:
+            if _nacti(path).get("stop", 0) > time.time():   # odpověď na souběžný dotaz, ne nové kolo
+                return 0
+        except StavPoskozen:
+            return 0
+        try:
+            kolo = _nacti(path + ".odmita").get("kolo", 0) + 1
+        except StavPoskozen:
+            kolo = 2
+        _uloz(path + ".odmita", {"kolo": kolo})
+    return 0 if kolo < 2 else PAUZY_ODMITANI[min(kolo - 2, len(PAUZY_ODMITANI) - 1)]
+
+
 def _pauza_archivu(hodnota):
     """Hlavička Retry-After (sekundy nebo datum) -> počet sekund; chybí nebo nesmysl -> 0."""
     h = (hodnota or "").strip()
@@ -484,8 +505,9 @@ def _pauza_archivu(hodnota):
     return min(max(s, 0), 365 * 86400)
 
 
-def zastav(host, duvod, pauza=0, den=False):
-    """Zapíše stopku a skončí. pauza = sekundy, o které archiv sám požádal (Retry-After); platí delší z obou.
+def zastav(host, duvod, pauza=0, den=False, proc_pauza="tak dlouhou pauzu žádá archiv"):
+    """Zapíše stopku a skončí. pauza = sekundy, o které archiv sám požádal (Retry-After), nebo pauza pro web, který
+    nástroje odmítá; platí delší z obou.
     den = skončit rovnou do dalšího dne."""
     skupina, _ = _skupina(host)
     if not skupina:
@@ -504,7 +526,7 @@ def zastav(host, duvod, pauza=0, den=False):
                       kdy=time.strftime("%Y-%m-%d %H:%M"), odmitnuti=odm, poradi=len(odm))
         delsi = st["stop"] < ted + pauza
         if delsi:
-            st.update(stop=ted + pauza, duvod=f"{duvod}, tak dlouhou pauzu žádá archiv")
+            st.update(stop=ted + pauza, duvod=f"{duvod}, {proc_pauza}")
         if den and st["stop"] < _konec_stopky(ted, 2):   # stopka už běží, jen kratší
             delsi = True
             st.update(stop=_konec_stopky(ted, 2), duvod=duvod)
@@ -536,6 +558,16 @@ def _spojeni_selhalo(host, e):
         zastav(host, f"3 nepovedená spojení za sebou ({type(e).__name__}) – archiv neodpovídá nebo nás zablokoval")
 
 
+def _zapomen_odmitani(path):
+    """Web odpověděl normálně: nástroje neodmítá, příští 403 se počítá od začátku."""
+    _pamet.pop(path + ".odmita", None)
+    if os.path.exists(path + ".odmita"):
+        try:
+            os.remove(path + ".odmita")
+        except OSError:   # právě ho drží jiný proces; smaže ho další odpověď
+            pass
+
+
 def _zapomen_selhani(path):
     _pamet.pop(path + ".selhani", None)
     if os.path.exists(path + ".selhani"):
@@ -562,10 +594,15 @@ def kontroluj_odpoved(host, status, telo=None, cesta=None, retry_after=None):
               "Neveřejná díla jdou číst jen v badatelně knihovny.", file=sys.stderr)
         return
     if status in (403, 429, 503):
-        zastav(host, f"HTTP {status}", _pauza_archivu(retry_after))
+        pauza, odmita = _pauza_archivu(retry_after), _odmita_nastroje(skupina) if status == 403 else 0
+        if odmita > pauza:
+            zastav(host, f"HTTP {status}", odmita, proc_pauza="web odmítá nástroje i po pauze; čti v prohlížeči")
+        zastav(host, f"HTTP {status}", pauza)
     vzor = BAN_TEXT.get(skupina)
     if vzor and telo and vzor.search(telo):
         zastav(host, "stránka hlásí zablokování")
+    if status and 200 <= status < 400:
+        _zapomen_odmitani(_cesta(skupina))
 
 
 # --- brzda pro http.client: pokryje urllib, requests i vlastní skripty bez úprav --------------------------------
@@ -1156,6 +1193,7 @@ def _odblokuj(web=None):
                     st = {}
                 if os.path.exists(path + ".stop"):
                     os.remove(path + ".stop")
+                _zapomen_odmitani(path)
                 if st.pop("stop", None):
                     print("odblokováno:", f[:-5])
                     st["odmitnuti"] = st.get("odmitnuti", [])[:-1]   # byla to naše chyba – do prodlužování se nepočítá

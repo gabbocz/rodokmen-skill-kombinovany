@@ -43,7 +43,7 @@ export function units({ site, doby, stories }, lang = 'en') {
   for (const [key, md] of Object.entries(stories)) out.push({ id: `story:${key}`, file: `${key}.${lang}.md`, path: [], src: md });
   const c = site.config ?? {};
   if (c.nazev) out.push({ id: 'home:nazev', file: `web.${lang}.json`, path: ['nazev'], src: pick(c, ['nazev']) });
-  const uvod = pick(c.uvod, ['nadpis', 'odstavce', 'foto_popis']);
+  const uvod = pick(c.uvod, ['nadpis', 'kratce', 'odstavce', 'foto_popis']);
   if (Object.keys(uvod).length) out.push({ id: 'home:uvod', file: `web.${lang}.json`, path: ['uvod'], src: uvod });
   for (const l of Object.values(site.lines ?? {})) out.push({ id: `line:${l.k}`, file: `web.${lang}.json`, path: ['rody', String(l.k)], src: pick(l, ['name', 'desc']) });
   for (const e of site.timeline?.events ?? []) out.push({ id: `event:${eventKey(e)}`, file: `casova_osa.${lang}.json`, path: [eventKey(e)], src: pick(e, ['nadpis', 'text', 'dnes']) });

@@ -1,6 +1,6 @@
 ---
 // "Fotky a dokumenty": prints that open the lightbox, the same section on the person page, the living relative's
-// page and the Strom card. A photo with an AI-animated version (clips.ts) comes first, carries a play mark and the AI
+// page and the Strom card. A photo with an AI-animated version (clips.ts) carries a play mark and the AI
 // label, and its lightbox entry offers "Původní fotka | Oživená (AI)"; the print shows the clip's cover frame when it
 // has one (clips.ts printSrc), the lightbox opens on the photo.
 import { photosOfSlug, who } from '../../lib/people';
@@ -16,7 +16,7 @@ const t = useT(lang);
 const dataLang = lang === 'cs' ? undefined : 'cs';
 const photos = photosOfSlug(slug)
   .map((ph) => ({ ...ph, clip: clipOf(ph.img, slug) }))
-  .sort((a, b) => Number(!!b.clip) - Number(!!a.clip));
+  .sort((a, b) => Number(b.img.startsWith('foto_')) - Number(a.img.startsWith('foto_')));   // faces before notebooks and graves
 // Tile captions: the descriptive sentences clamp to two lines; a sentence that asks something ("?" or "zatím nevíme")
 // shows in full under them, marked as a question (.print-ask).
 const ASKS = /(?<!\()\?(?!\))|zatím nevíme/i;   // "(?)" marks an uncertain reading, not a question

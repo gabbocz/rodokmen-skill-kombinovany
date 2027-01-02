@@ -141,7 +141,7 @@ obrazek: klic_z_doby_json
 ## Prameny
 - …
 ```
-Web ukáže kartu na `/pribehy/jak-se-zilo/` a stránku `/pribehy/jak-se-zilo/<slug>/`: rody jako štítky v záhlaví,
+Web ukáže kartu v Příbězích pod rodovými příběhy a stránku `/pribehy/jak-se-zilo/<slug>/`: rody jako štítky v záhlaví,
 lidé z odkazů jako štítky u kapitol, Kam dál na rodové příběhy obou rodů. Segment „Jak se žilo“ v Příbězích se objeví
 s prvním souborem; téma bez souboru na webu není, takže nevznikají prázdné karty. Stránky osob a dob na témata
 neodkazují. Ukázka: `--ukazka` obsahuje téma „Mouka na lístky“.
@@ -150,7 +150,7 @@ neodkazují. Ukázka: `--ukazka` obsahuje téma „Mouka na lístky“.
 Naučeno na velkém projektu po několika revizích; první verze byly „cítit Claudem“.
 - **Hlas uživatele, ne výzkumný deník.** Příběh vypráví uživatel („já“, „můj pradědeček“), střídmě a vřele. Žádné
   vyznávání citů a dojemné tečky na konci odstavců; ptej se, jak moc citově chce psát. „Nevíme“ osmnáctkrát za sebou
-  nepiš: nejistota patří do poznámky nebo do „Co hledáme“, v textu stačí jednou a krátce.
+  nepiš: nejistota patří do poznámky nebo do „Stále zkoumáme“, v textu stačí jednou a krátce.
 - **Každý fakt jednou.** Co říká karta časové osy, neopakuje úvod obce; co je v příběhu jednoho rodu, nevysvětluj znovu
   u druhého.
 - **Nejistota tak, jak je v datech.** Roky a data piš, jak jsou uložená („asi 1845“, „mezi 1881 a 1907“, „(?)“), nikdy

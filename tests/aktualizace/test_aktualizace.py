@@ -44,7 +44,7 @@ def falesny_skill(koren):
     zapis(os.path.join(s, "tools", "skript.sh"), "#!/bin/sh\necho ahoj\n", nl="\r\n")   # skill z Windows s CRLF
     zapis(os.path.join(s, "template", "web", "src", "styl.css"), text(RADKY))
     zapis(os.path.join(s, "tools", "stary.py"), "print('zrusim')\n")
-    for n in ("index.astro", "uvod.astro", "zrus.astro", "mapa.astro", os.path.join("slozka", "x.astro")):
+    for n in ("index.astro", "uvod.astro", "zrus.astro", "nepouzity.astro", "mapa.astro", os.path.join("slozka", "x.astro")):
         zapis(os.path.join(s, "template", "web", "src", n), text(RADKY))
     zapis(os.path.join(s, "template", "web", "src", "pages", "en", "stara.astro"), text(RADKY))
     zapis(os.path.join(s, "template", "web", "node_modules", "x.js"), "nekopirovat\n")
@@ -198,11 +198,12 @@ def pripady(koren):
     assert nova and cti(nova[-1]) == text(zmen(RADKY, 0, "radek 1 po smazani")), out
     yield "smazaný soubor se nevrátí"
 
-    # 10. šablona soubor odstranila: nic nemazat ani nepřesouvat, jen hlásit (neupravený i upravený);
-    # jen neupravená stránka v src/pages se smaže, jinak by z ní Astro dál stavěl web
+    # 10. šablona soubor odstranila: nic nemazat ani nepřesouvat, jen hlásit; jen neupravený soubor ve web/src se
+    # smaže (kopie do zálohy), jinak by z něj Astro dál stavěl web a staré testy webu by padaly
     zapis(proj("web", "src", "zrus.astro"), text(zmen(RADKY, 4, "radek 5 vlastni")))
     os.remove(os.path.join(s, "tools", "stary.py"))
     os.remove(sab("src", "zrus.astro"))
+    os.remove(sab("src", "nepouzity.astro"))
     os.remove(sab("src", "pages", "en", "stara.astro"))
     for _ in range(2):
         out = spust(s, p)
@@ -210,6 +211,8 @@ def pripady(koren):
         assert os.path.isfile(proj(".skill_sablona", "tools", "stary.py")), out
         assert cti(proj("web", "src", "zrus.astro")) == text(zmen(RADKY, 4, "radek 5 vlastni")), out
         assert {"tools/stary.py", "web/src/zrus.astro"} <= set(sekce(out, "Šablona už nemá")), out
+        assert not os.path.exists(proj("web", "src", "nepouzity.astro")), out
+    assert zalohy(p, "puvodni", "web", "src", "nepouzity.astro"), out
     assert not zalohy(p, "odstraneno"), out
     assert not os.path.exists(proj("web", "src", "pages")) and not os.path.exists(proj(".skill_sablona", "web", "src", "pages")), out
     yield "soubor odstraněný ze šablony zůstane a hlásí se"
@@ -227,6 +230,7 @@ def pripady(koren):
     yield "odstranění ze šablony se hlásí, dokud není vyřešené"
 
     # 10c. složka v projektu, kde má nová šablona soubor: nespadnout, nic nepřepsat, hlásit
+    zapis(proj("web", "src", "slozka", "x.astro"), text(zmen(RADKY, 4, "radek 5 vlastni")))
     os.remove(sab("src", "slozka", "x.astro"))
     os.rmdir(sab("src", "slozka"))
     zapis(sab("src", "slozka"), "teď soubor\n")
@@ -385,10 +389,14 @@ def pripady(koren):
     assert cti(os.path.join(u, "web", "src", "lib", "relief.json")) == '{"vlastni": 1}\n'
     r = os.path.join(koren, "skutecny")
     spust(SKILL, r)
-    assert not os.path.exists(os.path.join(r, "web", "public", "mista", "relief.webp"))
-    assert cti(os.path.join(r, "web", "src", "lib", "relief.json")) == cti(os.path.join(SKILL, "template", "web", "src",
-                                                                                         "lib", "relief.json"))
-    yield "skutečná ukázka bez konfliktu, s reliéfem a mapami domů; skutečný projekt je nedostane"
+    vychozi, relief = os.path.join(SKILL, "template", "web", "public", "mista", "relief.webp"), os.path.join(r, "web", "public", "mista", "relief.webp")
+    assert open(relief, "rb").read() == open(vychozi, "rb").read()
+    zapis(relief, "vlastni obrazek\n")
+    zapis(os.path.join(r, "web", "src", "lib", "relief.json"), '{"vlastni": 1}\n')
+    out = spust(SKILL, r)
+    assert cti(relief) == "vlastni obrazek\n" and "Ke kontrole" not in out, out
+    assert cti(os.path.join(r, "web", "src", "lib", "relief.json")) == '{"vlastni": 1}\n'
+    yield "skutečná ukázka bez konfliktu, s reliéfem a mapami domů; skutečný projekt má výchozí reliéf a vlastní si nechá"
 
 
     # 23. --jen-nastroje: web/ zůstane byte po bytu, nový nástroj přibude, vlastní úprava nástroje se zachová

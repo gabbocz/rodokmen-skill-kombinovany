@@ -7,8 +7,8 @@ a úpravy hotových seznamů a slovníků (.append, .extend, .insert, .update, .
 
   import osoby_data; ns = osoby_data.nacti(text)   nebo   osoby_data.soubor(cesta)
 
-Jsou tu i pravidla nad těmito daty, která musí mít všechny nástroje stejná: kdo může žít (reference/soukromi.md)
-a nemožná nebo nepravděpodobná data (reference/matriky.md).
+Jsou tu i pravidla nad těmito daty, která musí mít všechny nástroje stejná: kdo může žít (reference/soukromi.md), čí vazba
+je slabá a nemožná nebo nepravděpodobná data (reference/matriky.md).
 """
 import ast, datetime, re
 
@@ -178,6 +178,16 @@ def doplnit_odhady(P, SAME):
             p["_odhad"] = odhad
 
 
+def nejista(p):
+    """Slabá vazba: prob, mh, unk a údaj rodiny (fam), ke kterému není žádný zápis ani doklad v „r“, ač už by v archivu být
+    mohl (narozen před víc než 100 lety a nežije). Odhady doplní doplnit_odhady."""
+    st = p.get("st", "unk")
+    if st != "fam":
+        return st in ("prob", "mh", "unk")
+    rok = nejpozdeji_narozen(p) or p.get("_odhad")
+    return not p.get("r") and not zije(p) and (not rok or rok < _letos() - ZIVY_LET)
+
+
 def zastupny(p):
     n = p.get("n", "")
     return n in ("", "?") or n.startswith(("otec neuveden", "matka neuvedena"))
@@ -223,6 +233,134 @@ def side_zije(x, P, SAME=None):
     umrti = _rok_umrti(predek)
     nar = rok_narozeni(predek) or (umrti - 60 if umrti else None) or predek.get("_odhad")
     return nar > letos - 145 if nar else k.bit_length() < 6
+
+
+# ---------------------------------------------------------------- sourozenci a jejich děti
+
+SOUROZENEC_POLE = {"n", "sex", "rodice", "vazba", "nar", "um", "mrtve", "polorody", "r", "t"}
+
+
+def _rodice(x):
+    r = x.get("rodice")
+    return [p for p in r if p is not None] if isinstance(r, (list, tuple)) else []
+
+
+def sourozenec_rok(x):
+    """Nejpozdější rok narození z „nar“; None = neuvedený nebo jen „po …“ (mohl se narodit o desítky let později)."""
+    text = str(x.get("nar") or "")
+    roky = [int(r) for r in re.findall(ROK, DUM.sub("", text))]
+    if not roky or re.match(r"\s*po\b", text):
+        return None
+    zkratka = re.search(r"(\d\d)(\d\d)\s*[-–/]\s*(\d\d)(?!\d)", text)   # „1920–25“
+    if zkratka:
+        roky.append(int(zkratka.group(1) + zkratka.group(3)))
+    return max(roky) + (10 if re.search(r"(?i)\b(asi|kolem|okolo|cca|přibl|odhad|zhruba)", text) else 0)
+
+
+def sourozenec_zije(x, SOUROZENCI, P, SAME=None):
+    """Jako side_zije: bez úmrtí může žít, narodil-li se v posledních 100 letech; bez roku rozhodnou rodiče
+    (dítě bývá až o 45 let mladší) a při pochybnosti žije."""
+    if x.get("mrtve") or x.get("um"):
+        return False
+    if re.search(r"(?i)\bžij", f"{x.get('n', '')} {x.get('t', '')}"):
+        return True
+    rok = sourozenec_rok(x)
+    if rok:
+        return rok > _letos() - ZIVY_LET
+    odhady, videno, fronta = [], set(), _rodice(x)
+    while fronta:
+        r = fronta.pop()
+        if isinstance(r, int):
+            p = (P or {}).get((SAME or {}).get(r, r), {})
+            umrti = _rok_umrti(p)
+            nar = rok_narozeni(p) or (umrti - 60 if umrti else None) or p.get("_odhad")
+            odhady.append(nar > _letos() - 145 if nar else r.bit_length() < 7)
+        elif r not in videno and r in SOUROZENCI:
+            videno.add(r)
+            nar = sourozenec_rok(SOUROZENCI[r])
+            if nar:
+                odhady.append(nar > _letos() - 145)
+            else:
+                fronta += _rodice(SOUROZENCI[r])
+    return any(odhady) if odhady else True
+
+
+def sourozenci_verejni(SOUROZENCI, P, SAME=None):
+    """Kdo ze SOUROZENCI smí na web: nikdo, kdo může žít, ani dítě někoho vynechaného."""
+    ven = {i: x for i, x in SOUROZENCI.items() if not sourozenec_zije(x, SOUROZENCI, P, SAME)}
+    while True:
+        pryc = [i for i, x in ven.items() if any(isinstance(r, str) and r not in ven for r in _rodice(x))]
+        if not pryc:
+            return ven
+        for i in pryc:
+            del ven[i]
+
+
+def sourozenci_chyby(SOUROZENCI, P, SAME, zapisy, jina_id=()):
+    """Tvar dat a nemožné vztahy. [text chyby]."""
+    out, tvar = [], {}
+    for i, x in SOUROZENCI.items():
+        kde = f"SOUROZENCI {i}"
+        if not isinstance(i, str) or not isinstance(x, dict):
+            out.append(f"{kde}: klíč má být text a hodnota dict(…)")
+            continue
+        if set(x) - SOUROZENEC_POLE:
+            out.append(f"{kde}: neznámé pole {', '.join(sorted(set(x) - SOUROZENEC_POLE))}")
+        if not isinstance(x.get("n"), str):
+            out.append(f"{kde}: chybí jméno n (nepojmenované dítě má n=\"\")")
+        if x.get("polorody") and sum(p is not None for p in _rodice(x)) != 1:
+            out.append(f"{kde}: polorody=True patří k právě jednomu společnému rodiči, druhý je None")
+        if x.get("sex") not in ("M", "F"):
+            out.append(f"{kde}: sex má být \"M\" nebo \"F\"")
+        if x.get("vazba") not in ("doc", "prob", "fam", "mh"):
+            out.append(f"{kde}: chybí vazba k rodičům (doc, prob, fam nebo mh)")
+        if i in jina_id:
+            out.append(f"{kde}: stejné id má někdo v ZIJICI nebo PARTNERI")
+        r = x.get("rodice")
+        if not isinstance(r, (list, tuple)) or len(r) != 2 or r[0] is None and r[1] is None:
+            out.append(f"{kde}: rodice mají být [otec, matka] a aspoň jeden známý")
+            continue
+        for p in _rodice(x):
+            if isinstance(p, int) and p not in P and p not in SAME or isinstance(p, str) and p not in SOUROZENCI:
+                out.append(f"{kde}: rodič {p!r} neexistuje")
+        for z in x.get("r", []):
+            if z not in zapisy:
+                out.append(f"{kde}: cituje neexistující zápis '{z}'")
+        tvar[i] = x
+    hotovo, na_ceste = set(), set()
+
+    def kruh(i):
+        if i in na_ceste:
+            return True
+        if i in hotovo or i not in tvar:
+            return False
+        na_ceste.add(i)
+        found = any(isinstance(p, str) and kruh(p) for p in _rodice(tvar[i]))
+        na_ceste.discard(i)
+        hotovo.add(i)
+        return found
+
+    for i in tvar:
+        if kruh(i):
+            out.append(f"SOUROZENCI {i}: je svým vlastním předkem")
+            return out
+    for i, x in tvar.items():
+        nar = _interval(str(x["nar"])) if x.get("nar") else None
+        if not nar:
+            continue
+        for n, p in enumerate(x["rodice"]):
+            if isinstance(p, int):
+                d = _data_osoby(P.get(SAME.get(p, p), {}))
+                rnar, rumr = d[0], d[1]
+            elif p in tvar:
+                rnar, rumr = (_interval(str(tvar[p].get(f) or "")) for f in ("nar", "um"))
+            else:
+                continue
+            if rnar and _let(rnar[0], nar[1]) < 12:
+                out.append(f"SOUROZENCI {i}: rodiči {p!r} nebylo při narození ani 12 let")
+            if n == 1 and rumr and rumr[1] < nar[0]:
+                out.append(f"SOUROZENCI {i}: narození je po smrti matky {p!r}")
+    return out
 
 
 # ---------------------------------------------------------------- nemožná a nepravděpodobná data

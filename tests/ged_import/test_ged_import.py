@@ -103,5 +103,44 @@ class ZijiciTests(unittest.TestCase):
         self.assertIn("rozvedený", self.vypis)
 
 
+class CiziStromTests(unittest.TestCase):
+    """Stav mh dostane jen ten, kdo má zdroje a všechny jsou cizí stromy. Popisky jsou vymyšlené podle známých portálů."""
+    SDILENE = """0 @S1@ SOUR
+1 TITL Kosinovi Web Site
+1 PUBL MyHeritage.com family tree
+0 @S2@ SOUR
+1 TITL Česko, matriky 1600–1910
+1 PUBL MyHeritage
+"""
+    PRIPADY = [
+        ("", "fam"),
+        ("1 SOUR @S1@\n2 DATA\n3 TEXT Birth: 1735, Skuteč", "mh"),
+        ("1 BIRT\n2 DATE 1735\n2 SOUR @S1@\n1 SOUR @S2@", "fam"),
+        ("1 SOUR @S2@", "fam"),
+        ("1 SOUR Smart Matching", "mh"),
+        ("1 SOUR Geni World Family Tree\n1 SOUR WikiTree", "mh"),
+        ("1 SOUR FamilySearch Family Tree", "mh"),
+        ("1 SOUR Strom na FamilySearch", "mh"),
+        ("1 SOUR FamilySearch, Czech Republic, Church Books", "fam"),
+        ("1 SOUR FamilySearch", "fam"),
+        ("1 SOUR Ancestry Family Trees", "mh"),
+        ("1 SOUR www.myheritage.cz", "mh"),
+        ("1 SOUR Rodinný strom, kreslil děda Karel", "fam"),
+        ("1 SOUR Oddací list", "fam"),
+    ]
+
+    def test_stav_podle_zdroju(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, (zdroj, ceka) in enumerate(self.PRIPADY):
+                with self.subTest(zdroj):
+                    path = Path(tmp) / f"strom{i}.ged"
+                    path.write_text("0 HEAD\n1 SOUR MYHERITAGE\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Vít /Vzor/\n1 DEAT\n2 DATE 1801\n"
+                                    + (zdroj + "\n" if zdroj else "") + self.SDILENE + "0 TRLR\n", encoding="utf-8")
+                    r = subprocess.run([sys.executable, "-I", "-X", "utf8", str(GED_IMPORT), str(path), "@I1@", "--osoby"],
+                                       check=True, capture_output=True, text=True, encoding="utf-8")
+                    self.assertIn(f"st='{ceka}'", r.stdout)
+                    self.assertEqual("1 Vít Vzor" in r.stderr, ceka == "mh")
+
+
 if __name__ == "__main__":
     unittest.main()

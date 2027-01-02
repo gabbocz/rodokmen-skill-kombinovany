@@ -273,11 +273,11 @@ def parse_fact(raw, places):
     hit = places.find(text)
     if hit:
         ev["place"] = hit[2]
-        mh = re.match(r"\s*,?\s*čp\.\s*(\d+)", text[hit[1]:])   # dům jen hned za místem, ne dům ženicha dál ve větě
+        mh = re.match(r"\s*,?\s*čp\.\s*(\d+[a-z]?)\b", text[hit[1]:])   # dům jen hned za místem, ne dům ženicha dál ve větě
         if mh:
-            ev["house"] = int(mh.group(1))
-    elif ev["type"] != "marriage" and re.search(r"čp\.\s*(\d+)", text):
-        ev["house"] = int(re.search(r"čp\.\s*(\d+)", text).group(1))
+            ev["house"] = _house_number(mh.group(1))
+    elif ev["type"] != "marriage" and re.search(r"čp\.\s*(\d+[a-z]?)\b", text):
+        ev["house"] = _house_number(re.search(r"čp\.\s*(\d+[a-z]?)\b", text).group(1))
 
     if ev["type"] in ("birth", "baptism", "death", "burial"):
         # místo a dům jdou do place/house, v textu zůstane jen zbytek („83 let“, „na zánět ledvin“)
@@ -289,7 +289,7 @@ def parse_fact(raw, places):
             if mn:
                 ev["placeName"] = mn.group(1)
                 text = text[mn.end():]
-        text = re.sub(r"\s*čp\.\s*\d+(?:/(?:\d+|[IVXL]+)\b)?", "", text).strip(" ,;")
+        text = re.sub(r"\s*čp\.\s*\d+(?:[a-z]\b)?(?:/(?:\d+|[IVXL]+)\b)?", "", text).strip(" ,;")
         if text.startswith("(?)"):
             ev["placeUncertain"] = True
             text = text[3:].strip(" ,;")
@@ -297,7 +297,7 @@ def parse_fact(raw, places):
         partner = text
         if hit and hit[0] == 0:
             partner = text[hit[1]:].strip(" ,;")
-            mh = re.match(r"čp\.\s*\d+\s*", partner)
+            mh = re.match(r"čp\.\s*\d+(?:[a-z]\b)?\s*", partner)
             if mh:
                 partner = partner[mh.end():]
         cut = re.search(r",|\s(?:z|ze|v|ve|vdova|vdovec|syn|dcera|na)\s", partner)
@@ -681,8 +681,12 @@ def rozsir(site, P, slugs, SAME, ZIJICI, recs, mista, data_dir):
     site["schemaVersion"] = 2
 
 
+def _house_number(x):   # "57" → 57, "12a" → "12a"
+    return int(x) if x.isdigit() else x
+
+
 def _house_numbers(cp):   # 7, "190", "94, 176, 89, 112" → [7], [190], [94, 176, 89, 112]
-    return [int(x) for x in re.findall(r"\d+", str(cp if cp is not None else ""))]
+    return [_house_number(x) for x in re.findall(r"\d+[a-z]?\b", re.sub(r"/\w+", "", str(cp if cp is not None else "")))]
 
 
 def _jload(data_dir, name, default):
@@ -710,7 +714,7 @@ class _RefConverter:
             if k in self.slugs:
                 found.append(self.slugs[k])
         if isinstance(obj, dict):
-            found += [self.slugs[l["k"]] for l in obj.get("lidi", []) if isinstance(l, dict) and l.get("k") in self.slugs]
+            found += [self.slugs[l["k"]] for l in obj.get("lidi") or [] if isinstance(l, dict) and l.get("k") in self.slugs]
         return list(dict.fromkeys(found))
 
     def walk(self, obj):

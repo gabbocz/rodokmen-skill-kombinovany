@@ -47,6 +47,13 @@ v = kontrola({**DVAKRAT, 3: osoba("Marie Malá", "prob")}, {12: 8})
 check("předek dvakrát ve stromu, obě cesty slabé", "přes 4 (Josef Novák, prob): 8" in v, v)
 v = kontrola({**RETEZ, 4: osoba("Josef Novák")})
 check("bez slabšího článku nic nehlásí", "slabší článek" not in v, v)
+v = kontrola({**RETEZ, 4: osoba("Josef Novák", "fam")})
+check("údaj rodiny bez zápisu má vlastní hlášení", "předků stojí na údaji rodiny" in v and "přes 4 (Josef Novák, fam): 8, 16" in v
+      and "slabší článek" not in v, v)
+v = kontrola({**RETEZ, 4: {**osoba("Josef Novák", "fam"), "r": ["rodny_list"]}})
+check("údaj rodiny s dokladem vazbu drží", "údaji rodiny" not in v and "slabší článek" not in v, v)
+v = kontrola({1: osoba("Jan Novák", "fam"), 2: osoba("Petr Novák"), 4: osoba("Josef Novák")})
+check("výchozí osoba není slabá vazba, i když je dávno mrtvá", "údaji rodiny" not in v, v)
 
 
 def snatek(*fakty):

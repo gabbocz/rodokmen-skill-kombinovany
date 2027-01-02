@@ -12,6 +12,7 @@
   "odpoved": "kovář"
  },
  "uvod": {
+  "kratce": "Vede ke kovářům z Holic, mlynářům ze Slatiňan a hrnčířům z Luže.",
   "nadpis": "Kováři z Holic a sedm dalších rodů",
   "odstavce": [
    "V roce 1786 se mladý kovář Václav Novák z Ostřetína přiženil na kovárnu v Holicích čp. 112. On i jeho potomci v ní kuli koně dalších 158 let, pět generací za sebou.",
@@ -43,6 +44,10 @@
   }
  ],
  "hosting": "cloudflare",
+ "priciny_umrti": true,
+ "citlive_schvaleno": [
+  "příčina: zápal plic"
+ ],
  "jazyky": [
   "cs",
   "sk",

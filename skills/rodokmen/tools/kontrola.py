@@ -3,9 +3,10 @@
 
 Použití: kontrola.py [--vse]
 Vypíše CHYBY (rozbijí web nebo jsou věcně špatně) a UPOZORNĚNÍ (něco chybí, doplnit); upozornění a informací
-vypíše nejvýš 15 od každého, --vse všechny a dlouhé výčty v nich celé. Návratový kód 1, pokud jsou chyby.
+vypíše nejvýš 15 od každého (o žijících a CITLIVÉ vždy všechna), --vse všechny a dlouhé výčty v nich celé.
+Návratový kód 1, pokud jsou chyby.
 """
-import ast, datetime, json, os, re, sys, unicodedata
+import ast, datetime, json, os, re, subprocess, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -24,7 +25,23 @@ except Exception:   # noqa: BLE001 – starší nebo místně upravený export_w
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 STITKY_OD = "2026-12-21"   # starší řádky deníku štítky -DOKLAD / -ORIENT mít nemusí
+VYTEZENO_OD = "2027-01-02"   # starší řádky deníku „Vytěženo: …“ mít nemusí
 MAX_VYPIS = 15
+
+
+def den_radku(c):
+    """Datum řádku deníku jako RRRR-MM-DD, i když je psané česky."""
+    return re.sub(r"^(\d+)\.\s*(\d+)\.\s*(\d{4})$", lambda m: f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}", c[2]) if len(c) > 2 else ""
+
+
+def bez_vytezeno(radky):
+    """ID řádků deníku, které otevřely snímek v archivu a neříkají, co dalšího na něm bylo („Vytěženo: …“)."""
+    out = []
+    for c in radky:
+        if len(c) >= 7 and re.search(r"\d", c[1]) and re.match(r"\d{4}-\d\d-\d\d", den_radku(c)) and den_radku(c) >= VYTEZENO_OD and not re.search(r"(?i)bez sítě", c[3] + " " + c[4]) \
+                and re.search(r"(?i)(?<!\w)(?:sn|sk|obr|sním\w+|scan)\.?\s*(?:č\.\s*)?\d", c[3] + " " + c[4]) and not re.search(r"(?i)vytěženo\**\s*:\W*\w", c[6]):
+            out.append(c[1])
+    return out
 
 
 def nezletily(z, let=18):
@@ -116,7 +133,7 @@ NAPOJENI = re.compile(r"(?i)napojení|vede přes|\bprob\b|\bvazb|pravděpodobn\w
 
 
 def slabsi_clanek(k, P, SAME, cesta=()):
-    """Nejbližší potomek na cestě k osobě 1, který není doložený ani od rodiny. None = vazba je pevná; předkovi, který je
+    """Nejbližší potomek na cestě k osobě 1, jehož vazba je slabá (osoby_data.nejista). None = vazba je pevná; předkovi, který je
     ve stromu víckrát (SAME), stačí jedna pevná cesta."""
     prvni = None
     for c in [k] + [a for a, b in SAME.items() if b == k and isinstance(a, int)]:
@@ -126,7 +143,7 @@ def slabsi_clanek(k, P, SAME, cesta=()):
         if d in cesta:   # kruh v SAME hlásí jiná kontrola
             continue
         p = P.get(d)
-        slaby = d if p and p.get("st", "unk") in ("prob", "mh", "unk") else slabsi_clanek(d, P, SAME, cesta + (k,))
+        slaby = d if p and d > 1 and osoby_data.nejista(p) else slabsi_clanek(d, P, SAME, cesta + (k,))
         if not slaby:
             return None
         prvni = prvni or slaby
@@ -191,6 +208,7 @@ def znacky_na_snimcich(klice, prepisy):
 
 def main():
     err, warn, info = [], [], []
+    soukromi, citliva = [], []   # co by na webu prozradilo žijící nebo citlivé věci: vypíše se vždy celé
     vse = "--vse" in sys.argv[1:]
 
     def vycet(polozky, n):   # dlouhý výčet uvnitř jednoho upozornění: prvních n, s --vse všechny
@@ -248,7 +266,7 @@ def main():
                            f"note=\"Žijící – údaje jen základní.\" a fakta o ní přesuň do udaje_od_rodiny.md; "
                            f"zemřela-li a rok není znám, doplň k roku narození „–?“ (y=\"1930–?\")")
             else:
-                warn.append(f"osoba {k} ({p.get('n')}): bez roku narození a úmrtí, podle příbuzných může žít – žije-li, "
+                soukromi.append(f"osoba {k} ({p.get('n')}): bez roku narození a úmrtí, podle příbuzných může žít – žije-li, "
                             f"doplň rok a note=\"Žijící – údaje jen základní.\"; zemřela-li, dej y=\"–?\"")
         if st == "doc" and not p.get("r"):
             warn.append(f"osoba {k} ({p.get('n')}) je 'doc' (doloženo), ale necituje žádný zápis")
@@ -275,6 +293,8 @@ def main():
                            "udaje_od_rodiny.md; zemřel-li a rok není znám, dej ke jménu „(†)“")
         elif not (s.get("t") or "").strip():
             warn.append(f"boční příbuzný '{s.get('n')}' nemá text (t) – na webu bude jen jméno")
+    jina_id = {z.get("id") for z in [*ns.get("ZIJICI", []), *ns.get("PARTNERI", [])]}
+    err += osoby_data.sourozenci_chyby(ns.get("SOUROZENCI", {}), P, SAME, keys, jina_id)
     zij = {z.get("id"): z for z in ns.get("ZIJICI", [])}   # žijící pro web: jen jméno, rok a vztahy; nezletilí jen jméno
     for i, z in zij.items():
         if z.get("minor") and (z.get("y") or len(z.get("n", "").split()) != 1):
@@ -282,7 +302,7 @@ def main():
         elif not z.get("minor") and nezletily(z):
             err.append(f"žijící {i}: narozen před méně než 18 lety – patří k němu minor=True, jen křestní jméno a žádný rok")
         elif not z.get("minor") and nezletily(z, 19):
-            warn.append(f"žijící {i}: osmnáct mu je až letos; do narozenin má mít minor=True, jen křestní jméno a žádný rok")
+            soukromi.append(f"žijící {i}: osmnáct mu je až letos; do narozenin má mít minor=True, jen křestní jméno a žádný rok")
         for r in z.get("rodice", []) + ([z["partner"]] if z.get("partner") else []):
             if (isinstance(r, int) and r not in P) or (isinstance(r, str) and r not in zij):
                 err.append(f"žijící {i}: odkaz na neexistující osobu {r!r}")
@@ -327,6 +347,13 @@ def main():
         vz_ids.add(vid)
         if not str(v.get("text", "")).strip():
             err.append(f"{kde}: chybí text")
+        if "zvuk" in v:
+            import zvuk
+            proc = zvuk.over(os.path.join(ROOT, "zvuk"), v["zvuk"])[1]
+            if proc:
+                err.append(f"{kde}: {proc}")
+            if not str(v.get("text", "")).strip():
+                err.append(f"{kde}: nahrávka bez psaného textu, na web nepůjde (dopiš text)")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v.get("kdy", ""))):
             err.append(f"{kde}: kdy musí být datum RRRR-MM-DD")
         if not v.get("osoby"):
@@ -343,6 +370,9 @@ def main():
             warn.append(f"{kde}: vypravěč {t!r} není v P, ZIJICI ani PARTNERI – web ukáže jméno bez odkazu")
     # vzpomínka nebo fotka u domu (pole „domy“ = id z domy.json): ukáže se i na kartě domu na stránce obce
     dum_ids = {h.get("id") for h in jload("domy.json", {}).get("domy", [])}
+    for h in jload("domy.json", {}).get("domy", []):
+        if any(not isinstance(u, dict) or not str(u.get("co") or "").strip() for u in h.get("udalosti") or []):
+            err.append(f"domy.json {h.get('id')}: událost domu nemá text „co“, na webu by chyběla")
     for kde, domy in [(f"vzpomínka {v.get('id')}", v.get("domy", [])) for v in vzpominky] \
             + [(f"dokument {d.get('img')}", d.get("domy", [])) for d in jload("dokumenty.json", [])]:
         for d in domy:
@@ -418,6 +448,7 @@ def main():
             warn.append(f"prepisy.json „{k}“: chybí překlad („cs“)")
 
     cited = ({r for p in P.values() for r in p.get("r", [])} | {r for s in SIDE for r in s.get("r", [])}
+             | {r for x in ns.get("SOUROZENCI", {}).values() for r in x.get("r", [])}
              | {r for h in ns.get("HYPOTEZY", []) if isinstance(h, dict) for r in h.get("zaznamy", [])})
     for z in zaz:
         k = z.get("klic", "?")
@@ -518,20 +549,25 @@ def main():
         if bez:
             info.append(f"{len(bez)} osob bez vazby na původní strom (ged) – nově zjištěné, při sloučení s MyHeritage "
                         f"budou nové osoby: {', '.join(map(str, bez[:20]))}{' …' if len(bez) > 20 else ''}")
-    slabe = {}   # předek je doložený jen tak dobře jako nejslabší článek řetězu k osobě 1 (reference/matriky.md)
+    slabe, rodina = {}, {}   # předek je doložený jen tak dobře jako nejslabší článek řetězu k osobě 1 (reference/matriky.md)
     for k, p in P.items():
         if isinstance(k, int) and k > 1 and k not in SAME and p.get("st") in ("doc", "fam") \
                 and not NAPOJENI.search(p.get("note") or ""):
             d = slabsi_clanek(k, P, SAME)
             if d:
-                slabe.setdefault(d, []).append(k)
+                (rodina if P[d].get("st") == "fam" else slabe).setdefault(d, []).append(k)
+
+    def clanky(skupina):
+        return vycet([f"přes {d} ({P[d].get('n')}, {P[d].get('st', 'unk')}): "
+                      + ", ".join(map(str, sorted(ks)[:10])) + (" …" if len(ks) > 10 else "")
+                      for d, ks in sorted(skupina.items())], 5)
     if slabe:
-        clanky = [f"přes {d} ({P[d].get('n')}, {P[d].get('st', 'unk')}): "
-                  + ", ".join(map(str, sorted(ks)[:10])) + (" …" if len(ks) > 10 else "")
-                  for d, ks in sorted(slabe.items())]
         info.append(f"{sum(map(len, slabe.values()))} předků je doc nebo fam, ale k osobě 1 vedou přes slabší "
                     "článek, takže jejich napojení je jen pravděpodobné – napiš to do note („napojení pravděpodobné, vede přes …“): "
-                    + vycet(clanky, 5))
+                    + clanky(slabe))
+    if rodina:
+        info.append(f"{sum(map(len, rodina.values()))} předků stojí na údaji rodiny, ke kterému v datech není zápis, ač už by v archivu "
+                    "být mohl. Do note to nepiš, najdi zápis (dalsi.py <číslo>): " + clanky(rodina))
     bez_carky, mimo_mista = [], []
     for k, p in P.items():   # sňatek „× Jméno“ má jmenovat partnera na sousedním čísle (k ^ 1, SAME vzít v úvahu)
         satky = [kmeny(bez_obce(f)) for f in p.get("f", []) if isinstance(f, str) and f.startswith("×")]
@@ -686,13 +722,18 @@ def main():
     for k, p in P.items():
         text = " ".join(p.get("f", [])) + " " + p.get("note", "")
         roky = [int(y) for y in re.findall(r"\b1[5-9]\d\d|20\d\d\b", p.get("y", "") + " " + text)]
-        texty.append((f"osoba {k}", text + (f" {hranice}" if roky and min(roky) >= 1870 or k < 8 else "")))
+        texty.append((f"osoba {k} {p.get('n', '')}".strip(), text + (f" {hranice}" if roky and min(roky) >= 1870 or k < 8 else "")))
     for s in SIDE:   # jako u přímých předků: kdo se narodil po roce 1870, má stejné pravidlo „posledních 100 let“
         text = s.get("n", "") + " " + s.get("t", "")
         roky = [int(y) for y in re.findall(r"\b1[5-9]\d\d|20\d\d\b", text)]
         texty.append((f"boční příbuzný {s.get('n')}", text + (f" {hranice}" if roky and min(roky) >= 1870 else "")))
     texty += [(f"vzpomínka {v.get('id')}", f"{v.get('text', '')} {hranice}") for v in vzpominky]   # vždy nedávné
     texty += [(f"PARTNERI {i}", f"{z.get('n', '')} {z.get('t', '')} {hranice}") for i, z in partneri_web.items()]
+    texty += [(f"SOUROZENCI {i}", f"{x.get('n', '')} {x.get('t', '')} {hranice}") for i, x in ns.get("SOUROZENCI", {}).items()]
+    for h in jload("domy.json", {}).get("domy", []):
+        casti = [(h.get("kontext"), "")] + [(x.get("text"), "") for x in h.get("lidi") or [] if isinstance(x, dict)] \
+            + [(u.get("co"), u.get("rok") or "") for u in h.get("udalosti") or [] if isinstance(u, dict)]
+        texty += [(f"dům {h.get('id')}", f"{t} {rok}") for t, rok in casti if t]
     pribehy = sorted(f for f in os.listdir(DATA) if re.fullmatch(r"(pribeh(_[a-z0-9-]+)?|jak_se_zilo_[a-z0-9-]+)\.md", f))
     for f in ["zajimavosti.md"] + pribehy:
         if os.path.exists(os.path.join(DATA, f)):
@@ -703,9 +744,14 @@ def main():
             continue
         m = next((m for m in citlive.finditer(text) if not schvalene(text, m) and not popreno(text, m)), None)
         if m:
-            warn.append(f"CITLIVÉ ({kde}): „…{text[max(0, m.start() - 40):m.end() + 40].strip()}…“ – jde na web; "
-                        f"zeptej se uživatele, jestli to tam smí být (reference/soukromi.md); když ano, "
-                        f"přidej úryvek textu s tím slovem do web.json „citlive_schvaleno“")
+            citliva.append(f"CITLIVÉ ({kde}): „…{' '.join(text[max(0, m.start() - 40):m.end() + 40].split())}…“")
+
+    try:
+        r = subprocess.run(["git", "ls-files", "zdravi"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=20)
+        if r.returncode == 0 and r.stdout.strip():
+            err.append("zdravi/: zdravotní údaje rodiny sleduje git – vyřaď je (git rm -r --cached zdravi) a řekni to uživateli, ve starších commitech zůstaly")
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
     if not os.path.exists(os.path.join(DATA, "pribeh.md")):
         hlavni = min(LINES) if LINES else 8   # bez LINES rod po meči (otec otce otce)
@@ -736,24 +782,32 @@ def main():
         if os.path.getsize(log) > 150000:
             nahoru.append(f"data/research_log.md má {os.path.getsize(log) // 1024} KB – čti jen jeho konec (tail) "
                         "a zbytek prohledávej přes grep nebo tools/precteno.py")
-        bez = []
-        for l in open(log, encoding="utf-8-sig"):
-            c = [x.strip() for x in l.split("|")]
-            den = re.sub(r"^(\d+)\.\s*(\d+)\.\s*(\d{4})$", lambda m: f"{m[3]}-{int(m[2]):02}-{int(m[1]):02}", c[2]) if len(c) > 2 else ""
-            if len(c) >= 7 and c[1].isdigit() and den >= STITKY_OD and re.search(r"(?i)nenalezeno(?!-DOKLAD|-ORIENT)", c[6]):
+        bez, radky_logu = [], [[x.strip() for x in l.split("|")] for l in open(log, encoding="utf-8-sig")]
+        for c in radky_logu:
+            if len(c) >= 7 and c[1].isdigit() and den_radku(c) >= STITKY_OD and re.search(r"(?i)nenalezeno(?!-DOKLAD|-ORIENT)", c[6]):
                 bez.append(c[1])
         if bez:
             nahoru.append(f"deník: NENALEZENO bez štítku -DOKLAD nebo -ORIENT v řádcích {', '.join(bez[:5])}"
                         + (f" a dalších {len(bez) - 5}" if len(bez) > 5 else ""))
+        if (bez := bez_vytezeno(radky_logu)):
+            nahoru.append(f"deník: chybí „Vytěženo: …“ v řádcích {', '.join(bez[:5])}" + (f" a dalších {len(bez) - 5}" if len(bez) > 5 else "")
+                        + " – dopiš další řádky našich rodů ze snímku, nebo „nic dalšího“ (SKILL.md, krok 6)")
     warn[:0] = nahoru
     for e in err:
         print("CHYBA:", e)
+    for r in soukromi:
+        print("upozornění:", r)
+    if citliva:
+        print(f"upozornění: citlivé texty na webu ({len(citliva)}): zeptej se na všechny najednou a hledej dál "
+              "(reference/soukromi.md → Citlivé věci); schválené zapiš úryvkem do web.json „citlive_schvaleno“")
+        for r in sorted(citliva):
+            print("  ", r)
     for stitek, radky in (("upozornění", warn), ("informace", info)):
         for r in radky if vse else radky[:MAX_VYPIS]:
             print(f"{stitek}:", r)
         if not vse and len(radky) > MAX_VYPIS:
             print(f"… a {len(radky) - MAX_VYPIS} dalších (--vse)")
-    if not err and not warn:
+    if not err and not warn and not soukromi and not citliva:
         print("Vše v pořádku.")
     sys.exit(1 if err else 0)
 

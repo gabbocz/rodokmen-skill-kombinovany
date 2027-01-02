@@ -2,15 +2,17 @@
 
 Z kořene repozitáře:  python -I -X utf8 tests/run_all.py [část cesty …]
 Bez argumentů jde o všechny; argumenty vyberou soubory, jejichž cesta je obsahuje. Kód 1, když některý test selže.
+`--zmeny <commit>` pustí jen testy, kterých se týkají změny od toho commitu (tak je pouští GitHub po každém pushi).
 Soubory běží souběžně, nejdelší první; RODOKMEN_TESTY=1 je pustí po jednom.
-Přeskočí se jen to, co nejde spustit (bez Dockeru testy webové brány, vypsáno v souhrnu).
+Přeskočí se jen to, co nejde spustit (bez Dockeru zkouška brány na skutečném serveru, bez ImageMagick 7 rámečky), vypsáno v souhrnu.
 """
-import glob, os, shutil, subprocess, sys, time
+import glob, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = [sys.executable, "-I", "-X", "utf8"]
 SLUSNE = "skills/rodokmen/tools/slusne.py"
+WEB = "skills/rodokmen/template/web/"
 # Skripty se svým argumentem; přes obal slusne.py jdou ty, které samy volají curl (tests/brzda/README.md).
 SKRIPTY = {
     "tests/aktualizace/test_aktualizace.py": ["skills/rodokmen"],
@@ -19,11 +21,13 @@ SKRIPTY = {
     "tests/brzda/test_hlidac.py": [SLUSNE, "tests/brzda/test_hlidac.py", "skills/rodokmen"],
     "tests/brzda/test_mezipamet.py": [SLUSNE, "tests/brzda/test_mezipamet.py", "skills/rodokmen/tools"],
     "tests/brzda/test_curl.py": [SLUSNE],
+    "tests/brzda/test_odmitani.py": ["skills/rodokmen/tools"],
     "tests/brzda/test_prohlizec.py": ["skills/rodokmen/tools"],
     "tests/brzda/test_hook_windows.py": ["skills/rodokmen"],
     "tests/folio/test_folio.py": ["skills/rodokmen/tools"],
     "tests/gedcom/test_ged_export.py": [],
     "tests/gedcom/test_ged_vazba.py": [],
+    "tests/kniha/test_kapitola.py": [],
     "tests/kniha/test_kniha.py": [],
     "tests/ahmp_odkaz/test_ahmp_odkaz.py": [],
     "tests/aron/test_aron_link.py": [],
@@ -55,7 +59,8 @@ SKRIPTY = {
     "tests/web/test_overit.py": ["skills/rodokmen"],
     "tests/web/test_ramecky.py": [],
 }
-POTREBUJE_DOCKER = {"tests/web/test_apache.py", "tests/web/test_nginx.py"}
+POTREBUJE_DOCKER = {"tests/web/test_apache.py", "tests/web/test_nginx.py"}   # bez něj proběhnou jen kontroly souborů
+POTREBUJE_MAGICK = {"tests/web/test_ramecky.py"}
 DLOUHE = ["tests/brzda/test_brzda.py", "tests/brzda/test_jine_nastroje.py", "tests/gedcom/test_ged_export.py", "tests/nastroje/test_obnova.py",
           "tests/kniha/test_kniha.py", "tests/brzda/test_hlidac.py", "tests/brzda/test_curl.py"]   # pustit první
 # Vše mimo tabulku jsou pytest soubory.
@@ -72,9 +77,50 @@ def spust(f):
     return f, r, time.time() - t
 
 
+def tyka_se(zmena, test, text):
+    """Týká se změna souboru `zmena` testu? `text` je obsah testu i s argumenty z tabulky SKRIPTY."""
+    jmeno, pripona = os.path.splitext(os.path.basename(zmena))
+    if zmena.startswith("tests/"):   # test sám, nebo pomocný soubor vedle něj
+        return zmena == test or (not jmeno.startswith("test_") and os.path.dirname(zmena) == os.path.dirname(test)
+                                 and zmena.count("/") > 1)
+    if zmena in ("CLAUDE.md", ".gitignore"):   # testy zkouší stejně pojmenované soubory šablony, ne tyhle
+        return False
+    if zmena.startswith("skills/rodokmen/template/ukazka/") and "--ukazka" in text:
+        return True
+    if re.search(rf"(?<![\w.-]){re.escape(jmeno + pripona)}(?!\w)", text):
+        return True
+    return pripona == ".py" and bool(re.search(rf"^\s*(?:import|from)\s[^\n]*\b{jmeno}\b|[\"']{jmeno}[\"']", text, re.M))
+
+
+def podle_zmen(commit, testy):
+    """(testy v Pythonu, testy webu), kterých se týkají soubory změněné od commitu."""
+    zmeny = subprocess.run(["git", "-c", "core.quotepath=off", "diff", "--name-only", commit, "HEAD"], cwd=ROOT, check=True,
+                           capture_output=True, text=True, encoding="utf-8").stdout.splitlines()
+    texty = {f: open(os.path.join(ROOT, f), encoding="utf-8").read() + "\n" + "\n".join(SKRIPTY.get(f, [])) for f in testy}
+    web = set()
+    for z in zmeny:
+        if z.startswith(WEB + "brana/"):
+            web.add("brana/worker.test.mjs")
+        elif z.startswith(WEB) and z.endswith(".ts"):
+            t = z if z.endswith(".test.ts") else z[:-3] + ".test.ts"
+            if os.path.exists(os.path.join(ROOT, t)):
+                web.add(t[len(WEB):])
+    vybrane = [f for f in testy if any(tyka_se(z, f, texty[f]) for z in zmeny)]
+    print(f"změněných souborů: {len(zmeny)}, testů k nim: {len(vybrane)} z {len(testy)}, testů webu: {len(web)}")
+    return vybrane, sorted(web)
+
+
 def main():
-    vyber = sys.argv[1:]
-    mam = lambda f: not vyber or any(v in f for v in vyber)
+    vyber, web = sys.argv[1:], []
+    if vyber[:1] == ["--zmeny"]:
+        vsechny = sorted({os.path.relpath(f, ROOT).replace(os.sep, "/") for f in glob.glob(os.path.join(ROOT, "tests", "*", "test_*.py"))})
+        vyber, web = podle_zmen(vyber[1], vsechny)
+        if not vyber and not web:
+            print("Změny se žádného testu netýkají.")
+            return
+        mam = lambda f: f in vyber
+    else:
+        mam = lambda f: not vyber or any(v in f for v in vyber)
     pytest = sorted(os.path.relpath(f, ROOT).replace(os.sep, "/")
                     for f in glob.glob(os.path.join(ROOT, "tests", "*", "test_*.py")))
     pytest = [f for f in pytest if f not in SKRIPTY and mam(f)]
@@ -87,7 +133,9 @@ def main():
         if not mam(f):
             continue
         if f in POTREBUJE_DOCKER and not docker:
-            preskoceno.append(f"{f} (chybí Docker)")
+            preskoceno.append(f"{f} (jen část, chybí Docker)")
+        if f in POTREBUJE_MAGICK and not shutil.which("magick"):
+            preskoceno.append(f"{f} (chybí ImageMagick 7)")
         elif f not in nezname:
             fronta.append(f)
     fronta.sort(key=lambda f: DLOUHE.index(f) if f in DLOUHE else len(DLOUHE))
@@ -100,6 +148,12 @@ def main():
             print(f"{'OK  ' if ok else 'FAIL'} {f} ({trvalo:.0f} s)", flush=True)
             if not ok:
                 print("\n".join("     " + l for l in (r.stdout + r.stderr).strip().splitlines()[-15:]), flush=True)
+    if web:
+        r = subprocess.run(["node", "--test", *web], cwd=os.path.join(ROOT, WEB), capture_output=True, text=True, encoding="utf-8", errors="replace")
+        vysledky.append(("testy webu", r.returncode == 0))
+        print(f"{'OK  ' if r.returncode == 0 else 'FAIL'} testy webu: {', '.join(web)}")
+        if r.returncode:
+            print("\n".join("     " + l for l in (r.stdout + r.stderr).strip().splitlines()[-40:]))
     for f in nezname:
         vysledky.append((f, False))
         print(f"FAIL {f} (soubor neexistuje)")

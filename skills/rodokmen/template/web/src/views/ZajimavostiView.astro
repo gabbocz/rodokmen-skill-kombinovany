@@ -1,15 +1,15 @@
 ---
 // U nás v rodině: the chapters computed from the family's data (components/unas/Chapters.astro), the Zajímavosti last. A
-// family that has too little for them (UNAS false in lib/unas.ts) gets the Zajímavosti alone, as a plain page.
+// family that has too little for them (UNAS false in lib/unas.ts) gets the surnames and the Zajímavosti, as a plain page.
 // Zajímavosti: every card with year, people and text, in one section per century, oldest first; filters by line and
 // place. Cards keep their export id as anchor (#svatba-se-svolenim-otce-1866), so person-page mentions and the home page
 // link straight to one. English pages read preklady/zajimavosti.en.json.
 import Base from '../layouts/Base.astro';
-import Crumb from '../components/Crumb.astro';
 import PageHead from '../components/PageHead.astro';
 import SubNav from '../components/SubNav.astro';
 import FactCard from '../components/pribehy/FactCard.astro';
 import Chapters from '../components/unas/Chapters.astro';
+import Surnames from '../components/unas/Surnames.astro';
 import '../styles/pribehy.css';
 import '../styles/unas.css';
 import { FACTS, factIn } from '../lib/facts';
@@ -18,7 +18,6 @@ import { pageNote, lineIn } from '../lib/translations';
 import TrNote from '../components/TrNote.astro';
 import { site } from '../lib/site';
 import { lineOf } from '../lib/people';
-import { link } from '../lib/links';
 import { useT, type Lang } from '../i18n';
 
 interface Props { lang: Lang }
@@ -32,30 +31,30 @@ const groups = [...centuries, null].map((c) => ({
   label: c ? t('filter.century_n', { n: String(c) }) : t('facts.no_year_h'),
   items: FACTS.filter((f) => (f.century ?? null) === c),
 })).filter((g) => g.items.length > 0);
-const title = t(UNAS ? 'unas.title' : 'sub.stories_facts');
-const crumb = [{ label: t('nav.stories'), href: link.stories(lang) }];
+const title = t('unas.title');
 const notes = pageNote(FACTS.map((f) => factIn(f, lang)));
 const Frame = UNAS ? Chapters : Fragment;
-const H = UNAS ? 'h3' : 'h2', CardH = UNAS ? 'h4' : 'h3';
+const H = 'h3', CardH = 'h4';
 ---
 <Base lang={lang} path="/pribehy/zajimavosti/" nav="stories" title={title}>
   <div class="wrap">
-    {UNAS ? <div class="un-top"><Crumb lang={lang} items={crumb} /></div> : <PageHead lang={lang} crumb={crumb} title={t('facts.title')}>
-      <p class="muted num">{t.n('n.facts', FACTS.length)}</p>
-      <TrNote lang={lang} notes={notes} />
-    </PageHead>}
-    <SubNav lang={lang} section="stories" current="facts" />
+    <PageHead lang={lang} title={UNAS ? undefined : title}>
+      <SubNav slot="tabs" lang={lang} section="stories" current="facts" />
+      {!UNAS && <TrNote lang={lang} notes={notes} />}
+    </PageHead>
     <Frame {...(UNAS ? { lang } : {})}>
       {UNAS && <TrNote lang={lang} notes={notes} />}
-      <form class="filters" data-filter-for="fx-list" hidden>
+      {!UNAS && site.names.prijmeni.length > 0 && <section class="sec"><div class="sec-h"><h2>{t('unas.nav_surnames')}</h2></div><Surnames lang={lang} plain /></section>}
+      {!UNAS && FACTS.length > 0 && <div class="sec-h sec"><h2>{t('facts.title')}</h2></div>}
+      <nav class="fx-jump" aria-label={t('filter.century')} data-pagefind-ignore>
+        {groups.map((g) => <a href={`#${g.id}`}>{g.label} <span class="num">{g.items.length}</span></a>)}
+      </nav>
+      <form class="filters" data-filter-for="fx-list" data-filter-at=".fx-jump" data-open={t('filter.open')} hidden>
         <label>{t('filter.line')}<select data-f="lines"><option value="">{t('filter.all')}</option>{lines.map((l) => <option value={l.k} lang={l.cz ? 'cs' : undefined}>{l.name}</option>)}</select></label>
         <label>{t('filter.place')}<select data-f="places"><option value="">{t('filter.all')}</option>{places.map((p) => <option value={p.slug}>{p.name}</option>)}</select></label>
         <button type="reset" class="btn quiet">{t('filter.reset')}</button>
         <output class="f-count" data-tpl={t('filter.count')}></output>
       </form>
-      <nav class="fx-jump" aria-label={t('filter.century')} data-pagefind-ignore>
-        {groups.map((g) => <a href={`#${g.id}`}>{g.label} <span class="num">{g.items.length}</span></a>)}
-      </nav>
       <div id="fx-list" data-pagefind-body data-pagefind-meta="typ:story">
         {groups.map((g) => (
           <section class="sec fx-sec" data-filter-group aria-labelledby={g.id}>

@@ -1,0 +1,51 @@
+---
+// One ancestor a day (lib/today.ts): the face or the name in the register, who it is to the visitor, one sentence and one way in.
+import Reading from '../person/Reading.astro';
+import { meetings } from '../../lib/today';
+import { dayIndex } from '../../lib/home-data';
+import { who, yearsOf } from '../../lib/people';
+import { leadMemory, memoryCredit } from '../../lib/memories';
+import { moments } from '../../lib/moments';
+import { says } from '../../lib/reading';
+import { memoryQuote, sentences } from '../../lib/plain';
+import { localized } from '../../lib/translations';
+import { link } from '../../lib/links';
+import { useT, type Lang } from '../../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const MOST = 230;
+const short = (text: string) => sentences(text).reduce((a, s) => (a && (a + s).length > MOST ? a : a ? `${a} ${s}` : s), '');
+
+const list = meetings().map((x) => {
+  const w = who(x.p.slug)!, m = leadMemory(x.p.slug);
+  const loc = m && localized(`memory:${m.id}`, { text: m.text, verbatim: m.verbatim }, lang);
+  const quote = loc && memoryQuote(short(loc.text), loc.verbatim, loc.cz ? 'cs' : lang, lang);
+  const life = moments(x.p, lang).filter((y) => y.head);
+  const told = life.find((y) => y.kind === 'work') ?? life.find((y) => y.kind !== 'death' && y.head.includes('<b>'));   // never a bare "He was born.", nor a death
+  return { ...x, w, quote, mem: m?.id, cz: loc?.cz, by: m && `${t('memory.by', { who: memoryCredit(m.teller, lang) })}, ${m.told.slice(0, 4)}`,
+    reading: !quote && x.entry && !x.portrait ? says(x.entry, 1).html : '', told: told?.head ?? '' };
+});
+const day = dayIndex() % Math.max(list.length, 1);
+---
+{list.length > 0 && (
+  <section class="wrap h-today" data-today aria-label={t('home.meet')}>
+    {list.map((x, i) => (
+      <article class:list={['h-meet', { 'is-face': x.portrait, 'is-plain': !x.portrait && !x.entry }]} data-for={x.viewers.join(' ')} hidden={i !== day}>
+        {x.portrait
+          ? <a class="cameo h-face" href={link.person(lang, x.p.slug)} tabindex="-1" aria-hidden="true"><img src={x.portrait} alt="" loading="lazy" /></a>
+          : x.entry && <Reading entry={x.entry} slug={x.p.slug} lang={lang} big bare />}
+        <div class="h-meet-t">
+          <p class="eyebrow">{t('home.meet')}</p>
+          <h2><a href={link.person(lang, x.p.slug)} data-vt="person-name">{x.w.name}</a></h2>
+          <p class="h-meet-rel"><b data-rel={x.p.slug}></b> <span class="num">{yearsOf(x.w, lang)}</span></p>
+          {x.quote
+            ? <figure class="h-meet-q" data-mem={x.mem}><blockquote lang={x.cz ? 'cs' : undefined} set:html={x.quote} /><figcaption class="mem-by" set:html={x.by} /></figure>
+            : x.reading && lang === 'cs' ? <p class="h-meet-say" set:html={x.reading} /> : x.told && <p class="h-meet-say" set:html={x.told} />}
+          <a class="btn" href={link.person(lang, x.p.slug)}>{t.g('home.meet_go', x.p.sex)} <span class="arrow" aria-hidden="true"></span></a>
+        </div>
+      </article>
+    ))}
+  </section>
+)}

@@ -27,7 +27,7 @@ export interface LifeEvent {
   place?: string;
   placeName?: string;
   placeUncertain?: boolean;
-  house?: number;
+  house?: number | string;   // "12a" stays text
   partner?: { name: string; slug?: string; uncertain?: boolean };
   nth?: number;
   text: string;
@@ -35,9 +35,13 @@ export interface LifeEvent {
   sourceKind?: 'family' | 'grave';
   record?: string;
 }
-export interface Doc { img: string; caption?: string; people?: string[]; houses?: string[]; id?: string; added?: string }   // houses: house ids (domy.json)
+export interface Doc { img: string; caption?: string; people?: string[]; houses?: string[]; id?: string; added?: string; alone?: true; face?: true }   // houses: house ids (domy.json); alone: one person on it, living ones counted; face: cut from another photo for the portrait only
 export interface Side { name: string; text: string; records?: string[] }
 export interface ContextText { text: string; sources: { label: string; url?: string }[] }
+
+/** Why someone died. tools/priciny_web.py decides who has one: the family switched it on, the person is dead and the
+ *  reading is certain. `written` and `record` only when a register says it in its own word. The site shows what is here and nothing else. */
+export interface Cause { id: string; group: string; name: Partial<Record<'cs' | 'sk' | 'en', string>>; written?: string; y?: number; record?: string }
 
 export interface Person {
   k: number;
@@ -67,10 +71,11 @@ export interface Person {
   role: 'self' | 'ancestor';
   living: boolean;
   events: LifeEvent[];
-  birth?: { date: DateValue; place?: string; house?: number; record?: string };
-  death?: { date: DateValue; place?: string; house?: number; record?: string; note?: string };
+  birth?: { date: DateValue; place?: string; house?: number | string; record?: string };
+  death?: { date: DateValue; place?: string; house?: number | string; record?: string; note?: string };
   lifeEst?: LifeEst;
   attested?: { y: number; kind: string; record?: string }[];
+  cause?: Cause;
   added?: string;              // "YYYY-MM-DD": the day it first appeared in git (tools/export_pridano.py)
 }
 
@@ -134,6 +139,7 @@ export interface Surname {
 
 export interface TimelineEvent {
   typ: string; nadpis: string; text: string; people?: string[]; date?: DateValue; d?: string; zdroj?: string;
+  epocha?: string;   // era id; decides only where eras overlap
   // "kus" cards (a period source): the quote as printed, its language when not Czech, a plain retelling, a clipping.
   citat?: string; citat_jazyk?: string; dnes?: string; obrazek?: string; obrazek_popis?: string;
   added?: string;
@@ -141,7 +147,7 @@ export interface TimelineEvent {
 
 /** A correction to a person between two days (tools/export_pridano.py): the name, or how well it is proved. */
 /** A family memory (data/vzpominky.json): who told it, when, and the people whose pages show it. */
-export interface Memory { id: string; people: string[]; houses?: string[]; text: string; verbatim: boolean; teller: { slug?: string; name?: string }; told: string; fact?: string; added?: string }
+export interface Memory { id: string; people: string[]; houses?: string[]; text: string; verbatim: boolean; teller: { slug?: string; name?: string }; told: string; fact?: string; added?: string; zvuk?: { soubor: string; sekundy: number } }
 export interface Change { date: string; slug: string; field: 'name' | 'status'; from: string; to: string }
 
 export interface Site {
@@ -150,6 +156,8 @@ export interface Site {
   viewers: Viewer[];
   siblings: { ref: { k: string; s: string } }[];
   people: Record<string, Person>;
+  aliases?: Record<string, string>;   // repeated ancestors: second number -> slug
+  root?: string;
   living: Record<string, Living>;
   relationWords?: { viewer: string; target: string; cs: string; sk?: string; en: string }[];   // osoby.py OSLOVENI
   records: RecordEntry[];
@@ -164,6 +172,8 @@ export interface Site {
     lidi: { slug?: string; text: string }[];
     majitele?: { zdroj?: string; rada: { rok: number | string; kdo: string; jak?: string; sken?: string }[] } }[] };   // owners, oldest first
   memories?: Memory[];
+  // osoby.py SOUROZENCI, the dead only; parents are [father, mother]: an ancestor number, an id from this list, or null
+  kin?: { id: string; n: string; sex: Sex; half?: boolean; rodice: (number | string | null)[]; st: 'doc' | 'prob' | 'fam' | 'mh'; born: DateValue | null; died: DateValue | null; stillborn: boolean; text: string; records: string[] }[];
   // data/kontext.json: a village's background (place pages) and what an occupation meant (person summary)
   context?: {
     places: Record<string, ContextText>;
@@ -187,7 +197,7 @@ export interface Site {
     // label offset in px and a short name. Villages not listed: region X ("other places"), label to the right.
     mapa?: { kraje?: { B?: string; D?: string; B_v?: string };
       obce?: Record<string, { kraj?: 'B' | 'D' | 'X'; popisek?: [number, number]; kratce?: string }> };   // where the site runs; Doplnit needs Cloudflare   // key in doby.json "obrazky" for the Home hero picture
-    uvod?: { nadpis?: string; odstavce?: string[]; foto?: string; foto_popis?: string };
+    uvod?: { nadpis?: string; kratce?: string; odstavce?: string[]; foto?: string; foto_popis?: string };
     pribeh?: { rod?: number };
     zajimavosti_na_uvodu?: { nadpis: string; text: string }[];
   };
@@ -199,6 +209,7 @@ export const site = raw as unknown as Site;
 // young project: the export then leaves their keys out and the pages show nothing for them.
 site.timeline ??= { eras: [], events: [] };
 site.houses ??= { domy: [] } as unknown as Site['houses'];
+for (const h of site.houses.domy) h.lidi ??= [];   // a house known only by its owners
 site.names ??= { nadpis: '', uvod: [], jak_cist: '', zdroje: [], regiony: [], prijmeni: [] } as unknown as Site['names'];
 site.memories ??= [];
 site.context ??= { places: {}, jobs: [], events: [] } as unknown as Site['context'];
@@ -207,7 +218,8 @@ site.novinky ??= {};
 
 /** Doplnit (the family inbox) and the family link need the Cloudflare gate; other hosts hide them. */
 /** Site name: web.json "nazev" ("Rodokmen Novákových"), else a neutral default. Same in both languages. */
-export const SITE_NAME = site.config.nazev || 'Příběh naší rodiny';
+/** Whose tree it is (web.json "nazev"): the second line under the site's title, "" when the family gave none. */
+export const OWNER = site.config.nazev ?? '';
 
 export const DOPLNIT = (site.config.hosting ?? 'cloudflare') === 'cloudflare';
 

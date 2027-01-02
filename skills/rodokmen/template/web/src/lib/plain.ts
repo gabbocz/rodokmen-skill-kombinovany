@@ -63,8 +63,8 @@ export function transcriptRows(orig: string | null | undefined): [string, string
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Split Czech prose into sentences without breaking on "čp. 7", "28. 4. 1867" or "č. 12". */
-export const sentences = (t: string) => String(t || '').split(/(?<=[.!?])\s+(?=[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ„])/).filter(Boolean);
+/** Split Czech prose into sentences without breaking on "čp. 7", "28. 4. 1867" or "č. 12", nor after "Dr." or "roz.". */
+export const sentences = (t: string) => String(t || '').split(/(?<=[.!?])(?<!(?<!\p{L})(?:\p{Lu}|Dr|Mr|Ph|Ing|Mgr|Bc|roz|sv|tzv|zv|vd|ovd|vdp|kat|nar|zem|man|ml|st)\.)\s+(?=[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ„])/u).filter(Boolean);
 
 /** Initials for a monogram: the first and the last capitalised word ("Jana (Johana) Nováková" → "JN"). */
 export function initials(name: string): string {

@@ -1,4 +1,4 @@
-// Co hledáme: an ISSUES answer (data/osoby.py) that starts "Vyřešeno D. M. RRRR:" is a resolved question. Open
+// Stále zkoumáme: an ISSUES answer (data/osoby.py) that starts "Vyřešeno D. M. RRRR:" is a resolved question. Open
 // questions are listed and counted; resolved ones go into a folded part of the page with their date and answer.
 const DONE = /^Vyřešeno\b/;
 const HEAD = /^Vyřešeno\s*\(?(\d{1,2}\.\s*\d{1,2}\.\s*\d{4})?\)?\s*:\s*/;

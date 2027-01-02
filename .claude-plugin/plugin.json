@@ -1,9 +1,9 @@
 {
   "name": "rodokmen",
-  "version": "1.16.0",
-  "description": "Po předcích: rodokmen z českých a slovenských matrik, rodinný web a tištěná kniha. Rozšířená verze skillu Jindřicha Šaršona (česky).",
+  "version": "2.0.7",
+  "description": "Po předcích: rodokmen z českých a slovenských matrik, rodinný web a tištěná kniha. Vyrostlo ze skillu Jindřicha Šaršona (česky).",
   "author": {
-    "name": "Luna Shirley (rozšíření), Jindřich Šaršon (původní skill)"
+    "name": "Luna Shirley; původní skill Jindřich Šaršon"
   },
   "license": "MIT"
 }

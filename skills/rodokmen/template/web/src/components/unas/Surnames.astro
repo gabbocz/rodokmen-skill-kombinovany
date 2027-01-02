@@ -1,0 +1,89 @@
+---
+// The surnames of the family (koreny.json): all of them as words, in rows by how they arose and as large as the number of
+// ancestors who carried them; a pressed one opens below with its meaning, the oldest trace in the tree and where it lives
+// today. `plain` (a family without the other chapters, so without their script) prints them all open. The regions, the
+// register words and the sources wait in one fold. Anchors: each surname's id, #prijmeni, #kraj-<id>, #slova (old links to
+// the former Jména page land on them). English pages read preklady/jmena.en.json per block; a block without a translation
+// stays Czech (lang="cs").
+import TrNote from '../TrNote.astro';
+import '../../styles/pribehy.css';
+import { site, type Surname } from '../../lib/site';
+import { ORIGINS, ancestor, carriers } from '../../lib/unas';
+import { ORIGIN } from '../../i18n/unas';
+import { who, yearsOf } from '../../lib/people';
+import { plainHtml, plainText } from '../../lib/plain';
+import { localized, pageNote } from '../../lib/translations';
+import { plainSurname, womensForms } from '../../lib/surnames';
+import { useT, type Lang } from '../../i18n';
+import Who from './Who.astro';
+import Oval from './Oval.astro';
+
+interface Props { lang: Lang; plain?: boolean }
+const { lang, plain = false } = Astro.props;
+const t = useT(lang);
+const cz = lang === 'cs' ? undefined : 'cs';
+const ic = (x: { cz: boolean }) => (x.cz ? 'cs' : undefined);
+const N = site.names;
+const head = localized('names:uvod', { nadpis: N.nadpis || '', uvod: N.uvod ?? [], jak_cist: N.jak_cist ?? '' }, lang);
+const card = (n: Surname) => localized(`names:card:${n.id}`, {
+  typ: n.typ ?? '', vyznam: n.vyznam ?? '', text: n.text ?? '', dnes: n.dnes ?? '', zajimavost: n.zajimavost ?? '',
+  pozor: n.pozor ?? '', nejstarsi: n.nejstarsi?.text ?? '' }, lang);
+const rows = ORIGINS.map(([origin, list]) => ({ label: ORIGIN[lang][origin][1], list }));
+const all = rows.flatMap((r) => r.list), many = !plain && all.length > 3;
+const most = Math.max(1, ...all.map((n) => carriers(n.jmeno)));
+const word = (n: Surname) => plainText(n.jmeno).replace(/\s*\(.*?\)/g, '');
+// Open first: an explained surname, best one of the family's own lines, that most ancestors carried.
+const explained = ORIGINS.filter(([o]) => o !== 'unknown').flatMap(([, list]) => list), roots = new Set(Object.values(site.lines).map((l) => plainSurname(l.root ? site.people[l.root]?.surname : '')));
+const own = explained.filter((n) => roots.has(word(n)) || roots.has(womensForms(word(n))[0]));
+const open = (own.length ? own : explained.length ? explained : all).reduce((a, b) => (carriers(b.jmeno) > carriers(a.jmeno) ? b : a));
+const regions = N.regiony.map((r) => ({ id: r.id, ...localized(`names:region:${r.id}`, { nazev: r.nazev, podtitul: r.podtitul ?? '', facety: r.facety ?? [] }, lang) }));
+const slovnik = N.slovnik ? localized('names:slovnik', { titulek: N.slovnik.titulek ?? t('names.words'), uvod: N.slovnik.uvod ?? '',
+  slova: N.slovnik.slova, hypoteza: N.slovnik.hypoteza ?? '' }, lang) : null;
+const notes = pageNote([head, ...regions, ...N.prijmeni.map(card), ...(slovnik ? [slovnik] : [])]);
+---
+<div class="un-switch un-surnames" id="prijmeni" data-default={`pr-${open.id}`} data-pagefind-body data-pagefind-meta="typ:story">
+  <TrNote lang={lang} notes={notes} />
+  {many && <dl class="un-origins" data-pagefind-ignore>{rows.map(({ label, list }) => (
+    <div><dt>{label}</dt><dd class="un-words">{list.map((n) => (
+      <button type="button" class="un-word" data-pane={`pr-${n.id}`} aria-pressed={String(n === open)} lang={cz}
+        style={`--s:${(1.1 + (carriers(n.jmeno) / most) * 0.85).toFixed(2)}`}>{word(n)}{carriers(n.jmeno) > 0 && <small class="num">{carriers(n.jmeno)}</small>}</button>))}</dd></div>))}</dl>}
+  {all.map((n) => { const c = card(n), old = ancestor(n.nejstarsi?.slug); return (
+    <article class="un-pane un-surname" id={`pr-${n.id}`} hidden={many && n !== open} lang={ic(c)}>
+      <div class="un-sur-main">
+        <h3 lang={cz} id={n.id}>{n.jmeno}</h3>
+        {(c.vyznam || c.text) && <p set:html={plainHtml(c.vyznam || c.text, lang)} />}
+      </div>
+      <div class="un-sur-side">
+        {(old || c.nejstarsi) && <div><p class="un-cap">{t('names.oldest')}</p>
+          {old && <Who p={old} lang={lang} class="un-row"><Oval p={old} /><span><b>{who(old.slug)!.name}</b><small class="num">{yearsOf(who(old.slug)!, lang)}</small></span></Who>}
+          {c.nejstarsi && <p set:html={plainHtml(c.nejstarsi, lang)} />}</div>}
+        {c.dnes && <div><p class="un-cap">{t('names.today')}</p><p set:html={plainHtml(c.dnes, lang)} /></div>}
+        {c.zajimavost && <div><p class="un-cap">{t('names.curious')}</p><p set:html={plainHtml(c.zajimavost, lang)} /></div>}
+        {c.pozor && <div><p class="un-cap">{t('names.careful')}</p><p set:html={plainHtml(c.pozor, lang)} /></div>}
+      </div>
+    </article>); })}
+  <details class="nm-more" data-fold>
+    <summary>{t('names.more_about')}</summary>
+    {head.uvod.map((p) => <p lang={ic(head)} set:html={plainHtml(p, lang)} />)}
+    {regions.map((r) => (
+      <section class="nm-region" id={`kraj-${r.id}`} lang={ic(r)}>
+        <h3>{r.nazev}</h3>
+        {r.podtitul && <p class="muted">{r.podtitul}</p>}
+        {r.facety.length > 0 && <div class="nm-facets">{r.facety.map((f) => <div><p class="nm-k">{f.titulek}</p><p set:html={plainHtml(f.text, lang)} /></div>)}</div>}
+      </section>
+    ))}
+    {slovnik && (
+      <section class="nm-region" id="slova">
+        <h3 lang={ic(slovnik)}>{slovnik.titulek}</h3>
+        {slovnik.uvod && <p lang={ic(slovnik)}>{slovnik.uvod}</p>}
+        <dl class="gl">{slovnik.slova.map(([w, d]) => <Fragment><dt lang={cz}>{w}</dt><dd lang={ic(slovnik)}>{d}</dd></Fragment>)}</dl>
+        {slovnik.hypoteza && <p class="note-box" lang={ic(slovnik)}>{slovnik.hypoteza}</p>}
+      </section>
+    )}
+    {(head.jak_cist || (N.zdroje ?? []).length > 0) && <section class="nm-region" data-pagefind-ignore>
+      <h3>{t('names.sources')}</h3>
+      {head.jak_cist && <p class="muted" lang={ic(head)}>{head.jak_cist}</p>}
+      <ul class="nm-src" lang={cz}>{(N.zdroje ?? []).map((z) => <li>{z}</li>)}</ul>
+    </section>}
+  </details>
+</div>

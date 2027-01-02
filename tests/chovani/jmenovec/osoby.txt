@@ -1,0 +1,1 @@
+ 502: {'n': 'Pavel Fiala', 'y': 'asi 1761–1834', 'st': 'doc', 'f': ['* asi 1761 Litomyšl', 'zedník', '† 14. 9. 1834 Litomyšl'], 'r': ['litomysl_umrti_pavel_fiala_1834'], 'note': 'Rok narození podle věku v zápisu úmrtí (73 let). Zápis rodiče nejmenuje.'},
